@@ -7,7 +7,7 @@
   "start": "tsx --env-file-if-exists=.env server/index.ts",
   "server": "tsx --env-file-if-exists=.env server/index.ts",
   "admin:create": "tsx --env-file-if-exists=.env server/create-admin.ts",
-  "build": "tsc && vite build",
+  "build": "tsc && vite build && node scripts/precompress.mjs",
   "smoke": "bash scripts/smoke.sh",
   "local": "npm run build && npm run start"
  },

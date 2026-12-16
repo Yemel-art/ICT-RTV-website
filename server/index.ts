@@ -72,7 +72,7 @@ app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_message
 
 const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
 await app.register(multipart,{limits:{fileSize:(Number(process.env.MAX_UPLOAD_MB)||100)*1048576,files:1}});
-await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false});
+await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,maxAge:'7d'});/* uploaded files get random names, so a week of caching is safe */
 const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
 app.post('/api/admin/media',async(req,reply)=>{try{const f=await req.file();if(!f)return reply.code(400).send({error:'nofile'});const buf=await f.toBuffer(),t=sniff(buf);
  if(!t)return reply.code(415).send({error:'type'});const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
@@ -144,7 +144,10 @@ const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
 const index=seo.hasDist?readFileSync(join(rp('dist'),'index.html'),'utf8'):'';
-if(seo.hasDist)await app.register(fstatic,{root:rp('dist'),prefix:'/',index:false,decorateReply:false,wildcard:false});
+/* Built files: compressed copies (.br/.gz from scripts/precompress.mjs) when the browser accepts them; hashed files in
+   /assets/ never change, so browsers keep them for a year; everything else is checked again on each visit. */
+if(seo.hasDist)await app.register(fstatic,{root:rp('dist'),prefix:'/',index:false,decorateReply:false,wildcard:false,preCompressed:true,cacheControl:false,
+ setHeaders:(res,p)=>res.header('Cache-Control',/[\\/]assets[\\/]/.test(p)?'public, max-age=31536000, immutable':'public, max-age=3600')});
 app.setNotFoundHandler((req,reply)=>{const u=req.url.split('?')[0];
  if(u.startsWith('/api/')||u.startsWith('/uploads/'))return reply.code(404).send({error:'notfound'});
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');

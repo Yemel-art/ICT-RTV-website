@@ -63,6 +63,9 @@ npx pm2 start npm --name ict-rtv -- run start && npx pm2 save
 ```
 Put Caddy or Nginx in front for HTTPS (proxy to `127.0.0.1:3001`).
 
+## Speed
+`npm run build` also writes compressed copies (`.br`, `.gz`) of the JavaScript and CSS, and the server sends them to browsers that accept them (JS about 435 KB to 127 KB). Hashed files in `dist/assets/` are cached by browsers for a year, uploads for a week. The ~150 MB `node_modules` folder is only the build tools on your computer; it is never uploaded.
+
 ## Updating
 `git pull && npm ci && npm run build`, then restart the app. Content in `data/` and `uploads/` is kept.
 
