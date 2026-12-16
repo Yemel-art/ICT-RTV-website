@@ -460,6 +460,9 @@ background:var(--night);background-image:radial-gradient(rgba(245,243,238,.06) 1
 .side-pk summary{cursor:pointer;margin-bottom:.6rem}.side-pk dl{margin-top:.4rem}
 .side-ph{grid-column:2}.side-ph img,.side-ph .ph-tile{width:100%;aspect-ratio:3/2;object-fit:cover;display:flex;border-top:1px solid var(--line)}
 @media(min-width:900px){.side-row{grid-template-columns:4rem minmax(0,6fr) minmax(0,5fr);align-items:start}.side-ph{grid-column:auto}}
+/* Production rows: square photo frames (owner, 16 Dec), so portrait and landscape photos both keep their subject */
+.side-production .side-ph img,.side-production .side-ph .ph-tile{aspect-ratio:1/1}
+@media(min-width:900px){.side-production .side-ph{width:100%;max-width:520px;justify-self:end}}
 .side-other{display:block;height:70svh;min-height:420px}.side-other .sp-in{bottom:0}.side-other .sp-k{color:var(--lilac)}
 .side-other .sp-t{display:block}
 @media (hover:hover){.side-other:hover .sp-img{transform:scale(1)}}
