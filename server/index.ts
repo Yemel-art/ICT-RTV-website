@@ -1,0 +1,153 @@
+import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';
+const app=Fastify({logger:true,bodyLimit:100_000}),secureCookie=process.env.COOKIE_SECURE==='true';
+/* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
+app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{try{done(null,body?JSON.parse(body as string):{})}catch(e){(e as any).statusCode=400;done(e as Error,undefined)}});
+await app.register(cookie);await app.register(rate,{global:false});
+const S=(v:unknown,max=500)=>String(v??'').trim().slice(0,max),mailOk=(s:string)=>/^\S+@\S+\.\S+$/.test(s);
+const lim=(max:number)=>({config:{rateLimit:{max,timeWindow:'1 minute'}}}),H=(t:string)=>createHash('sha256').update(t).digest('hex');
+/* Notification hook: wire to email/WhatsApp once official details exist (settings: notify_email). */
+const notify=(kind:string,id:number|bigint)=>app.log.info({kind,id},'new submission');
+app.addHook('preHandler',async(req,reply)=>{
+ if(!req.url.startsWith('/api/admin/')||req.url.startsWith('/api/admin/login')||req.url.startsWith('/api/admin/recover'))return;
+ const t=req.cookies.sid,ok=t&&db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').get(H(t),Date.now()) as {user_id:number}|undefined;
+ if(!ok)return reply.code(401).send({error:'unauthorized'});(req as any).uid=ok.user_id;
+ if(req.method!=='GET'&&req.headers['x-requested-with']!=='ict-admin')return reply.code(403).send({error:'csrf'})});
+app.post('/api/quotes',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,key=S(req.headers['idempotency-key'],80);
+ const q={n:S(b.fullName,120),p:S(b.phone,40),e:S(b.email,160),t:S(b.eventType,40),d:S(b.eventDate,20),l:S(b.location,200),m:S(b.message,2000),s:Array.isArray(b.services)?b.services.map((x:unknown)=>S(x,120)).slice(0,10):[]};
+ if(!q.n||!q.p||!q.t||!/^\d{4}-\d{2}-\d{2}$/.test(q.d)||!q.l||!q.s.length||(q.e&&!mailOk(q.e)))return reply.code(400).send({error:'invalid'});
+ const r=db.prepare('INSERT OR IGNORE INTO quotes(full_name,phone,email,event_type,event_date,location,services,message,idem_key) VALUES(?,?,?,?,?,?,?,?,?)').run(q.n,q.p,q.e,q.t,q.d,q.l,JSON.stringify(q.s),q.m,key||null);
+ if(r.changes)notify('quote',r.lastInsertRowid);return {ok:true,duplicate:!r.changes}});
+app.post('/api/contact',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,c={n:S(b.name,120),e:S(b.email,160),s:S(b.subject,200),m:S(b.message,4000)};
+ if(!c.n||!mailOk(c.e)||!c.s||!c.m)return reply.code(400).send({error:'invalid'});
+ const r=db.prepare('INSERT INTO contact_messages(name,email,subject,message) VALUES(?,?,?,?)').run(c.n,c.e,c.s,c.m);notify('contact',r.lastInsertRowid);return {ok:true}});
+app.post('/api/admin/login',lim(5),async(req,reply)=>{const b=(req.body??{}) as any;
+ const u=db.prepare('SELECT * FROM admin_users WHERE email=?').get(S(b.email,160).toLowerCase()) as any;
+ if(!u||!verify(S(b.password,200),u.password_hash))return reply.code(401).send({error:'invalid'});
+ const t=randomBytes(32).toString('hex');db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(H(t),u.id,Date.now()+8*3600e3);
+ reply.setCookie('sid',t,{httpOnly:true,sameSite:'strict',secure:secureCookie,path:'/',maxAge:8*3600});return {ok:true}});
+app.post('/api/admin/logout',async(req,reply)=>{if(req.cookies.sid)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(H(req.cookies.sid));reply.clearCookie('sid',{path:'/'});return {ok:true}});
+app.get('/api/admin/me',async()=>({ok:true}));
+/* ---- Account (Mon compte): password, e-mail, recovery key, other admins, other devices. No e-mail or outside service is used. ---- */
+const me=(req:any)=>db.prepare('SELECT * FROM admin_users WHERE id=?').get(req.uid) as any;
+const pwOk=(p:string)=>p.length>=10&&p.length<=200;
+/* Forgotten password: e-mail + recovery key + new password. The key works once; a new one is returned to note down. */
+app.post('/api/admin/recover',lim(5),async(req,reply)=>{const b=(req.body??{}) as any,pw=S(b.password,200);
+ const u=db.prepare('SELECT * FROM admin_users WHERE email=?').get(S(b.email,160).toLowerCase()) as any,k=normKey(S(b.key,80));
+ if(!u||!u.recovery_hash||!k||!verify(k,u.recovery_hash))return reply.code(401).send({error:'invalid'});
+ if(!pwOk(pw))return reply.code(400).send({error:'password'});
+ const nk=newKey();db.prepare('UPDATE admin_users SET password_hash=?,recovery_hash=? WHERE id=?').run(hash(pw),hash(normKey(nk)),u.id);
+ db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);return {ok:true,key:nk}});
+app.get('/api/admin/account',async(req)=>{const u=me(req);
+ return {id:u.id,email:u.email,hasKey:!!u.recovery_hash,sessions:(db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id=? AND expires_at>?').get(u.id,Date.now()) as any).n,
+  admins:db.prepare('SELECT id,email,created_at FROM admin_users ORDER BY id').all()}});
+/* Every change to the account asks for the current password again. */
+const recheck=(req:any,reply:any)=>{const u=me(req);if(!verify(S(req.body?.current,200),u.password_hash)){reply.code(403).send({error:'current'});return null}return u};
+app.put('/api/admin/account/password',lim(10),async(req,reply)=>{const u=recheck(req,reply);if(!u)return;const pw=S((req.body as any)?.password,200);
+ if(!pwOk(pw))return reply.code(400).send({error:'password'});
+ db.prepare('UPDATE admin_users SET password_hash=? WHERE id=?').run(hash(pw),u.id);
+ db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(u.id,H(req.cookies.sid!));return {ok:true}});
+app.put('/api/admin/account/email',lim(10),async(req,reply)=>{const u=recheck(req,reply);if(!u)return;const e=S((req.body as any)?.email,160).toLowerCase();
+ if(!mailOk(e))return reply.code(400).send({error:'email'});
+ if(db.prepare('SELECT 1 FROM admin_users WHERE email=? AND id<>?').get(e,u.id))return reply.code(409).send({error:'taken'});
+ db.prepare('UPDATE admin_users SET email=? WHERE id=?').run(e,u.id);return {ok:true,email:e}});
+app.post('/api/admin/account/key',lim(10),async(req,reply)=>{const u=recheck(req,reply);if(!u)return;const nk=newKey();
+ db.prepare('UPDATE admin_users SET recovery_hash=? WHERE id=?').run(hash(normKey(nk)),u.id);return {ok:true,key:nk}});
+app.post('/api/admin/account/logout-others',async(req)=>{const u=me(req);
+ db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(u.id,H(req.cookies.sid!));return {ok:true}});
+app.post('/api/admin/admins',lim(10),async(req,reply)=>{if(!recheck(req,reply))return;const b=req.body as any,e=S(b?.email,160).toLowerCase(),pw=S(b?.password,200);
+ if(!mailOk(e))return reply.code(400).send({error:'email'});if(!pwOk(pw))return reply.code(400).send({error:'password'});
+ if(db.prepare('SELECT 1 FROM admin_users WHERE email=?').get(e))return reply.code(409).send({error:'taken'});
+ const nk=newKey();db.prepare('INSERT INTO admin_users(email,password_hash,recovery_hash) VALUES(?,?,?)').run(e,hash(pw),hash(normKey(nk)));return {ok:true,key:nk}});
+app.delete('/api/admin/admins/:id',async(req,reply)=>{const u=me(req),id=Number((req.params as any).id);
+ if(id===u.id)return reply.code(400).send({error:'self'});return {ok:db.prepare('DELETE FROM admin_users WHERE id=?').run(id).changes===1}});
+
+app.get('/api/admin/quotes',async()=>(db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).map(r=>({...r,services:JSON.parse(r.services)})));
+app.patch('/api/admin/quotes/:id',async(req,reply)=>{const st=S((req.body as any)?.status,20);
+ if(!['pending','reviewed','completed'].includes(st))return reply.code(400).send({error:'invalid'});
+ return {ok:db.prepare('UPDATE quotes SET status=? WHERE id=?').run(st,(req.params as any).id).changes===1}});
+app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quotes WHERE id=?').run((req.params as any).id).changes===1}));
+app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
+
+const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
+await app.register(multipart,{limits:{fileSize:(Number(process.env.MAX_UPLOAD_MB)||100)*1048576,files:1}});
+await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false});
+const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
+app.post('/api/admin/media',async(req,reply)=>{try{const f=await req.file();if(!f)return reply.code(400).send({error:'nofile'});const buf=await f.toBuffer(),t=sniff(buf);
+ if(!t)return reply.code(415).send({error:'type'});const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
+ const r=db.prepare('INSERT INTO media_assets(kind,path,credit,is_placeholder) VALUES(?,?,?,0)').run(t[1],'/uploads/'+name,S((f.fields.credit as any)?.value,200));
+ return {id:Number(r.lastInsertRowid),path:'/uploads/'+name,kind:t[1],credit:S((f.fields.credit as any)?.value,200)}}catch{return reply.code(413).send({error:'size'})}});
+const TYPES=['news','events','podcasts','team','shows','stats','radio'];
+const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
+const SEL='SELECT i.*,m.path mpath,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
+const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,media:r.mpath?{id:r.media_id,path:r.mpath,credit:r.mcredit}:null,data:JSON.parse(r.data)});
+const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
+const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
+ return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null}:null};
+app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? AND i.published=1 ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
+app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const r=db.prepare(SEL+' WHERE i.type=? AND i.slug=? AND i.published=1').get(p.type,p.slug);return r?row(r):reply.code(404).send({error:'notfound'})});
+app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
+app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});
+ const type=(req.params as any).type,base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
+ while(db.prepare('SELECT 1 FROM items WHERE type=? AND slug=?').get(type,slug))slug=base+'-'+(++n);
+ const r=db.prepare('INSERT INTO items(type,slug,published,date,media_id,data) VALUES(?,?,?,?,?,?)').run(type,slug,b.pub,b.date,b.m,b.j);return {ok:true,id:Number(r.lastInsertRowid),slug}});
+app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any;
+ return {ok:db.prepare('UPDATE items SET published=?,date=?,media_id=?,data=? WHERE id=? AND type=?').run(b.pub,b.date,b.m,b.j,p.id,p.type).changes===1}});
+app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;return {ok:db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type).changes===1}});
+
+const PUB=['site_name','email','phone','whatsapp','facebook','instagram','youtube','tiktok'],ALL=[...PUB,'notify_email'];
+const okVal=(k:string,v:string)=>!v||(k==='email'||k==='notify_email'?mailOk(v):['facebook','instagram','youtube','tiktok'].includes(k)?/^https?:\/\/\S+$/i.test(v):k==='phone'||k==='whatsapp'?/^[+\d\s().-]{6,30}$/.test(v):true);
+const getS=(keys:string[])=>Object.fromEntries((db.prepare('SELECT key,value FROM settings').all() as any[]).filter(r=>keys.includes(r.key)&&r.value).map(r=>[r.key,r.value]));
+app.get('/api/settings',async()=>getS(PUB));
+app.get('/api/admin/settings',async()=>getS(ALL));
+app.put('/api/admin/settings',async(req,reply)=>{const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+ for(const k of ALL)if(k in b&&!okVal(k,S(b[k],200)))return reply.code(400).send({error:k});
+ for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));return {ok:true}});
+
+
+const PRICE_IDS=['weddings','birthdays','meetings','conferences','concerts'];
+const readPrices=()=>{try{const r=db.prepare("SELECT value FROM settings WHERE key='prices'").get() as any;return r?JSON.parse(r.value):{}}catch{return {}}};
+app.get('/api/prices',async()=>readPrices());
+app.put('/api/admin/prices',async(req,reply)=>{const b=(req.body??{}) as any,out:Record<string,number[]>={};
+ for(const id of PRICE_IDS){const a=b[id];if(!Array.isArray(a)||a.length!==5||!a.every((n:unknown)=>Number.isInteger(n)&&(n as number)>=0&&(n as number)<=10_000_000))return reply.code(400).send({error:id});out[id]=a}
+ db.prepare("INSERT INTO settings(key,value) VALUES('prices',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
+
+const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
+const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Radio',tv:'TV & Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
+const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
+ /* home hero (chapter 01): a silent looping MP4 behind the slogan + the still shown first, on reduced motion, on data saver and while the video loads */
+ {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Production / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
+ /* home hero slideshow (Dec 2026): up to 6 photos that crossfade every ~5.5 s behind the slogan; empty = placeholder photos */
+ ...Array.from({length:6},(_,i)=>({id:`home.hero.slide.${i+1}`,label:`Accueil · diaporama de l’écran d’ouverture · photo ${i+1} (paysage, sujet au centre). Les photos impaires défilent côté Production, les paires côté Média, après la photo de chaque côté. Tant qu’aucune photo n’est ajoutée, des photos d’exemple s’affichent`,page:'home'})),
+ /* Production / Media split (home chapter 08, top of Media Services, and the two pages' heroes) */
+ {id:'split.production',label:'Production · photo du côté Production (paysage 16:9, sujet au centre : recadrée en portrait sur téléphone)',page:'split'},
+ {id:'split.media',label:'Média · photo du côté Média (paysage 16:9, sujet au centre : recadrée en portrait sur téléphone)',page:'split'},
+ {id:'home.hero.still',label:'Accueil · image fixe d’ouverture (16:9) : affichée avant la vidéo, à sa place si les animations sont réduites, ou seule s’il n’y a pas de vidéo',page:'home'},
+ ...['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'].map((n,i)=>({id:`home.shows.${i+1}`,label:`Accueil · galerie des émissions · ${n} (format 4:5)`,page:'home'})),
+ ...Array.from({length:12},(_,i)=>({id:`home.moments.${i+1}`,label:`Accueil · Moments n°${i+1} (format 3:2)`,page:'home'})),
+ {id:'about.main',label:'À propos · image principale (format 16:9)',page:'about'},
+ ...PRICE_IDS.map(id=>({id:`services.${id}.photo`,label:`Services médias · ${CATN[id]} (format 3:2)`,page:'services'})),
+ /* menu previews (src/components/Nav.tsx), one per page; empty = the page's own photo, else a numbered tile */
+ ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
+const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
+const slotRows=()=>(db.prepare("SELECT s.slot_id,m.id mid,m.path,m.credit,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id").all() as any[]).filter(r=>r.kind===kindOf(r.slot_id));
+app.get('/api/slots',async()=>Object.fromEntries(slotRows().map(r=>[r.slot_id,{path:r.path,credit:r.credit||'',kind:r.kind}])));
+app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
+app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});
+ const mid=(req.body as any)?.mediaId;
+ if(mid===null)db.prepare('DELETE FROM media_slots WHERE slot_id=?').run(def.id);
+ else{if(!db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind=?").get(Number(mid),def.kind||'image'))return reply.code(400).send({error:'media'});
+  db.prepare('INSERT INTO media_slots(slot_id,page,aspect,asset_id) VALUES(?,?,NULL,?) ON CONFLICT(slot_id) DO UPDATE SET asset_id=excluded.asset_id').run(def.id,def.page,Number(mid))}
+ return {ok:true}});
+const seo=await import('./seo');
+app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
+app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
+const index=seo.hasDist?readFileSync(join(rp('dist'),'index.html'),'utf8'):'';
+if(seo.hasDist)await app.register(fstatic,{root:rp('dist'),prefix:'/',index:false,decorateReply:false,wildcard:false});
+app.setNotFoundHandler((req,reply)=>{const u=req.url.split('?')[0];
+ if(u.startsWith('/api/')||u.startsWith('/uploads/'))return reply.code(404).send({error:'notfound'});
+ if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
+ if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
+ const h=seo.head(req.url);return reply.code(h.status).type('text/html').send(index.replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`))});
+await app.listen({port:Number(process.env.PORT)||3001,host:process.env.HOST||'127.0.0.1'});
