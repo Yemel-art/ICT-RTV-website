@@ -1,5 +1,5 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
-import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
+import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';
 const app=Fastify({logger:true,bodyLimit:100_000}),secureCookie=process.env.COOKIE_SECURE==='true';
 /* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
@@ -144,7 +144,10 @@ app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id==
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
-const index=seo.hasDist?readFileSync(join(rp('dist'),'index.html'),'utf8'):'';
+/* dist/index.html is read again whenever a rebuild changes it: a running server must never keep pointing at
+   script files that `npm run build` has replaced (that showed a blank page until restart). */
+const IDX=join(rp('dist'),'index.html');let idxAt=0,idxHtml='';
+const index=()=>{try{const t=statSync(IDX).mtimeMs;if(t!==idxAt){idxHtml=readFileSync(IDX,'utf8');idxAt=t}}catch{}return idxHtml};
 /* Built files: compressed copies (.br/.gz from scripts/precompress.mjs) when the browser accepts them; hashed files in
    /assets/ never change, so browsers keep them for a year; everything else is checked again on each visit. */
 if(seo.hasDist)await app.register(fstatic,{root:rp('dist'),prefix:'/',index:false,decorateReply:false,wildcard:false,preCompressed:true,cacheControl:false,
@@ -153,5 +156,5 @@ app.setNotFoundHandler((req,reply)=>{const u=req.url.split('?')[0];
  if(u.startsWith('/api/')||u.startsWith('/uploads/'))return reply.code(404).send({error:'notfound'});
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
  if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
- const h=seo.head(req.url);return reply.code(h.status).type('text/html').send(index.replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`))});
+ const h=seo.head(req.url);return reply.code(h.status).type('text/html').send(index().replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`))});
 await app.listen({port:Number(process.env.PORT)||3001,host:process.env.HOST||'127.0.0.1'});
