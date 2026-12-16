@@ -53,7 +53,8 @@ return(<main id="main" ref={root} className="side side-production"><Hero side="p
 <L to={`${path('quote',lang)}?cat=${c.id}`} className="block btn">{x.quote} · {c[lang]}</L></div>
 <div className="side-ph">{ph?<img src={ph.path} alt="" loading="lazy"/>:<img src={`/placeholders/hero-${i%6+1}.jpg`} alt="" loading="lazy"/>}</div></li>)})}
 <li className="side-row"><i className="side-line" aria-hidden="true"/><span className="label side-n">{pad(CATS.length+1)}</span><div className="side-txt"><h2>{x.more}</h2>
-<dl>{EXTRA[lang].map((n,k)=><div key={k}><dt>{n}</dt><dd className="price">{x.nego}</dd></div>)}</dl></div></li></ol>
+<dl>{EXTRA[lang].map((n,k)=><div key={k}><dt>{n}</dt><dd className="price">{x.nego}</dd></div>)}</dl></div>
+<div className="side-ph"><img src={sl['production.extra']?.path||'/placeholders/hero-1.jpg'} alt="" loading="lazy"/></div></li></ol>
 <p><L to={path('services',lang)} className="btn line">{x.all}</L> <L to={path('quote',lang)} className="block btn">{x.quote}</L></p></section>
 <Other side="media" lang={lang} slots={sl}/></main>)}
 

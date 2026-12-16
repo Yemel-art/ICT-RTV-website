@@ -31,6 +31,8 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
    empty:p?{path:p,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Accueil, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
+ else if(id==='production.extra')m={title:'Production · Aussi (albums, tirages)',where:'Page Production, dernière ligne « Aussi » : albums photo et agrandissements.',ratio:'3/2',url:'/fr/production',
+   empty:{path:'/placeholders/hero-1.jpg',kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}};
  else if(id.startsWith('services.')){const c=id.split('.')[1];
   m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} », et dans la liste de la page Production.`,ratio:'3/2',url:'/fr/services-medias',
    empty:{kind:'none',note:'Vide : rien sur Services médias ; une photo d’exemple sur la page Production.'}}}

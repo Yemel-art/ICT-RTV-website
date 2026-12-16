@@ -128,6 +128,7 @@ const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  ...Array.from({length:12},(_,i)=>({id:`home.moments.${i+1}`,label:`Accueil · Moments n°${i+1} (format 3:2)`,page:'home'})),
  {id:'about.main',label:'À propos · image principale (format 16:9)',page:'about'},
  ...PRICE_IDS.map(id=>({id:`services.${id}.photo`,label:`Services médias · ${CATN[id]} (format 3:2)`,page:'services'})),
+ {id:'production.extra',label:'Production · ligne « Aussi » (albums et tirages photo, format 3:2)',page:'split'},
  /* menu previews (src/components/Nav.tsx), one per page; empty = the page's own photo, else a numbered tile */
  ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
 const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
