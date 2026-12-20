@@ -3,8 +3,8 @@ node_modules/
 dist/
 
 # Live data: database and uploaded media (back these up, never commit them)
-data/
-uploads/
+/data/
+/uploads/
 *.db
 *.db-journal
 *.db-wal
