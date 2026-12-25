@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';
 type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;credit?:string}|null;
 type Item={id:number;slug:string;published:boolean;date:string|null;media:Media;data:Record<string,any>};
 export const CFG:Record<string,{label:string;fields:Fd[];date?:string;dt?:boolean}>={
@@ -7,17 +7,17 @@ events:{label:'Événements',date:'Date et heure',dt:true,fields:[{k:'title',l:'
 podcasts:{label:'Podcasts',date:'Date de publication',fields:[{k:'title',l:'Titre',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'video_url',l:'Lien YouTube (facultatif)'}]},
 team:{label:'Équipe',fields:[{k:'name',l:'Nom complet'},{k:'role',l:'Fonction',i18n:true},{k:'bio',l:'Biographie',i18n:true,area:true},{k:'link',l:'Lien (facultatif)'}]},
 stats:{label:'Statistiques',fields:[{k:'label',l:'Libellé',i18n:true},{k:'value',l:'Valeur (nombre)'},{k:'suffix',l:'Suffixe (%, +, … facultatif)'},{k:'source',l:'Source du chiffre (obligatoire : nom, date)'}]},
-radio:{label:'Radio',fields:[{k:'title',l:'Titre du programme',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'presenters',l:'Présentateurs (facultatif)'},{k:'schedule',l:'Horaire (facultatif, par exemple Samedi 15 h)',i18n:true}]},
+radio:{label:'Programmes',fields:[{k:'title',l:'Titre du programme',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'presenters',l:'Présentateurs (facultatif)'},{k:'schedule',l:'Horaire (facultatif, par exemple Samedi 15 h)',i18n:true}]},
 shows:{label:'Émissions',fields:[{k:'name',l:'Nom de l’émission (comme sur l’accueil, pour relier la carte à sa page)'},{k:'description',l:'Description (paragraphes séparés par une ligne vide)',i18n:true,area:true},{k:'presenters',l:'Présentateurs (facultatif)'},{k:'schedule',l:'Horaire de diffusion (facultatif)',i18n:true},{k:'video_url',l:'Lien YouTube de la bande-annonce ou d’un épisode (facultatif)'}]}};
 const H={'X-Requested-With':'ict-admin'};
 /* Where an item's picture shows on the site, and its shape there. */
-const WHERE:Record<string,[string,string]>={news:['Page Actualités (liste et article)','3/2'],events:['Page Événements','3/2'],podcasts:['Page Podcasts : vignette (image) ou lecteur (MP4)','16/9'],team:['Page Notre équipe : portrait','4/5'],shows:['Page TV & Émissions (liste, puis recadrée en 16:9 en haut de la page de l’émission) ; aussi sur l’accueil si la carte n’a pas sa propre photo','3/2'],radio:['Page Radio','3/2'],stats:['Non affichée (les statistiques sont du texte)','3/2']};
+const WHERE:Record<string,[string,string]>={news:['Page Actualités (liste et article)','3/2'],events:['Page Événements','3/2'],podcasts:['Page Podcasts : vignette (image) ou lecteur (MP4)','16/9'],team:['Page Notre équipe : portrait','4/5'],shows:['Page Média, chapitre Émissions (liste, puis recadrée en 16:9 en haut de la page de l’émission)','3/2'],radio:['Page Média, chapitre Programmes','3/2'],stats:['Non affichée (les statistiques sont du texte)','3/2']};
 const isVid=(p:string)=>/\.mp4$/i.test(p);
 const Pv=({m,ratio,tag}:{m:NonNullable<Media>;ratio:string;tag:string})=><figure className="slot-pv" style={{aspectRatio:ratio}}>{isVid(m.path)?<video src={m.path} controls preload="metadata"/>:<a href={m.path} target="_blank" rel="noreferrer"><img src={m.path} alt="Aperçu"/></a>}<figcaption className="slot-badge">{tag}</figcaption></figure>;
 const call=async(u:string,m:string,b?:object)=>{const r=await fetch(u,{method:m,headers:b?{...H,'Content-Type':'application/json'}:H,body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(String(r.status));return r.json()};
-function Form({type,item,onDone}:{type:string;item:Item|null;onDone:()=>void}){const c=CFG[type];
+function Form({type,item,onDone}:{type:string;item:Item|null;onDone:()=>void}){const c=CFG[type],ratio=WHERE[type]?.[1]||'3/2';
 const [lang,setLang]=useState<'en'|'fr'>('fr'),[data,setData]=useState<Record<string,any>>(item?.data||{}),[pub,setPub]=useState(!!item?.published),[date,setDate]=useState(item?.date||''),
-[media,setMedia]=useState<Media>(item?.media||null),[credit,setCredit]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[del,setDel]=useState(false);
+[media,setMedia]=useState<Media>(item?.media||null),[credit,setCredit]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[del,setDel]=useState(false),[crop,setCrop]=useState<File|null>(null);
 const get=(f:Fd)=>f.i18n?(data[f.k]?.[lang]||''):(data[f.k]||'');
 const set=(f:Fd,v:string)=>setData(d=>({...d,[f.k]:f.i18n?{...d[f.k],[lang]:v}:v}));
 const up=async(file:File)=>{setBusy(true);setErr('');const fd=new FormData();fd.append('credit',credit);fd.append('file',file);
@@ -32,17 +32,18 @@ return(<div className="form edit"><h2>{item?'Modifier':'Nouveau'} · {c.label}</
 {f.area?<textarea id={'f-'+f.k} rows={f.k==='body'?10:4} value={get(f)} onChange={e=>set(f,e.target.value)}/>:<input id={'f-'+f.k} value={get(f)} onChange={e=>set(f,e.target.value)}/>}</div>))}
 {c.date&&<div className="f"><label htmlFor="dt">{c.date}</label><input id="dt" type={c.dt?'datetime-local':'date'} value={date} onChange={e=>setDate(e.target.value)}/></div>}
 <fieldset><legend>Image (JPEG, PNG, WebP) ou vidéo (MP4)</legend>
-<p className="slot-where">Où elle apparaît : {WHERE[type]?.[0]||'sur la page de cet élément'}. Format affiché {(WHERE[type]?.[1]||'3/2').replace('/',':')}.</p>
-<div className="slot-media">{item?.media&&media?.id!==item.media.id&&<><div><p className="label">Actuellement{item.published?' sur le site':' (brouillon)'}</p><Pv m={item.media} ratio={WHERE[type]?.[1]||'3/2'} tag={item.published?'En ligne':'Brouillon'}/></div><span className="slot-arrow" aria-hidden="true">→</span></>}
-{media?<div><p className="label">{item?.media&&media.id===item.media.id?(item.published?'Actuellement sur le site':'Actuellement (brouillon)'):'Nouvelle · en ligne après « Enregistrer »'}</p><Pv m={media} ratio={WHERE[type]?.[1]||'3/2'} tag={item?.media&&media.id===item.media.id?(item.published?'En ligne':'Brouillon'):'Pas encore enregistrée'}/>{media.credit&&<p className="note">Crédit : {media.credit}</p>}</div>
-:<div><p className="label">{item?.media?'Retirée · effectif après « Enregistrer »':'Aucune image'}</p><figure className="slot-pv k-none" style={{aspectRatio:WHERE[type]?.[1]||'3/2'}}><div className="slot-empty"><span className="label">Rien ici</span></div></figure></div>}</div>
+<p className="slot-where">Où elle apparaît : {WHERE[type]?.[0]||'sur la page de cet élément'}. Format affiché {ratio.replace('/',':')}. Une photo choisie s’ouvre d’abord dans un cadre de recadrage à ce format ; une vidéo MP4 est envoyée telle quelle.</p>
+<div className="slot-media">{item?.media&&media?.id!==item.media.id&&<><div><p className="label">Actuellement{item.published?' sur le site':' (brouillon)'}</p><Pv m={item.media} ratio={ratio} tag={item.published?'En ligne':'Brouillon'}/></div><span className="slot-arrow" aria-hidden="true">→</span></>}
+{media?<div><p className="label">{item?.media&&media.id===item.media.id?(item.published?'Actuellement sur le site':'Actuellement (brouillon)'):'Nouvelle · en ligne après « Enregistrer »'}</p><Pv m={media} ratio={ratio} tag={item?.media&&media.id===item.media.id?(item.published?'En ligne':'Brouillon'):'Pas encore enregistrée'}/>{media.credit&&<p className="note">Crédit : {media.credit}</p>}</div>
+:<div><p className="label">{item?.media?'Retirée · effectif après « Enregistrer »':'Aucune image'}</p><figure className="slot-pv k-none" style={{aspectRatio:ratio}}><div className="slot-empty"><span className="label">Rien ici</span></div></figure></div>}</div>
 <div className="f"><label htmlFor="cr">Crédit photo (saisir avant de choisir le fichier)</label><input id="cr" value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
-<div className="acts"><label className="btn file">{media?'Remplacer…':'Choisir un fichier…'}<input type="file" aria-label="Choisir un fichier" accept="image/jpeg,image/png,image/webp,video/mp4" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)up(f);e.target.value=''}}/></label>
+<div className="acts"><label className="btn file">{media?'Remplacer…':'Choisir un fichier…'}<input type="file" aria-label="Choisir un fichier" accept="image/jpeg,image/png,image/webp,video/mp4" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f){if(/^image\/(jpeg|png|webp)$/.test(f.type))setCrop(f);else up(f)}e.target.value=''}}/></label>
 {media&&<button type="button" className="btn line" onClick={()=>setMedia(null)}>Retirer</button>}{item?.media&&media?.id!==item.media.id&&<button type="button" className="btn line" onClick={()=>setMedia(item.media)}>Revenir à l’actuelle</button>}</div></fieldset>
 <label className="chk"><input type="checkbox" checked={pub} onChange={e=>setPub(e.target.checked)}/>Publié (visible sur le site)</label>
 {err&&<p className="err" role="alert">{err}</p>}
 <div className="acts"><button className="block btn" disabled={busy} onClick={save}>{busy?'Enregistrement…':'Enregistrer'}</button><button className="btn line" onClick={onDone}>Annuler</button>
-{item&&(del?<><button className="btn line" onClick={remove}>Confirmer la suppression</button><button className="btn line" onClick={()=>setDel(false)}>Non</button></>:<button className="btn line" onClick={()=>setDel(true)}>Supprimer</button>)}</div></div>)}
+{item&&(del?<><button className="btn line" onClick={remove}>Confirmer la suppression</button><button className="btn line" onClick={()=>setDel(false)}>Non</button></>:<button className="btn line" onClick={()=>setDel(true)}>Supprimer</button>)}</div>
+{crop&&<Cropper file={crop} ratio={ratio} label={c.label} onCancel={()=>setCrop(null)} onDone={({file})=>{setCrop(null);up(file)}}/>}</div>)}
 export function Items({type}:{type:string}){const c=CFG[type],[list,setList]=useState<Item[]>([]),[ed,setEd]=useState<Item|'new'|null>(null),[err,setErr]=useState('');
 const load=useCallback(async()=>{try{const r=await fetch('/api/admin/items/'+type,{headers:H});if(!r.ok)throw 0;setList(await r.json());setErr('')}catch{setErr('Chargement impossible.')}},[type]);
 useEffect(()=>{setEd(null);load()},[load]);

@@ -24,7 +24,7 @@ const H=[17.3,46.9,53.1,82.7].map((y,k)=>`<i class="il-h" style="top:${y}%;trans
 const V=[20.9,69.1].map(x=>`<i class="il-v" style="left:${x}%"></i>`).join('');
 el.innerHTML=`<div class="intro-logo"><span class="il-lines">${H}${V}</span>${img('il-a',TOP)}${img('il-b',BOT)}${img('il-c',DOT)}</div>
 <p class="intro-s"><span class="intro-l"><span>${SLOGAN.fr}</span></span><span class="block intro-b">${SLOGAN.en}</span></p>
-<p class="label intro-k">ICT University · Radio &amp; TV</p>`;
+<p class="label intro-k">ICT University · Web média</p>`;
 document.body.appendChild(el);
 const q=gsap.utils.selector(el);
 gsap.set(q('.il-a'),{x:()=>-innerWidth*.45,opacity:0});gsap.set(q('.il-b'),{x:()=>innerWidth*.45,opacity:0});gsap.set(q('.il-c'),{y:()=>-innerHeight*.5,opacity:0});

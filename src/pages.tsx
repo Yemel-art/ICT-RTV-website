@@ -2,11 +2,11 @@ import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n
 import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import Home from './Home';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {ProductionPage,MediaPage} from './Sides';
 const X={en:{tag:'We capture your moments. We preserve your memories.',// official wording
  tagFr:'Nous capturons vos moments. Nous préservons vos souvenirs.',/* DRAFT translation, to review */
- note:'All prices are starting prices and may vary depending on the nature, duration and specific requirements of the event. Additional services or special requests may attract additional charges. Clients are encouraged to contact ICT U RADIO & TV for a personalised quotation.',
+ note:'All prices are starting prices and may vary depending on the nature, duration and specific requirements of the event. Additional services or special requests may attract additional charges. Clients are encouraged to contact ICT.RTV for a personalised quotation.',
  from:'From',nego:'Price upon negotiation',quote:'Request a quote',more:'Other services',svc:'Media services',cn:'Contact us',
  cinfo:'Official email, phone numbers and social links will appear here once they are entered in the admin.'},
 fr:{tag:'We capture your moments. We preserve your memories.',tagFr:'Nous capturons vos moments. Nous préservons vos souvenirs.',
- note:'Tous les prix sont des prix de départ et peuvent varier selon la nature, la durée et les besoins spécifiques de l’événement. Les services supplémentaires ou demandes spéciales peuvent entraîner des frais additionnels. Contactez ICT U RADIO & TV pour un devis personnalisé.',
+ note:'Tous les prix sont des prix de départ et peuvent varier selon la nature, la durée et les besoins spécifiques de l’événement. Les services supplémentaires ou demandes spéciales peuvent entraîner des frais additionnels. Contactez ICT.RTV pour un devis personnalisé.',
  from:'À partir de',nego:'Prix à négocier',quote:'Demander un devis',more:'Autres services',svc:'Services médias',cn:'Nous contacter',
  cinfo:'L’e-mail officiel, les numéros et les réseaux sociaux s’afficheront ici une fois saisis dans l’administration.'}};
 function ServicesPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),[pr,setPr]=useState<Record<string,number[]>>({});

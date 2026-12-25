@@ -114,18 +114,20 @@ app.put('/api/admin/prices',async(req,reply)=>{const b=(req.body??{}) as any,out
  db.prepare("INSERT INTO settings(key,value) VALUES('prices',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
 
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
-const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Radio',tv:'TV & Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
+const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
 const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  /* home hero (chapter 01): a silent looping MP4 behind the slogan + the still shown first, on reduced motion, on data saver and while the video loads */
  {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Production / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
- /* home hero slideshow (Dec 2026): up to 6 photos that crossfade every ~5.5 s behind the slogan; empty = placeholder photos */
- ...Array.from({length:6},(_,i)=>({id:`home.hero.slide.${i+1}`,label:`Accueil · diaporama de l’écran d’ouverture · photo ${i+1} (paysage, sujet au centre). Les photos impaires défilent côté Production, les paires côté Média, après la photo de chaque côté. Tant qu’aucune photo n’est ajoutée, des photos d’exemple s’affichent`,page:'home'})),
- /* Production / Media split (home chapter 08, top of Media Services, and the two pages' heroes) */
- {id:'split.production',label:'Production · photo du côté Production (paysage 16:9, sujet au centre : recadrée en portrait sur téléphone)',page:'split'},
- {id:'split.media',label:'Média · photo du côté Média (paysage 16:9, sujet au centre : recadrée en portrait sur téléphone)',page:'split'},
+ /* 25 Dec 2026 (3rd pass): the home hero has one photo per side (split.media / split.production) instead of a
+    slideshow; a YouTube video can replace that photo on the home screen (admin > Photos et vidéos du site, /api/hero). */
+ /* Production / Media split (home first screen, top of Media Services, and the two pages' heroes) */
+ {id:'split.production',label:'Production · photo du côté Production, à droite (paysage 16:9, sujet au centre)',page:'split'},
+ {id:'split.media',label:'Média · photo du côté Média, à gauche (paysage 16:9, sujet au centre)',page:'split'},
  {id:'home.hero.still',label:'Accueil · image fixe d’ouverture (16:9) : affichée avant la vidéo, à sa place si les animations sont réduites, ou seule s’il n’y a pas de vidéo',page:'home'},
- ...['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'].map((n,i)=>({id:`home.shows.${i+1}`,label:`Accueil · galerie des émissions · ${n} (format 4:5)`,page:'home'})),
- ...Array.from({length:12},(_,i)=>({id:`home.moments.${i+1}`,label:`Accueil · Moments n°${i+1} (format 3:2)`,page:'home'})),
+ /* 25 Dec v2: the media chapters moved to the Media page; their slots keep the same ids */
+ ...['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'].map((n,i)=>({id:`home.shows.${i+1}`,label:`Média · galerie des émissions · ${n} (format 4:5)`,page:'media'})),
+ ...Array.from({length:12},(_,i)=>({id:`home.moments.${i+1}`,label:`Média · Moments n°${i+1} (format 3:2)`,page:'media'})),
+ /* Partner logos on the home page (horizontal marquee) are managed in the admin « Partenaires » tab now: see /api/partners below. */
  {id:'about.main',label:'À propos · image principale (format 16:9)',page:'about'},
  ...PRICE_IDS.map(id=>({id:`services.${id}.photo`,label:`Services médias · ${CATN[id]} (format carré 1:1 sur la page Production)`,page:'services'})),
  {id:'production.extra',label:'Production · ligne « Aussi » (albums et tirages photo, format carré 1:1)',page:'split'},
@@ -141,6 +143,47 @@ app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id==
  else{if(!db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind=?").get(Number(mid),def.kind||'image'))return reply.code(400).send({error:'media'});
   db.prepare('INSERT INTO media_slots(slot_id,page,aspect,asset_id) VALUES(?,?,NULL,?) ON CONFLICT(slot_id) DO UPDATE SET asset_id=excluded.asset_id').run(def.id,def.page,Number(mid))}
  return {ok:true}});
+/* ---- Partners (admin « Partenaires »): names + optional logo, in display order, stored as JSON under settings.partners.
+   No saved list yet: the 8 partner names from the business plan, picking up any logo uploaded in the old home.partners.N slots. ---- */
+type Partner={name:string;mediaId:number|null};
+const PARTNER_DEF=['ONIES','Complexe sportif d’Olembé','V-Gaming / V-Groupe','Metrobonde','Miss Universe Cameroon','Tracon SARL','BaBal','Tchakala VIP'];
+const readPartners=():Partner[]=>{const r=db.prepare("SELECT value FROM settings WHERE key='partners'").get() as any;
+ if(r){try{const a=JSON.parse(r.value);if(Array.isArray(a))return a.map((p:any)=>({name:S(p?.name,80),mediaId:Number.isInteger(p?.mediaId)?p.mediaId:null})).filter((p:Partner)=>p.name)}catch{}}
+ const legacy=Object.fromEntries((db.prepare("SELECT slot_id,asset_id FROM media_slots WHERE slot_id LIKE 'home.partners.%'").all() as any[]).map(x=>[Number(x.slot_id.split('.').pop()),x.asset_id]));
+ return PARTNER_DEF.map((name,i)=>({name,mediaId:legacy[i+1]??null}))};
+const IMG_ASSETS=()=>Object.fromEntries((db.prepare("SELECT id,path FROM media_assets WHERE kind='image'").all() as any[]).map(x=>[x.id,{id:x.id,path:x.path}]));
+app.get('/api/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null}))});
+app.get('/api/admin/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,media:(p.mediaId&&m[p.mediaId])||null}))});
+app.put('/api/admin/partners',async(req,reply)=>{const a=(req.body as any)?.partners;if(!Array.isArray(a)||a.length>24)return reply.code(400).send({error:'partners'});
+ const out:Partner[]=[];
+ for(const p of a){const name=S(p?.name,80);if(!name)return reply.code(400).send({error:'name'});
+  const mid=p?.mediaId==null?null:Number(p.mediaId);if(mid!==null&&!(Number.isInteger(mid)&&db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind='image'").get(mid)))return reply.code(400).send({error:'media'});
+  out.push({name,mediaId:mid})}
+ db.prepare("INSERT INTO settings(key,value) VALUES('partners',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
+/* ---- Home hero video (admin « Photos et vidéos du site », split.production / split.media cards): an optional YouTube
+   link per side, played automatically (muted, looped) on the home screen instead of the photo. Stored in settings. ---- */
+const YT_RE=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/;
+const ytOk=(u:string)=>YT_RE.test(u)||/^[A-Za-z0-9_-]{11}$/.test(u);
+const readHero=()=>{const g=getS(['hero.media.youtube','hero.production.youtube']),ok=(k:string)=>(g[k]&&ytOk(g[k])?g[k]:null);return {media:ok('hero.media.youtube'),production:ok('hero.production.youtube')}};
+app.get('/api/hero',async()=>readHero());
+app.get('/api/admin/hero',async()=>readHero());
+app.put('/api/admin/hero',async(req,reply)=>{const b=(req.body??{}) as any,side=b.side==='media'?'media':b.side==='production'?'production':null;if(!side)return reply.code(400).send({error:'side'});
+ const url=S(b.url,300);if(url&&!ytOk(url))return reply.code(400).send({error:'url'});
+ db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(`hero.${side}.youtube`,url);return {ok:true,...readHero()}});
+/* ---- Dashboard overview (admin « Aperçu »): every count the home panel of the admin shows, in one request. ---- */
+app.get('/api/admin/overview',async()=>{
+ const cfg=['news','events','podcasts','team','stats','shows','radio'];
+ const items=Object.fromEntries(cfg.map(t=>{const r=db.prepare('SELECT COUNT(*) n,COALESCE(SUM(published),0) p FROM items WHERE type=?').get(t) as any;return [t,{total:r.n,published:r.p}]}));
+ const qs=db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[],ms=db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all() as any[];
+ const used=SLOTS.filter(x=>x.id!=='home.hero.video'&&x.id!=='home.hero.still');
+ const filled=new Set(slotRows().map(r=>r.slot_id));
+ const partners=readPartners(),assets=IMG_ASSETS();
+ const st=getS(PUB),PUBL:Record<string,string>={email:'E-mail',phone:'Téléphone',whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
+ return {quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
+  messages:{total:ms.length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at}))},
+  items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},
+  partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
+  settings:{missing:Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k])}}});
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));

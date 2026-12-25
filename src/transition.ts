@@ -65,7 +65,8 @@ export function wipe(nav:Nav,to:string,from:HTMLElement,dir:1|-1,rect?:DOMRect){
 if(busy)return;if(reduced()){land(nav,to);return}
 busy=true;const r=rect||from.getBoundingClientRect(),W=innerWidth,H=innerHeight;
 const o=document.createElement('div');o.id='wipe';o.setAttribute('aria-hidden','true');
-const c=from.cloneNode(true) as HTMLElement;c.removeAttribute('id');c.classList.add('is-wipe');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.removeAttribute('data-cursor');/* the cursor shows the plain dot over the moving panel */
+const c=from.cloneNode(true) as HTMLElement;c.removeAttribute('id');c.classList.add('is-wipe');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.removeAttribute('data-cursor');
+c.querySelectorAll('iframe,.sp-yt').forEach(e=>e.remove());/* a YouTube background would restart in the copy: its photo underneath carries the wipe instead */
 o.appendChild(c);document.body.appendChild(o);document.documentElement.classList.add('in-transit');
 gsap.set(c,{position:'absolute',left:r.left,top:r.top,width:r.width,height:r.height,margin:0});
 gsap.timeline()

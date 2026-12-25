@@ -9,15 +9,25 @@ import {PAGES,path,resolve,Lang,PageKey} from '../i18n/routes';import {NAV,UI} f
 export {go} from '../transition';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pad=(n:number)=>String(n).padStart(2,'0');
-const ITEMS=PAGES.filter(k=>k!=='quote'&&k!=='production'&&k!=='media') as PageKey[];/* Production and Media open from the split (home 08, Media Services) *//* the quote request is the button at the bottom of the menu */
+/* 25 Dec: the menu mirrors the "two sites in one" logic — Production (client side) and Media (the web media side)
+   as two groups, then ICT.RTV itself. Group headers open the two side homepages (/production, /media).
+   The quote request stays the violet button at the bottom. */
+const GROUPS:{link?:PageKey;title:Record<Lang,string>;desc:Record<Lang,string>;items:PageKey[]}[]=[
+ {link:'production',title:{en:'Production',fr:'Production'},desc:{en:'Your events, filmed, photographed and streamed live.',fr:'Vos événements filmés, photographiés et diffusés en direct.'},items:['services']},
+ {link:'media',title:{en:'Media',fr:'Média'},desc:{en:'Everything our web media makes: programmes, shows, podcasts, campus news, events, music.',fr:'Tout ce que fabrique notre web média : programmes, émissions, podcasts, actualité, événements, musique.'},items:['radio','tv','news','events','podcasts','music']},
+ {title:{en:'ICT.RTV',fr:'ICT.RTV'},desc:{en:'Who we are and how to reach us.',fr:'Qui nous sommes et comment nous joindre.'},items:['home','about','team','contact']}];
+const FLAT=GROUPS.flatMap(g=>g.items);
+const PREVS=GROUPS.flatMap(g=>[...(g.link?[g.link]:[]),...g.items]);/* previews: each group's own page, then its items */
+const NUMS=new Map(FLAT.map((k,i)=>[k,i+1]));
+const TOTAL=FLAT.length+1;/* + the quote button */
 /* DRAFT one-liners shown under the preview, to be reviewed by the owner */
 const BLURB:Record<Lang,Partial<Record<PageKey,string>>>={
-en:{home:'The whole station, one long scroll.',about:'Who we are, what we stand for.',radio:'On air now and the weekly schedule.',tv:'Our shows, from Le Journal to YAHBAD.',news:'What is happening on campus.',events:'Dates to keep, events to film.',podcasts:'Conversations to watch or listen to.',music:'Our music page, coming soon.',team:'The people behind the mic and the camera.',services:'Two sides: Production and Media.',contact:'Write to us, call us, find us.'},
-fr:{home:'Toute la station, en un long défilement.',about:'Qui nous sommes, ce que nous défendons.',radio:'En direct et la grille de la semaine.',tv:'Nos émissions, du Journal à YAHBAD.',news:'Ce qui se passe sur le campus.',events:'Les dates à retenir, les événements à filmer.',podcasts:'Des conversations à voir ou écouter.',music:'Notre page musique, bientôt.',team:'Les visages derrière le micro et la caméra.',services:'Deux faces : Production et Média.',contact:'Écrivez-nous, appelez-nous, venez nous voir.'}};
+en:{home:'ICT.RTV at a glance: partners, who we are, our social media.',about:'Who we are, what we stand for.',radio:'Our programmes and their presenters.',tv:'Our shows, from Le Journal to YAHBAD.',news:'What is happening on campus.',events:'Dates to keep, events to film.',podcasts:'Conversations to watch or listen to.',music:'Our music page, coming soon.',team:'The people behind ICT.RTV.',services:'Two sides: Production and Media.',contact:'Write to us, call us, find us.',media:'The web media side, in one page.',production:'The client side, in one page.',quote:'Tell us about your event.'},
+fr:{home:'ICT.RTV en un regard : partenaires, qui nous sommes, nos réseaux.',about:'Qui nous sommes, ce que nous défendons.',radio:'Nos programmes et leurs présentateurs.',tv:'Nos émissions, du Journal à YAHBAD.',news:'Ce qui se passe sur le campus.',events:'Les dates à retenir, les événements à filmer.',podcasts:'Des conversations à voir ou écouter.',music:'Notre page musique, bientôt.',team:'Les personnes derrière ICT.RTV.',services:'Deux faces : Production et Média.',contact:'Écrivez-nous, appelez-nous, venez nous voir.',media:'La face web média, en une page.',production:'La face clients, en une page.',quote:'Parlez-nous de votre événement.'}};
 const T={en:{menu:'Menu',close:'Close',index:'Index',pages:'pages',quote:'Request a quote',esc:'Esc to close',soon:'Photo to come'},
 fr:{menu:'Menu',close:'Fermer',index:'Sommaire',pages:'pages',quote:'Demander un devis',esc:'Échap pour fermer',soon:'Photo à venir'}};
 /* Preview photo: its own slot menu.<page> first, then a photo the site already has for that page. */
-const FALLBACK:Partial<Record<PageKey,string>>={about:'about.main',tv:'home.shows.1',services:'services.weddings.photo',home:'home.moments.1'};
+const FALLBACK:Partial<Record<PageKey,string>>={about:'about.main',tv:'home.shows.1',services:'services.weddings.photo',home:'home.moments.1',media:'split.media',production:'split.production'};
 let slotCache:Promise<Record<string,Slot>>|null=null;
 const loadSlots=()=>slotCache??=fetch('/api/slots').then(r=>r.ok?r.json():{}).catch(()=>({}));
 
@@ -27,7 +37,6 @@ const [open,setOpen]=useState(false),[shown,setShown]=useState(false),[hov,setHo
 const btn=useRef<HTMLButtonElement>(null),refocus=useRef(false),panel=useRef<HTMLDivElement>(null),tl=useRef<gsap.core.Timeline|null>(null),leaving=useRef(false);
 const here=cur?.key??'home',langTo=path(here,other)+(cur?.rest?'/'+cur.rest:'');
 const img=(k:PageKey)=>slots['menu.'+k]??(FALLBACK[k]?slots[FALLBACK[k]!]:undefined);
-
 /* route changed (usually under the curtain): drop the menu at once, no exit animation */
 useEffect(()=>{if(!open)return;leaving.current=true;tl.current?.kill();setOpen(false);setShown(false)},[loc.pathname]);// eslint-disable-line
 
@@ -66,7 +75,7 @@ const pick=(to:string)=>(e:React.MouseEvent)=>{if(e.metaKey||e.ctrlKey||e.shiftK
 if(to===location.pathname){close();go(nav,to);return}/* same page: fold away and glide to the top */
 go(nav,to)};/* the curtain unrolls over the open menu; the route change then removes it */
 const switchLang=(e:React.MouseEvent)=>{e.preventDefault();localStorage.setItem('lang',other);go(nav,langTo)};
-const focusKey=hov??here;
+const focusKey=hov??(PREVS.includes(here)?here:'home');
 
 return(<>
 <header className="hud"><a className="skip" href="#main">{UI[lang].skip}</a>
@@ -76,18 +85,24 @@ return(<>
   <i className="dot" aria-hidden="true"/><span className="label">{t.menu}</span><span className="hud-cur" aria-hidden="true">{NAV[lang][here]}</span></button>
  <a className="hud-lang label" href={langTo} lang={other} hrefLang={other} onClick={switchLang} aria-label={UI[lang].lang}>{other.toUpperCase()}</a></div>
 {shown&&<div id="menu" ref={panel} className="menu" role="dialog" aria-modal="true" aria-label={t.menu} data-lenis-prevent onMouseLeave={()=>setHov(null)}>
- <div className="menu-top"><p className="label">{t.index} · {pad(ITEMS.length)} {t.pages}</p>
+ <div className="menu-top"><p className="label">{t.index} · {pad(TOTAL)} {t.pages}</p>
   <button className="menu-x label" onClick={()=>close()}>{t.close}<span aria-hidden="true"> ✕</span></button></div>
- <nav aria-label="Main" className="menu-nav"><ol className={'menu-list'+(hov?' is-hov':'')}>
-  {ITEMS.map((k,i)=>{const to=path(k,lang);return(<li key={k} className={hov===k?'on':''}>
-   <a href={to} onClick={pick(to)} aria-current={here===k?'page':undefined} onMouseEnter={()=>setHov(k)} onFocus={()=>setHov(k)}>
-    <span className="label menu-n">{pad(i+1)}</span><span className="menu-t"><span>{k==='home'?'ICT.RTV':NAV[lang][k]}</span></span></a></li>)})}</ol></nav>
+ <nav aria-label="Main" className="menu-nav"><div className={'menu-groups'+(hov?' is-hov':'')}>
+  {GROUPS.map(g=>(<section className="menu-g" key={g.link||'ictrtv'}>
+   {g.link
+    ?<a className="menu-g-h" href={path(g.link,lang)} onClick={pick(path(g.link,lang))} aria-current={here===g.link?'page':undefined} onMouseEnter={()=>setHov(g.link!)} onFocus={()=>setHov(g.link!)}>
+      <span className="label">{g.title[lang]}</span><span className="menu-g-d">{g.desc[lang]}</span></a>
+    :<p className="menu-g-h"><span className="label">{g.title[lang]}</span><span className="menu-g-d">{g.desc[lang]}</span></p>}
+   <ol className="menu-list">{g.items.map(k=>{const to=path(k,lang);return(<li key={k} className={hov===k?'on':''}>
+    <a href={to} onClick={pick(to)} aria-current={here===k?'page':undefined} onMouseEnter={()=>setHov(k)} onFocus={()=>setHov(k)}>
+     <span className="label menu-n">{pad(NUMS.get(k)!)}</span><span className="menu-t"><span>{k==='home'?'ICT.RTV':NAV[lang][k]}</span></span></a></li>)})}</ol>
+  </section>))}</div></nav>
  <figure className="menu-prev" aria-hidden="true">
-  {ITEMS.map((k,i)=>{const s=img(k);return(<div key={k} className={'menu-img'+(k===focusKey?' on':'')+(s?'':' empty')}>
-   {s?<img src={s.path} alt="" loading="lazy"/>:<><strong>{pad(i+1)}</strong><span className="label">{t.soon}</span></>}</div>)})}
-  <figcaption><span className="label">{pad(ITEMS.indexOf(focusKey)+1)} — {focusKey==='home'?'ICT.RTV':NAV[lang][focusKey]}</span><span>{BLURB[lang][focusKey]}</span></figcaption></figure>
+  {PREVS.map(k=>{const s=img(k);return(<div key={k} className={'menu-img'+(k===focusKey?' on':'')+(s?'':' empty')}>
+   {s?<img src={s.path} alt="" loading="lazy"/>:<><strong>{pad(PREVS.indexOf(k)+1)}</strong><span className="label">{t.soon}</span></>}</div>)})}
+  <figcaption><span className="label">{pad(PREVS.indexOf(focusKey)+1)} — {focusKey==='home'?'ICT.RTV':NAV[lang][focusKey]}</span><span>{BLURB[lang][focusKey]}</span></figcaption></figure>
  <div className="menu-foot">
-  <a className="block btn" href={path('quote',lang)} onClick={pick(path('quote',lang))}>{t.quote}</a>
+  <a className="block btn" href={path('quote',lang)} onClick={pick(path('quote',lang))} aria-current={here==='quote'?'page':undefined}>{t.quote}</a>
   <p className="menu-lang label">{(['en','fr'] as Lang[]).map(l=>l===lang?<span key={l} aria-current="true">{l.toUpperCase()}</span>
    :<a key={l} href={langTo} lang={l} hrefLang={l} onClick={switchLang}>{l.toUpperCase()}</a>)}</p>
   <p className="label menu-esc">{t.esc}</p></div>

@@ -1,0 +1,55 @@
+import {useEffect,useState} from 'react';
+/* « Partenaires »: the partners & collaborators strip on the home page (name + optional logo, in display order).
+   Each one shows its logo when it has one, else its name as a wordmark. Nothing changes on the site until « Enregistrer ». */
+type Row={name:string;mediaId:number|null;path:string|null;up?:boolean};
+const H={'X-Requested-With':'ict-admin'};
+const key=(l:Row[])=>JSON.stringify(l.map(r=>[r.name,r.mediaId]));
+export default function Partners(){
+ const [list,setList]=useState<Row[]>([]),[saved,setSaved]=useState('[]'),[err,setErr]=useState(''),[ok,setOk]=useState(''),[saving,setSaving]=useState(false);
+ const load=()=>fetch('/api/admin/partners',{headers:H}).then(r=>{if(!r.ok)throw new Error();return r.json()}).then((a:{name:string;media:{id:number;path:string}|null}[])=>{
+  const n:Row[]=a.map(p=>({name:p.name,mediaId:p.media?.id??null,path:p.media?.path??null}));setList(n);setSaved(key(n))}).catch(()=>setErr('Chargement impossible. Rechargez la page.'));
+ useEffect(()=>{load()},[]);
+ const busy=list.some(r=>r.up),dirty=key(list)!==saved;
+ const upd=(i:number,p:Partial<Row>)=>setList(l=>l.map((r,k)=>k===i?{...r,...p}:r));
+ const swap=(i:number,j:number)=>setList(l=>{const n=[...l];[n[i],n[j]]=[n[j],n[i]];return n});
+ const upload=async(i:number,f?:File)=>{if(!f)return;setErr('');setOk('');
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (PNG, WebP ou JPEG).');return}
+  upd(i,{up:true});
+  try{const fd=new FormData();fd.append('credit','');fd.append('file',f);
+   const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});
+   if(!u.ok)throw new Error(u.status===413?'Fichier trop volumineux.':'Téléversement impossible.');
+   const md=await u.json();if(md.kind!=='image')throw new Error('Une image est attendue.');
+   upd(i,{mediaId:md.id,path:md.path,up:false});
+  }catch(x){setErr((x as Error).message);upd(i,{up:false})}};
+ const save=async()=>{if(list.some(r=>!r.name.trim())){setErr('Chaque partenaire doit avoir un nom (il s’affiche quand il n’y a pas de logo).');return}
+  setSaving(true);setErr('');setOk('');
+  try{const r=await fetch('/api/admin/partners',{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({partners:list.map(x=>({name:x.name.trim(),mediaId:x.mediaId}))})});
+   if(!r.ok)throw new Error();await load();setOk('Enregistré. C’est en ligne.');
+  }catch{setErr('Enregistrement impossible. Réessayez.')}setSaving(false)};
+ return(<div className="partners-adm"><h2>Partenaires</h2>
+ <p className="note">Ces partenaires et collaborateurs défilent sur l’accueil, dans la section « ICT.RTV en bref ». Chacun s’affiche avec son logo s’il en a un, sinon avec son nom en lettres capitales. Les modifications ne sont en ligne qu’après « Enregistrer ».</p>
+ <p className="note">Logo : PNG (fond transparent conseillé), WebP ou JPEG, format paysage (environ 600 × 200 px). Le bandeau est sur fond sombre : préférez un logo clair ou coloré.</p>
+ {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}
+ {list.length===0&&<p className="note">Aucun partenaire : la ligne des partenaires n’apparaît pas sur l’accueil. « + Ajouter un partenaire » pour en remettre un.</p>}
+ <div className="pt-list">
+ {list.map((p,i)=>(<article className="pt-row" key={i}>
+  <div className="pt-logo">{p.path?<img src={p.path} alt="" aria-hidden="true"/>:<span aria-hidden="true">{p.name||'Nom'}</span>}</div>
+  <div className="pt-fields">
+   <div className="f"><label htmlFor={'pt-n-'+i}>Nom du partenaire</label><input id={'pt-n-'+i} value={p.name} maxLength={80} onChange={e=>upd(i,{name:e.target.value})} placeholder="Nom affiché si aucun logo"/></div>
+   <div className="acts">
+    <label className="btn file">{p.mediaId?'Remplacer le logo…':'Choisir un logo…'}<input type="file" accept="image/png,image/webp,image/jpeg" disabled={busy} onChange={e=>{upload(i,e.target.files?.[0]);e.target.value=''}}/></label>
+    {p.mediaId&&<button type="button" className="btn line" disabled={busy} onClick={()=>upd(i,{mediaId:null,path:null})}>Retirer le logo</button>}
+    <button type="button" className="btn line" disabled={busy||i===0} onClick={()=>swap(i,i-1)} aria-label={'Monter '+(p.name||'ce partenaire')}>↑</button>
+    <button type="button" className="btn line" disabled={busy||i===list.length-1} onClick={()=>swap(i,i+1)} aria-label={'Descendre '+(p.name||'ce partenaire')}>↓</button>
+    <button type="button" className="btn line" disabled={busy} onClick={()=>{setErr('');setList(l=>l.filter((_,k)=>k!==i))}}>Supprimer</button>
+   </div>
+   {p.up&&<p className="note" role="status">Envoi du logo…</p>}
+  </div>
+ </article>))}
+ </div>
+ <div className="acts pt-save">
+  <button type="button" className="btn line" disabled={busy||list.length>=24} onClick={()=>{setErr('');setOk('');setList(l=>[...l,{name:'',mediaId:null,path:null}])}}>+ Ajouter un partenaire</button>
+  <button type="button" className="btn" disabled={busy||saving||!dirty} onClick={save}>{saving?'Enregistrement…':'Enregistrer'}</button>
+  {dirty&&!saving&&<span className="note">Modifications non enregistrées.</span>}
+ </div>
+ </div>)}
