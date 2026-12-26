@@ -22,11 +22,11 @@ fr:{from:'À partir de',quote:'Demander un devis',all:'Toute la grille tarifaire
 
 /* Hero parallax only: the photo drifts slightly deeper behind the title. */
 function useHeroMotion(root:React.RefObject<HTMLElement>,ready:boolean){useEffect(()=>{const el=root.current;if(!el||!ready||reduced())return;
-const ctx=gsap.context(()=>{gsap.to('.side-hero>img',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'.side-hero',start:'top top',end:'bottom top',scrub:true}})},el);
+const ctx=gsap.context(()=>{gsap.to('.side-hero-bg>img',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'.side-hero',start:'top top',end:'bottom top',scrub:true}})},el);
 requestAnimationFrame(()=>ScrollTrigger.refresh());return()=>ctx.revert()},[ready])}
 
 function Hero({side,lang,slots,cta}:{side:Side;lang:Lang;slots:Record<string,Slot>;cta?:React.ReactNode}){const s=SP[lang][side],cr=slots['split.'+side]?.credit;
-return(<header className={'side-hero sp-'+side}><img src={sideImg(side,slots)} alt="" data-hero/><i className="sp-veil"/>
+return(<header className={'side-hero sp-'+side}><div className="side-hero-bg" aria-hidden="true"><img src={sideImg(side,slots)} alt="" data-hero/><i className="sp-veil"/></div>
 <div className="side-hero-in"><p className="label"><span>{s.n}</span> — ICT.RTV · {s.k}</p><h1>{s.t}</h1><p className="lead">{s.d}</p>
 {cta&&<p className="side-cta">{cta}</p>}
 {cr&&<p className="label side-cr">Photo: {cr}</p>}</div></header>)}
