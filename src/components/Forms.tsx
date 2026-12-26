@@ -1,9 +1,25 @@
-import {useRef,useState} from 'react';import type {Lang} from '../i18n/routes';import {CATS,PKGS,EXTRA} from '../data/services';
+import {useRef,useState} from 'react';import type {Lang} from '../i18n/routes';import {CATS} from '../data/services';import {P_SERVICES,P_PACKS,P_CUSTOM,pick} from '../data/production';
 type Errs=Record<string,string>;type St='idle'|'busy'|'done'|'fail';
-const T={en:{name:'Full name',phone:'Phone or WhatsApp number',email:'Email (optional)',type:'Event type',date:'Event date',loc:'Event location',svc:'Services requested',msg:'Additional requirements',send:'Send request',busy:'Sending…',req:'This field is required.',mail:'Enter a valid email address.',pick:'Choose at least one service.',ok:'Request received. We will contact you with a quotation.',fail:'Your request could not be sent. Check your connection and try again.',choose:'Choose…',
+const T={en:{name:'Full name',phone:'Phone or WhatsApp number',email:'Email address',type:'Event type',date:'Event date',loc:'Event location',service:'Service required',budget:'Budget range',contact:'Preferred contact method',msg:'Project description',intro:'Tell us about your project. We will reply with a personalised quotation.',
+ send:'Send request',busy:'Sending…',req:'This field is required.',mail:'Enter a valid email address.',pick:'Choose a service.',ok:'Request received. We will contact you with a quotation.',fail:'Your request could not be sent. Check your connection and try again.',choose:'Choose…',
+ servicesGroup:'Services',packsGroup:'Creative packages',eventDetails:'Event details',budgets:['Under 50,000 XAF','50,000 – 150,000 XAF','150,000 – 300,000 XAF','300,000 – 500,000 XAF','500,000 – 1,000,000 XAF','Above 1,000,000 XAF','To be discussed'],ways:{email:'Email',phone:'Phone call',whatsapp:'WhatsApp'},
  cEmail:'Email',cSubj:'Subject',cMsg:'Message',cSend:'Send message',cOk:'Message received. Thank you.'},
-fr:{name:'Nom complet',phone:'Téléphone ou numéro WhatsApp',email:'E-mail (facultatif)',type:'Type d’événement',date:'Date de l’événement',loc:'Lieu de l’événement',svc:'Services demandés',msg:'Besoins supplémentaires',send:'Envoyer la demande',busy:'Envoi en cours…',req:'Ce champ est obligatoire.',mail:'Saisissez une adresse e-mail valide.',pick:'Choisissez au moins un service.',ok:'Demande reçue. Nous vous contacterons avec un devis.',fail:'Votre demande n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',choose:'Choisir…',
+fr:{name:'Nom complet',phone:'Téléphone ou numéro WhatsApp',email:'Adresse e-mail',type:'Type d’événement',date:'Date de l’événement',loc:'Lieu de l’événement',service:'Service requis',budget:'Budget envisagé',contact:'Méthode de contact préférée',msg:'Description du projet',intro:'Parlez-nous de votre projet. Nous vous répondrons avec un devis personnalisé.',
+ send:'Envoyer la demande',busy:'Envoi en cours…',req:'Ce champ est obligatoire.',mail:'Saisissez une adresse e-mail valide.',pick:'Choisissez un service.',ok:'Demande reçue. Nous vous contacterons avec un devis.',fail:'Votre demande n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',choose:'Choisir…',
+ servicesGroup:'Services',packsGroup:'Packs créatifs',eventDetails:'Détails de l’événement',budgets:['Moins de 50 000 XAF','50 000 – 150 000 XAF','150 000 – 300 000 XAF','300 000 – 500 000 XAF','500 000 – 1 000 000 XAF','Plus de 1 000 000 XAF','À discuter'],ways:{email:'E-mail',phone:'Appel téléphonique',whatsapp:'WhatsApp'},
  cEmail:'E-mail',cSubj:'Objet',cMsg:'Message',cSend:'Envoyer le message',cOk:'Message reçu. Merci.'}};
+const EV='EVENT COVERAGE',CM='COMMUNITY MANAGEMENT',CUSTOM=pick(P_CUSTOM.title,'en');
+/* Stable values (official English titles as stored in the admin) and labels in the visitor's language. */
+const SVC_OPTS=(l:Lang)=>[
+ {value:pick(P_SERVICES[0].title,'en'),label:pick(P_SERVICES[0].title,l)},
+ {value:EV,label:pick({en:'Event Coverage',fr:'Couverture d’événements'},l)},
+ {value:pick(P_SERVICES[1].title,'en'),label:pick(P_SERVICES[1].title,l)},
+ {value:CM,label:pick({en:'Community Management',fr:'Gestion de communauté (community management)'},l)},
+ {value:pick(P_SERVICES[2].title,'en'),label:pick(P_SERVICES[2].title,l)},
+ {value:pick(P_SERVICES[3].title,'en'),label:pick(P_SERVICES[3].title,l)},
+ {value:pick(P_SERVICES[4].title,'en'),label:pick(P_SERVICES[4].title,l)},
+ {value:CUSTOM,label:pick(P_CUSTOM.title,l)},
+];
 function F({id,label,err,children}:{id:string;label:string;err?:string;children:React.ReactNode}){
 return <div className="f"><label htmlFor={id}>{label}</label>{children}{err&&<p id={id+'-e'} className="err" role="alert">{err}</p>}</div>}
 const a=(id:string,e:Errs)=>({id,name:id,'aria-invalid':!!e[id],'aria-describedby':e[id]?id+'-e':undefined});
@@ -11,21 +27,37 @@ function useSend(url:string){const [st,setSt]=useState<St>('idle'),key=useRef(cr
 const send=async(body:object)=>{if(st==='busy'||st==='done')return;setSt('busy');
 try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key.current},body:JSON.stringify(body)});setSt(r.ok?'done':'fail')}catch{setSt('fail')}};return {st,send}}
 export function QuoteForm({lang}:{lang:Lang}){const t=T[lang],[e,setE]=useState<Errs>({}),{st,send}=useSend('/api/quotes');
-const pre=new URLSearchParams(location.search).get('cat')||'';
-const submit=(ev:React.FormEvent<HTMLFormElement>)=>{ev.preventDefault();const d=new FormData(ev.currentTarget),v=(k:string)=>String(d.get(k)||'').trim(),svc=d.getAll('services').map(String),er:Errs={};
-for(const k of ['name','phone','type','date','loc'])if(!v(k))er[k]=t.req;
-if(v('email')&&!/^\S+@\S+\.\S+$/.test(v('email')))er.email=t.mail;if(!svc.length)er.services=t.pick;
-setE(er);if(!Object.keys(er).length)send({lang,fullName:v('name'),phone:v('phone'),email:v('email'),eventType:v('type'),eventDate:v('date'),location:v('loc'),services:svc,message:v('msg')})};
+/* Pre-fill from the Production page links: ?cat=weddings (event coverage), ?service=… or ?pack=… */
+const sp=new URLSearchParams(location.search),cat=sp.get('cat')||'',catOk=CATS.some(c=>c.id===cat)?cat:'',qs=sp.get('service')||'',qp=sp.get('pack')||'';
+const initSvc=()=>{if(catOk)return EV;if(qs==='event-coverage')return EV;if(qs==='community-management')return CM;if(qs==='custom')return CUSTOM;
+ const s=P_SERVICES.find(x=>x.id===qs);if(s)return pick(s.title,'en');
+ const p=P_PACKS.find(x=>x.id===qp||pick(x.title,'en')===qs);if(p)return pick(p.title,'en');return ''};
+const [service,setService]=useState(initSvc),isEv=service===EV;
+const submit=(ev:React.FormEvent<HTMLFormElement>)=>{ev.preventDefault();const d=new FormData(ev.currentTarget),v=(k:string)=>String(d.get(k)||'').trim(),er:Errs={};
+for(const k of ['name','email','phone','msg'])if(!v(k))er[k]=t.req;
+if(v('email')&&!/^\S+@\S+\.\S+$/.test(v('email')))er.email=t.mail;
+if(!service)er.service=t.pick;
+if(isEv)for(const k of ['type','date','loc'])if(!v(k))er[k]=t.req;
+setE(er);if(Object.keys(er).length)return;
+send({lang,fullName:v('name'),email:v('email'),phone:v('phone'),service,budget:v('budget'),contactMethod:v('contact')||'email',message:v('msg'),
+ ...(isEv?{eventType:v('type'),eventDate:v('date'),location:v('loc'),services:[service]}:{})})};
 if(st==='done')return <p className="ok" role="status">{t.ok}</p>;
-return(<form onSubmit={submit} noValidate className="form"><F id="name" label={t.name} err={e.name}><input {...a('name',e)} autoComplete="name"/></F>
-<F id="phone" label={t.phone} err={e.phone}><input {...a('phone',e)} type="tel" autoComplete="tel"/></F>
-<F id="email" label={t.email} err={e.email}><input {...a('email',e)} type="email" autoComplete="email"/></F>
-<F id="type" label={t.type} err={e.type}><select {...a('type',e)} defaultValue={pre}><option value="">{t.choose}</option>{CATS.map(c=><option key={c.id} value={c.id}>{c[lang]}</option>)}</select></F>
+return(<><p className="lead">{t.intro}</p><form onSubmit={submit} noValidate className="form quote-form">
+<div className="fgrid">
+<F id="name" label={t.name} err={e.name}><input {...a('name',e)} autoComplete="name" maxLength={120}/></F>
+<F id="email" label={t.email} err={e.email}><input {...a('email',e)} type="email" autoComplete="email" maxLength={160}/></F>
+<F id="phone" label={t.phone} err={e.phone}><input {...a('phone',e)} type="tel" autoComplete="tel" maxLength={40}/></F>
+<F id="contact" label={t.contact}><select id="contact" name="contact" defaultValue="email">{Object.entries(t.ways).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></F>
+<F id="service" label={t.service} err={e.service}><select {...a('service',e)} value={service} onChange={ev=>setService(ev.target.value)}><option value="">{t.choose}</option><optgroup label={t.servicesGroup}>{SVC_OPTS(lang).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</optgroup><optgroup label={t.packsGroup}>{P_PACKS.map(p=><option key={p.id} value={pick(p.title,'en')}>{pick(p.title,lang)}</option>)}</optgroup></select></F>
+<F id="budget" label={t.budget}><select id="budget" name="budget" defaultValue=""><option value="">{t.choose}</option>{t.budgets.map(b=><option key={b} value={b}>{b}</option>)}</select></F>
+</div>
+{isEv&&<fieldset className="quote-ev"><legend>{t.eventDetails}</legend><div className="fgrid">
+<F id="type" label={t.type} err={e.type}><select {...a('type',e)} defaultValue={catOk}><option value="">{t.choose}</option>{CATS.map(c=><option key={c.id} value={c.id}>{c[lang]}</option>)}</select></F>
 <F id="date" label={t.date} err={e.date}><input {...a('date',e)} type="date"/></F>
-<F id="loc" label={t.loc} err={e.loc}><input {...a('loc',e)}/></F>
-<fieldset aria-describedby={e.services?'services-e':undefined}><legend>{t.svc}</legend>{[...PKGS[lang],...EXTRA[lang]].map((s,i)=><label key={i} className="chk"><input type="checkbox" name="services" value={s}/>{s}</label>)}{e.services&&<p id="services-e" className="err" role="alert">{e.services}</p>}</fieldset>
-<F id="msg" label={t.msg}><textarea id="msg" name="msg" rows={4}/></F>
-{st==='fail'&&<p className="err" role="alert">{t.fail}</p>}<button className="block btn" disabled={st==='busy'}>{st==='busy'?t.busy:t.send}</button></form>)}
+<F id="loc" label={t.loc} err={e.loc}><input {...a('loc',e)} maxLength={200}/></F>
+</div></fieldset>}
+<F id="msg" label={t.msg} err={e.msg}><textarea {...a('msg',e)} rows={5} maxLength={2000}/></F>
+{st==='fail'&&<p className="err" role="alert">{t.fail}</p>}<button className="block btn" disabled={st==='busy'}>{st==='busy'?t.busy:t.send}</button></form></>)}
 export function ContactForm({lang}:{lang:Lang}){const t=T[lang],[e,setE]=useState<Errs>({}),{st,send}=useSend('/api/contact');
 const submit=(ev:React.FormEvent<HTMLFormElement>)=>{ev.preventDefault();const d=new FormData(ev.currentTarget),v=(k:string)=>String(d.get(k)||'').trim(),er:Errs={};
 for(const k of ['name','subject','message'])if(!v(k))er[k]=t.req;if(!v('email'))er.email=t.req;else if(!/^\S+@\S+\.\S+$/.test(v('email')))er.email=t.mail;

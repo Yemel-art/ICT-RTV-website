@@ -1,5 +1,5 @@
 import {Navigate,Route,Routes,useLocation} from 'react-router-dom';
-import Nav from './components/Nav';import {LANGS,PAGES,SLUGS,Lang} from './i18n/routes';import Page from './pages';import {lazy,Suspense,useEffect} from 'react';import {resolve} from './i18n/routes';import {NAV} from './i18n/messages';import {Article} from './News';import {EventDetail,ShowDetail} from './Content';import {ownNav,riseTitle} from './transition';import {startScroll,stopScroll} from './scroll';import {startCursor,stopCursor} from './cursor';import {startFilm,stopFilm,setTone,TONE} from './film';import {startZoom,stopZoom} from './zoom';import {Fx} from './components/DotGridWave';
+import Nav from './components/Nav';import {LANGS,PAGES,SLUGS,Lang} from './i18n/routes';import Page from './pages';import {lazy,Suspense,useEffect} from 'react';import {resolve} from './i18n/routes';import {NAV} from './i18n/messages';import {Article} from './News';import {EventDetail,ShowDetail} from './Content';import {ServiceDetail} from './Production';import {ownNav,riseTitle} from './transition';import {startScroll,stopScroll} from './scroll';import {startCursor,stopCursor} from './cursor';import {startFilm,stopFilm,setTone,TONE} from './film';import {startZoom,stopZoom} from './zoom';import {Fx} from './components/DotGridWave';
 /* The admin is loaded only when /admin is opened: visitors of the public site do not download its code. */
 const Admin=lazy(()=>import('./admin/Admin'));
 export default function App(){const {pathname}=useLocation();const adm=pathname.startsWith('/admin');
@@ -16,6 +16,7 @@ const backdrop=big?<Fx/>:<div className="fx fx-static" aria-hidden="true"/>;
 if(adm)return <>{backdrop}<Suspense fallback={<main className="page"><p>Chargement.</p></main>}><Admin/></Suspense></>;
 return(<>{backdrop}<Nav lang={lang}/><Routes><Route path="/" element={<Navigate to={`/${saved}`} replace/>}/>
 {LANGS.flatMap(l=>PAGES.map(k=><Route key={l+k} path={`/${l}${SLUGS[k][l]?'/'+SLUGS[k][l]:''}`} element={<Page k={k} lang={l}/>}/>))}
+{LANGS.map(l=><Route key={'p'+l} path={`/${l}/${SLUGS.production[l]}/:slug`} element={<ServiceDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'e'+l} path={`/${l}/${SLUGS.events[l]}/:slug`} element={<EventDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'s'+l} path={`/${l}/${SLUGS.tv[l]}/:slug`} element={<ShowDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'a'+l} path={`/${l}/${SLUGS.news[l]}/:slug`} element={<Article lang={l}/>}/>)}

@@ -13,6 +13,8 @@ Q='{"fullName":"T","phone":"6","eventType":"weddings","eventDate":"2027-01-10","
 chk "quote invalid rejected" "$(code -X POST $A/api/quotes -H "$J" -d '{"fullName":""}')" 400
 chk "quote valid stored" "$(code -X POST $A/api/quotes -H "$J" -H 'Idempotency-Key: k1' -d "$Q")" 200
 has "quote duplicate ignored" "$(curl -s -X POST $A/api/quotes -H "$J" -H 'Idempotency-Key: k1' -d "$Q")" '"duplicate":true'
+chk "studio quote without service rejected" "$(code -X POST $A/api/quotes -H "$J" -d '{"fullName":"T","email":"t@x.co","phone":"6","message":"m"}')" 400
+chk "studio quote stored" "$(code -X POST $A/api/quotes -H "$J" -d '{"fullName":"Studio","email":"s@x.co","phone":"699","service":"BRAND IDENTITY PACK","budget":"50,000 – 150,000 XAF","contactMethod":"whatsapp","message":"A project"}')" 200
 chk "contact invalid rejected" "$(code -X POST $A/api/contact -H "$J" -d '{"name":"a"}')" 400
 chk "contact valid stored" "$(code -X POST $A/api/contact -H "$J" -d '{"name":"a","email":"a@b.co","subject":"s","message":"m"}')" 200
 chk "admin API needs login" "$(code $A/api/admin/quotes)" 401
@@ -39,12 +41,16 @@ chk "unknown page 404" "$(code $A/nope)" 404
 curl -s -b $D/cj -H "$X" -H "$J" -X POST $A/api/admin/items/shows -d '{"data":{"name":"Angle Mort","description":{"en":"Talk show.","fr":"Débat."}},"published":true}' >/dev/null
 chk "show API by slug" "$(code $A/api/items/shows/angle-mort)" 200
 chk "SEO show page" "$(code $A/en/tv-shows/angle-mort)" 200
+chk "production service detail page" "$(code $A/en/production/audiovisual-production)" 200
+has "production detail title + Service" "$(curl -s $A/fr/production/web-design-development)" '<title>CONCEPTION &amp; DÉVELOPPEMENT WEB · ICT.RTV</title>.*"@type":"Service"'
+chk "unknown production service 404" "$(code $A/en/production/nope)" 404
+has "production service in sitemap" "$(curl -s $A/sitemap.xml)" 'en/production/creative-solutions'
 has "SEO show title + TVSeries" "$(curl -s $A/fr/tv-emissions/angle-mort)" '<title>Angle Mort · ICT.RTV</title>.*TVSeries'
 chk "unknown show 404" "$(code $A/en/tv-shows/nope)" 404
 has "show in sitemap" "$(curl -s $A/sitemap.xml)" 'tv-emissions/angle-mort'
 chk "sitemap" "$(code $A/sitemap.xml)" 200
 M=$(curl -s -b $D/cj -H "$X" -X POST $A/api/admin/media -F credit=Photo -F file=@$D/p.png);MID=$(echo "$M"|python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
-chk "photo slots listed (45)" "$(curl -s -b $D/cj $A/api/admin/slots|python3 -c "import sys,json;print(len(json.load(sys.stdin)))")" 45
+chk "photo slots listed (60)" "$(curl -s -b $D/cj $A/api/admin/slots|python3 -c "import sys,json;print(len(json.load(sys.stdin)))")" 60
 chk "slot change needs login" "$(code -X PUT $A/api/admin/slots/about.main -H "$J" -d '{"mediaId":1}')" 401
 chk "unknown slot refused" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/evil.slot -d "{\"mediaId\":$MID}")" 404
 chk "slot with missing media refused" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/about.main -d '{"mediaId":9999}')" 400
@@ -56,7 +62,7 @@ VID=$(curl -s -b $D/cj -H "$X" -X POST $A/api/admin/media -F credit=V -F file=@$
 chk "hero video slot refuses an image" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/home.hero.video -d "{\"mediaId\":$MID}")" 400
 chk "image slot refuses a video" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/home.hero.still -d "{\"mediaId\":$VID}")" 400
 chk "hero video assigned" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/home.hero.video -d "{\"mediaId\":$VID}")" 200
-has "hero video public, kind video" "$(curl -s $A/api/slots)" '"home.hero.video":{"path":"/uploads/[0-9a-f]*.mp4","credit":"V","kind":"video"}'
+has "hero video public, kind video" "$(curl -s $A/api/slots)" '"home.hero.video":{"path":"/uploads/[0-9a-f]*.mp4","thumb":[^,]*,"credit":"V","kind":"video"}'
 curl -s -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/slots/home.hero.video -d '{"mediaId":null}' >/dev/null
 has "slot empty publicly" "$(curl -s $A/api/slots)" '^{}$'
 curl -s -b $D/cj -H "$X" -H "$J" -X POST $A/api/admin/items/events -d '{"data":{"title":{"en":"Open Day","fr":"Portes ouvertes"},"description":{"en":"Visit us."},"location":"Campus"},"published":true,"date":"2027-03-01T10:00"}' >/dev/null

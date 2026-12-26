@@ -1,13 +1,13 @@
 import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';
-import {resolve,path,PAGES,LANGS,Lang,PageKey} from '../src/i18n/routes';import {NAV} from '../src/i18n/messages';import {db} from './db';
+import {resolve,path,PAGES,LANGS,Lang,PageKey} from '../src/i18n/routes';import {NAV} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';
 export const SITE=(process.env.SITE_URL||'http://localhost:3001').replace(/\/$/,'');
 export const hasDist=existsSync(rp('dist','index.html'));
 /* Descriptions use only facts supplied by the owner (brand guidelines, price list). FR = draft to review. */
 const D:Record<Lang,Partial<Record<PageKey,string>>>={
 en:{home:'ICT.RTV is the student web media of ICT University: the news that matters to young Cameroonians, in French and English.',about:'ICT.RTV is the student web media of ICT University, made by Gen Z for young Cameroonians.',
-services:'Photo, video and live-streaming packages for weddings, birthdays, meetings, conferences and concerts. Starting prices in FCFA.',production:'ICT.RTV Production: photo, video and live streaming for weddings, birthdays, meetings, conferences and concerts.',media:'ICT.RTV Media: programmes, shows, podcasts, campus news, events and music.',news:'News and announcements from ICT.RTV.',events:'Upcoming and past ICT.RTV events.',podcasts:'ICT.RTV podcasts and video content.',team:'The people behind ICT.RTV.',tv:'ICT.RTV shows.',radio:'ICT.RTV programmes.',contact:'Contact ICT.RTV.',quote:'Request a personalised quotation for your event coverage.'},
+services:'Photo, video and live-streaming packages for weddings, birthdays, meetings, conferences and concerts. Starting prices in FCFA.',production:'ICT.RTV Production & Creative Studio: audiovisual production, digital communication, graphic design and branding, web design, creative packages and event coverage.',media:'ICT.RTV Media: programmes, shows, podcasts, campus news, events and music.',news:'News and announcements from ICT.RTV.',events:'Upcoming and past ICT.RTV events.',podcasts:'ICT.RTV podcasts and video content.',team:'The people behind ICT.RTV.',tv:'ICT.RTV shows.',radio:'ICT.RTV programmes.',contact:'Contact ICT.RTV.',quote:'Request a personalised quotation for your event coverage.'},
 fr:{home:'ICT.RTV est le web média étudiant d’ICT University : l’actualité qui compte pour les jeunes Camerounais, en français et en anglais.',about:'ICT.RTV est le web média étudiant d’ICT University, fait par la Gen Z pour les jeunes Camerounais.',
-services:'Forfaits photo, vidéo et diffusion en direct pour mariages, anniversaires, réunions, conférences et concerts. Prix de départ en FCFA.',production:'ICT.RTV Production : photo, vidéo et direct pour mariages, anniversaires, réunions, conférences et concerts.',media:'ICT.RTV Média : programmes, émissions, podcasts, actualité du campus, événements et musique.',news:'Actualités et annonces d’ICT.RTV.',events:'Événements ICT.RTV à venir et passés.',podcasts:'Podcasts et contenus vidéo d’ICT.RTV.',team:'Les personnes derrière ICT.RTV.',tv:'Les émissions d’ICT.RTV.',radio:'Les programmes d’ICT.RTV.',contact:'Contacter ICT.RTV.',quote:'Demandez un devis personnalisé pour la couverture de votre événement.'}};
+services:'Forfaits photo, vidéo et diffusion en direct pour mariages, anniversaires, réunions, conférences et concerts. Prix de départ en FCFA.',production:'ICT.RTV Production & Studio créatif : production audiovisuelle, communication digitale, design graphique et branding, création web, packs créatifs et couverture d’événements.',media:'ICT.RTV Média : programmes, émissions, podcasts, actualité du campus, événements et musique.',news:'Actualités et annonces d’ICT.RTV.',events:'Événements ICT.RTV à venir et passés.',podcasts:'Podcasts et contenus vidéo d’ICT.RTV.',team:'Les personnes derrière ICT.RTV.',tv:'Les émissions d’ICT.RTV.',radio:'Les programmes d’ICT.RTV.',contact:'Contacter ICT.RTV.',quote:'Demandez un devis personnalisé pour la couverture de votre événement.'}};
 const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const ld=(o:object)=>`<script type="application/ld+json">${JSON.stringify(o).replace(/</g,'\\u003c')}</script>`;
@@ -27,10 +27,14 @@ if(key==='events'&&rest){const e=db.prepare("SELECT i.data,i.date,m.path mp FROM
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;
  extra=ld({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:e.date||undefined,location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang})}
+if(key==='production'&&rest){const s=P_SERVICES.find(x=>x.id===rest);
+ if(!s)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
+ title=`${pick(s.title,lang)} · ICT.RTV`;desc=pick(s.desc,lang).replace(/\s+/g,' ').slice(0,200)||desc;
+ extra=ld({'@context':'https://schema.org','@type':'Service',name:pick(s.title,lang),description:desc,serviceType:pick(s.title,lang),provider:{'@type':'Organization',name:'ICT.RTV',url:SITE},areaServed:'CM',inLanguage:lang})}
 if(key==='tv'&&rest){const e=db.prepare("SELECT i.data,m.path mp FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='shows' AND i.slug=? AND i.published=1").get(rest) as any;
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;
- extra=ld({'@context':'https://schema.org','@type':'CreativeWork',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang})}
+ extra=ld({'@context':'https://schema.org','@type':'TVSeries',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang})}
 const u=SITE+path(key,lang)+suffix,alt=SITE+path(key,other)+suffix,en=lang==='en'?u:alt,fr=lang==='fr'?u:alt;
 const html=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(u)}">`+
 `<link rel="alternate" hreflang="en" href="${esc(en)}"><link rel="alternate" hreflang="fr" href="${esc(fr)}"><link rel="alternate" hreflang="x-default" href="${esc(en)}">`+
@@ -38,6 +42,7 @@ const html=`<title>${esc(title)}</title><meta name="description" content="${esc(
 return {lang,status,html}}
 export function sitemap():string{const urls:string[]=[];
 for(const l of LANGS)for(const k of PAGES)urls.push(SITE+path(k,l));
+for(const l of LANGS)for(const s of P_SERVICES)urls.push(`${SITE}${path('production',l)}/${s.id}`);
 for(const r of db.prepare("SELECT slug FROM items WHERE type='news' AND published=1").all() as {slug:string}[])for(const l of LANGS)urls.push(`${SITE}${path('news',l)}/${r.slug}`);
 for(const t of [['events','events'],['shows','tv']] as const)for(const r of db.prepare("SELECT slug FROM items WHERE type=? AND published=1").all(t[0]) as {slug:string}[])for(const l of LANGS)urls.push(`${SITE}${path(t[1],l)}/${r.slug}`);
 return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u=>`<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`}

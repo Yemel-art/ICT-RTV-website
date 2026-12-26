@@ -8,7 +8,9 @@ type Row={id:string;label:string;page:string;kind:'image'|'video';media:Media|nu
 type Show={slug:string;published:boolean;media:{path:string;thumb?:string|null}|null;data:Record<string,any>};
 type Live={path?:string;thumb?:string;kind:'mine'|'example'|'borrowed'|'tile'|'none'|'off';note:string};
 const H={'X-Requested-With':'ict-admin'};
-const PAGES:[string,string][]=[['split','Production / Média'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
+const PAGES:[string,string][]=[['split','Production / Média'],['production','Production'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
+const PSVC:Record<string,{n:string;id:string;fb:string}>={audiovisual:{n:'Audiovisuel',id:'audiovisual-production',fb:'/production/svc-audiovisual.webp'},digital:{n:'Communication digitale',id:'digital-communication',fb:'/production/svc-digital.webp'},graphic:{n:'Design graphique & branding',id:'graphic-design-branding',fb:'/production/svc-graphic.webp'},web:{n:'Conception & développement web',id:'web-design-development',fb:'/production/svc-web.webp'},creative:{n:'Solutions créatives',id:'creative-solutions',fb:'/production/svc-creative.webp'}};
+const PWORK=['Photographie','Couverture d’événements','Design graphique','Communication digitale','Vidéographie','Branding','Design de sites web','Couverture d’événements','Photographie','Design graphique','Design de sites web','Communication digitale','Vidéographie','Branding'];
 const SHOWN=['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'];
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
@@ -28,11 +30,19 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
    empty:mm?{path:mm.path,thumb:mm.thumb||undefined,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Page Média, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr/media',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
- else if(id==='production.extra')m={title:'Production · Aussi (albums, tirages)',where:'Page Production, dernière ligne « Aussi » : albums photo et agrandissements.',ratio:'1/1',url:'/fr/production',
-   empty:{path:'/placeholders/hero-1.jpg',kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}};
+ else if(id==='production.about')m={title:'Production · À propos',where:'Page Production, section « À propos » : grande photo à côté du texte.',ratio:'4/3',url:'/fr/production',
+   empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}};
+ else if(id.startsWith('production.svc.')){const v=PSVC[id.slice(15)]||{n:id.slice(15),id:id.slice(15),fb:''};
+  m={title:`Production · Service ${v.n}`,where:`Page Production, carte du service « ${v.n} » et en tête de sa page de détail.`,ratio:'4/3',url:'/fr/production/'+v.id,
+   empty:{path:v.fb,kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}}}
+ else if(id==='production.event')m={title:'Production · Couverture d’événements',where:'Page Production, section « Couverture d’événements » : photo d’illustration. Aussi sur la page détail Audiovisuel.',ratio:'16/10',url:'/fr/production#event-coverage',
+   empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}};
+ else if(id.startsWith('production.work.')){const c=PWORK[n-1]||'';
+  m={title:`Production · Portfolio n°${n}`,where:`Page Production, portfolio « Nos réalisations » : visuel n°${n}${c?` (${c})`:''}.`,ratio:'4/3',url:'/fr/production#work',
+   empty:{path:`/production/work-${n}.webp`,kind:'example',note:'Visuel d’exemple (Pexels) affiché en attendant votre propre projet.'}}}
  else if(id.startsWith('services.')){const c=id.split('.')[1];
-  m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} », et dans la liste de la page Production.`,ratio:'1/1',url:'/fr/services-medias',
-   empty:{kind:'none',note:'Vide : rien sur Services médias ; une photo d’exemple sur la page Production.'}}}
+  m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} ».`,ratio:'1/1',url:'/fr/services-medias',
+   empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit sur Services médias.'}}}
  else{const k=id.split('.')[1],fb=MENU_FB[k],fm=fb?all[fb]?.media:null;
   m={title:`Menu · ${MENUN[k]||k}`,where:`Menu plein écran : aperçu qui apparaît quand on survole le lien « ${MENUN[k]||k} ».`,ratio:'4/5',url:'/fr',
    empty:fm?{path:fm.path,thumb:fm.thumb||undefined,kind:'borrowed',note:`Vide : reprend la photo « ${all[fb]?.label.split('(')[0].trim()} ».`}:{kind:'tile',note:'Vide : un bloc numéroté s’affiche.'}}}

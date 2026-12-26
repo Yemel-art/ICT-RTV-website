@@ -1,10 +1,11 @@
 import {useCallback,useEffect,useState} from 'react';import {CFG,Items} from './Items';import Settings from './Settings';import Prices from './Prices';import Slots from './Slots';import Partners from './Partners';import Overview from './Overview';import Account from './Account';import {Pw,KeyBox} from './Pw';
 type Status='pending'|'reviewed'|'completed';
-type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];message:string;status:Status;created_at:string};
+type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];service?:string;budget?:string;contact_method?:string;message:string;status:Status;created_at:string};
 type M={id:number;name:string;email:string;subject:string;message:string;created_at:string};
 const api=async(u:string,m='GET',b?:object)=>{const r=await fetch(u,{method:m,headers:{...(b?{'Content-Type':'application/json'}:{}),'X-Requested-With':'ict-admin'},body:b?JSON.stringify(b):undefined});
 if(!r.ok)throw new Error(String(r.status));return r.json()};
 const ST:Record<Status,string>={pending:'En attente',reviewed:'Examinée',completed:'Terminée'};
+const WAYS:Record<string,string>={email:'E-mail',phone:'Appel téléphonique',whatsapp:'WhatsApp'};
 function Login({onIn}:{onIn:()=>void}){const [err,setErr]=useState(''),[busy,setBusy]=useState(false),[forgot,setForgot]=useState(false),[done,setDone]=useState('');
 const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const d=new FormData(e.currentTarget);setBusy(true);setErr('');
 try{await api('/api/admin/login','POST',{email:d.get('email'),password:d.get('password')});onIn()}
@@ -61,8 +62,11 @@ return(<main className="page adm"><header className="adm-h"><div><p className="l
 {tab==='o'&&<Overview onTab={t=>{setErr('');setTab(t)}}/>}
 {tab==='q'&&<><div className="f"><label htmlFor="flt">Filtrer par statut</label><select id="flt" value={flt} onChange={e=>setFlt(e.target.value as 'all'|Status)}><option value="all">Tous</option>{(Object.keys(ST) as Status[]).map(s=><option key={s} value={s}>{ST[s]}</option>)}</select></div>
 {!shown.length&&<p className="note">Aucune demande pour le moment.</p>}
-{shown.map(q=>(<details key={q.id} className="row"><summary><strong>{q.full_name}</strong> · {q.event_type} · {q.event_date} <span className={'tag '+q.status}>{ST[q.status]}</span></summary>
-<dl className="det"><div><dt>Téléphone</dt><dd>{q.phone}</dd></div><div><dt>E-mail</dt><dd>{q.email||'—'}</dd></div><div><dt>Lieu</dt><dd>{q.location}</dd></div><div><dt>Services</dt><dd>{q.services.join(', ')}</dd></div><div><dt>Message</dt><dd>{q.message||'—'}</dd></div><div><dt>Reçue le</dt><dd>{q.created_at}</dd></div></dl>
+{shown.map(q=>(<details key={q.id} className="row"><summary><strong>{q.full_name}</strong> · {q.service||q.event_type} · {q.event_date||q.created_at.slice(0,10)} <span className={'tag '+q.status}>{ST[q.status]}</span></summary>
+<dl className="det"><div><dt>Téléphone</dt><dd>{q.phone}</dd></div><div><dt>E-mail</dt><dd>{q.email||'—'}</dd></div>
+{q.service&&<div><dt>Service</dt><dd>{q.service}</dd></div>}{q.budget&&<div><dt>Budget</dt><dd>{q.budget}</dd></div>}{q.contact_method&&<div><dt>Contact préféré</dt><dd>{WAYS[q.contact_method]||q.contact_method}</dd></div>}
+{q.event_type&&<div><dt>Type d’événement</dt><dd>{q.event_type}</dd></div>}{q.event_date&&<div><dt>Date</dt><dd>{q.event_date}</dd></div>}{q.location&&<div><dt>Lieu</dt><dd>{q.location}</dd></div>}
+{!!q.services?.length&&<div><dt>Services</dt><dd>{q.services.join(', ')}</dd></div>}<div><dt>Description</dt><dd>{q.message||'—'}</dd></div><div><dt>Reçue le</dt><dd>{q.created_at}</dd></div></dl>
 <div className="acts"><label>Statut <select value={q.status} onChange={e=>act(()=>api('/api/admin/quotes/'+q.id,'PATCH',{status:e.target.value}))}>{(Object.keys(ST) as Status[]).map(s=><option key={s} value={s}>{ST[s]}</option>)}</select></label>
 {del===q.id?<><button className="btn line" onClick={()=>act(()=>api('/api/admin/quotes/'+q.id,'DELETE'))}>Confirmer la suppression</button><button className="btn line" onClick={()=>setDel(null)}>Annuler</button></>:<button className="btn line" onClick={()=>setDel(q.id)}>Supprimer</button>}</div></details>))}</>}
 {tab in CFG&&<Items type={tab}/>}
