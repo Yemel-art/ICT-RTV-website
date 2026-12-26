@@ -1,12 +1,12 @@
-import {useEffect,useMemo,useState} from 'react';import {ytId} from '../yt';import Cropper from './Cropper';
+import {useEffect,useMemo,useState} from 'react';import {ytId} from '../yt';import Cropper from './Cropper';import {mediaForm} from './thumb';
 /* « Photos et vidéos du site »: every image and video slot of the public site, each shown exactly as the site shows it
    right now (your photo, or the example photo / borrowed photo / tile shown while it is empty), at its real shape,
    with where it appears and a link to that page. Replacing shows the current and the new picture side by side
    before anything changes on the site. */
-type Media={id:number;path:string;credit:string};
+type Media={id:number;path:string;thumb?:string|null;credit:string};
 type Row={id:string;label:string;page:string;kind:'image'|'video';media:Media|null};
-type Show={slug:string;published:boolean;media:{path:string}|null;data:Record<string,any>};
-type Live={path?:string;kind:'mine'|'example'|'borrowed'|'tile'|'none'|'off';note:string};
+type Show={slug:string;published:boolean;media:{path:string;thumb?:string|null}|null;data:Record<string,any>};
+type Live={path?:string;thumb?:string;kind:'mine'|'example'|'borrowed'|'tile'|'none'|'off';note:string};
 const H={'X-Requested-With':'ict-admin'};
 const PAGES:[string,string][]=[['split','Production / Média'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
 const SHOWN=['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'];
@@ -16,16 +16,16 @@ const MENU_FB:Record<string,string>={about:'about.main',tv:'home.shows.1',servic
 const slug=(n:string)=>n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 /* Where each slot appears, its shape, the page to open, and what the site shows while it is empty (mirrors Home, Split, Nav, Sides). */
 function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where:string;ratio:string;url:string;live:Live}{
- const mine=all[id]?.media,own=(note='Votre photo, en ligne')=>({path:mine!.path,kind:'mine' as const,note});
+ const mine=all[id]?.media,own=(note='Votre photo, en ligne')=>({path:mine!.path,thumb:mine!.thumb||undefined,kind:'mine' as const,note});
  let m:{title:string;where:string;ratio:string;url:string;empty:Live};
  const n=Number(id.split('.').pop());
  if(id.startsWith('split.')){const s=id.slice(6),t=s==='production'?'Production':'Média';
   m={title:`Photo principale · ${t}`,where:`Accueil, premier écran : photo du côté ${t} (${s==='production'?'à droite':'à gauche'}). Aussi en haut de la page ${t}. Sur téléphone, les deux côtés restent côte à côte : gardez le sujet au centre. Une vidéo YouTube peut remplacer cette photo sur l’accueil (champ sous la photo).`,ratio:'16/9',url:'/fr/'+s,
    empty:{path:`/placeholders/split-${s}.jpg`,kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}}}
  else if(id==='home.hero.video'||id==='home.hero.still')m={title:id.endsWith('video')?'Vidéo d’ouverture':'Image fixe d’ouverture',where:'Plus affichée depuis que l’écran partagé Production / Média ouvre l’accueil. Gardée pour plus tard.',ratio:'16/9',url:'/fr',empty:{kind:'off',note:'Non affichée sur le site.'}};
- else if(id.startsWith('home.shows.')){const nm=SHOWN[n-1],it=shows.find(x=>x.published&&(x.slug===slug(nm)||slug(String(x.data.name||''))===slug(nm))),p=it?.media&&!/\.mp4$/i.test(it.media.path)?it.media.path:'';
+ else if(id.startsWith('home.shows.')){const nm=SHOWN[n-1],it=shows.find(x=>x.published&&(x.slug===slug(nm)||slug(String(x.data.name||''))===slug(nm))),mm=it?.media&&!/\.mp4$/i.test(it.media.path)?it.media:null;
   m={title:`Émission · ${nm}`,where:`Page Média, galerie des émissions : carte n°${n} « ${nm} ». Le menu « Émissions » reprend la carte 1 s’il n’a pas son propre aperçu.`,ratio:'4/5',url:'/fr/media',
-   empty:p?{path:p,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
+   empty:mm?{path:mm.path,thumb:mm.thumb||undefined,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Page Média, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr/media',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
  else if(id==='production.extra')m={title:'Production · Aussi (albums, tirages)',where:'Page Production, dernière ligne « Aussi » : albums photo et agrandissements.',ratio:'1/1',url:'/fr/production',
@@ -35,12 +35,12 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
    empty:{kind:'none',note:'Vide : rien sur Services médias ; une photo d’exemple sur la page Production.'}}}
  else{const k=id.split('.')[1],fb=MENU_FB[k],fm=fb?all[fb]?.media:null;
   m={title:`Menu · ${MENUN[k]||k}`,where:`Menu plein écran : aperçu qui apparaît quand on survole le lien « ${MENUN[k]||k} ».`,ratio:'4/5',url:'/fr',
-   empty:fm?{path:fm.path,kind:'borrowed',note:`Vide : reprend la photo « ${all[fb]?.label.split('(')[0].trim()} ».`}:{kind:'tile',note:'Vide : un bloc numéroté s’affiche.'}}}
+   empty:fm?{path:fm.path,thumb:fm.thumb||undefined,kind:'borrowed',note:`Vide : reprend la photo « ${all[fb]?.label.split('(')[0].trim()} ».`}:{kind:'tile',note:'Vide : un bloc numéroté s’affiche.'}}}
  return {title:m.title,where:m.where,ratio:m.ratio,url:m.url,live:m.empty.kind==='off'?(mine?{...own('Votre fichier (non affiché sur le site actuellement)'),kind:'off'}:m.empty):mine?own():m.empty}}
 const BADGE:Record<Live['kind'],string>={mine:'Votre photo · en ligne',example:'Photo d’exemple',borrowed:'Reprise d’ailleurs',tile:'Tuile « à venir »',none:'Rien d’affiché',off:'Non utilisé'};
 function Preview({live,ratio,video,label}:{live:Live;ratio:string;video?:boolean;label:string}){
  return(<figure className={'slot-pv k-'+live.kind} style={{aspectRatio:ratio}}>
- {live.path?(video?<video src={live.path} muted playsInline controls preload="metadata" aria-label={'Vidéo actuelle : '+label}/>:<a href={live.path} target="_blank" rel="noreferrer" title="Ouvrir en grand"><img src={live.path} alt={'Actuellement : '+label} loading="lazy"/></a>)
+ {live.path?(video?<video src={live.path} muted playsInline controls preload="metadata" aria-label={'Vidéo actuelle : '+label}/>:<a href={live.path} target="_blank" rel="noreferrer" title="Ouvrir en grand"><img src={live.thumb||live.path} alt={'Actuellement : '+label} loading="lazy" decoding="async"/></a>)
   :<div className="slot-empty"><span className="label">{live.kind==='tile'?'Photo à venir':live.kind==='off'?'Non utilisé':'Rien ici'}</span></div>}
  <figcaption className="slot-badge">{BADGE[live.kind]}</figcaption></figure>)}
 /* Home screen: an optional YouTube video per side (Production / Media) played automatically instead of the photo. */
@@ -67,7 +67,7 @@ function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;sho
  const pick=(f?:File)=>{setErr('');setOk('');if(!f)return;if(vid?f.type!=='video/mp4':!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr(vid?'Une vidéo MP4 est attendue.':'Format refusé (JPEG, PNG ou WebP).');return}
   if(vid)apply(f);else setCrop(f)};/* photos open in the cropper first; the upload only starts after the crop is confirmed (or skipped) */
  const cancel=()=>{setFile(null);setUrl('');setCrop(null)};
- const confirm=async()=>{if(!file)return;setBusy(true);setErr('');try{const fd=new FormData();fd.append('credit',credit);fd.append('file',file);
+ const confirm=async()=>{if(!file)return;setBusy(true);setErr('');try{const fd=await mediaForm(credit,file);
   const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok)throw new Error(u.status===415?(vid?'Format refusé (MP4 attendu).':'Format refusé (JPEG, PNG ou WebP).'):u.status===413?'Fichier trop volumineux.':'Téléversement impossible.');
   const md=await u.json();if(md.kind!==r.kind)throw new Error(vid?'Une vidéo MP4 est attendue.':'Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
   cancel();setOk('Remplacé. C’est en ligne.');onDone()}catch(x){setErr((x as Error).message)}setBusy(false)};

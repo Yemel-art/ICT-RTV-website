@@ -45,11 +45,11 @@ return(<main id="main" ref={root} className="side side-production">
 <Hero side="production" lang={lang} slots={sl} cta={<><L to={path('quote',lang)} className="block btn">{x.ctaP}</L><L to={path('services',lang)} className="btn line">{x.ctaP2}</L></>}/>
 <section className="prod"><div className="prod-head" data-reveal><p className="label">{x.why}</p><p className="prod-tag">{x.tag}</p></div>
 <ul className="prod-grid">{CATS.map((c,i)=>{const ph=sl[`services.${c.id}.photo`];return(<li key={c.id} className="prod-card" data-reveal>
-<div className="prod-ph"><img src={ph?.path||`/placeholders/hero-${i%6+1}.jpg`} alt="" loading="lazy"/><span className="label prod-n">{pad(i+1)}</span></div>
+<div className="prod-ph"><img src={ph?.thumb||ph?.path||`/placeholders/hero-${i%6+1}.jpg`} alt="" loading="lazy"/><span className="label prod-n">{pad(i+1)}</span></div>
 <div className="prod-info"><h2>{c[lang]}</h2><p className="price">{x.from} {min(c.id)}</p>
 <details className="prod-pk"><summary className="label">{x.packages}</summary><dl>{PKGS[lang].map((n,k)=><div key={k}><dt>{n}</dt><dd className="price">{x.from} {price(c.id,k)}</dd></div>)}</dl></details>
 <L to={`${path('quote',lang)}?cat=${c.id}`} className="block btn">{x.quote} · {c[lang]}</L></div></li>)})}</ul>
-<section className="prod-extra" data-reveal><div className="prod-extra-ph"><img src={sl['production.extra']?.path||'/placeholders/hero-1.jpg'} alt="" loading="lazy"/></div>
+<section className="prod-extra" data-reveal><div className="prod-extra-ph"><img src={sl['production.extra']?.thumb||sl['production.extra']?.path||'/placeholders/hero-1.jpg'} alt="" loading="lazy"/></div>
 <div><p className="label">{pad(CATS.length+1)}</p><h2>{x.more}</h2><dl>{EXTRA[lang].map((n,k)=><div key={k}><dt>{n}</dt><dd className="price">{x.nego}</dd></div>)}</dl></div></section>
 <p className="prod-cta"><L to={path('quote',lang)} className="block btn">{x.ctaP}</L><L to={path('services',lang)} className="btn line">{x.all}</L></p></section>
 <Other side="media" lang={lang} slots={sl}/></main>)}

@@ -104,7 +104,7 @@ return(<>
   </section>))}</div></nav>
  <figure className="menu-prev" aria-hidden="true">
   {PREVS.map(k=>{const s=img(k);return(<div key={k} className={'menu-img'+(k===focusKey?' on':'')+(s?'':' empty')}>
-   {s?<img src={s.path} alt="" loading="lazy"/>:<><strong>{pad(PREVS.indexOf(k)+1)}</strong><span className="label">{t.soon}</span></>}</div>)})}
+   {s?<img src={s.thumb||s.path} alt="" loading="lazy"/>:<><strong>{pad(PREVS.indexOf(k)+1)}</strong><span className="label">{t.soon}</span></>}</div>)})}
   <figcaption><span className="label">{pad(PREVS.indexOf(focusKey)+1)} — {focusKey==='home'?'ICT.RTV':NAV[lang][focusKey]}</span><span>{BLURB[lang][focusKey]}</span></figcaption></figure>
  <div className="menu-foot">
   <a className="block btn" href={path('quote',lang)} onClick={pick(path('quote',lang))} aria-current={here==='quote'?'page':undefined}>{t.quote}</a>

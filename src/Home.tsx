@@ -50,7 +50,7 @@ return(<ul className="ha-soc">{SOCIALS.map(a=>(<li key={a.key}><a href={s[a.key]
  <span className="ha-soc-n">{a.name}</span><span className="ha-soc-h label">{a.handle}</span><span className="ha-soc-a" aria-hidden="true">↗</span></a></li>))}</ul>)}
 
 /* Partners (admin > Partenaires): name + optional logo, in the admin's order. No list saved yet = the 8 default names. */
-type Partner={name:string;path:string|null};
+type Partner={name:string;path:string|null;thumb?:string|null};
 function usePartners(){const [p,setP]=useState<Partner[]|null>(null);
 useEffect(()=>{fetch('/api/partners').then(r=>r.json()).then((a:Partner[])=>setP(Array.isArray(a)?a:[])).catch(()=>setP([]))},[]);return p}
 
@@ -62,7 +62,7 @@ return(<section className="ch ha" aria-labelledby="h-about">
 {partners&&partners.length>0&&<div className="ha-partners"><p className="label">{c.partnersK}</p>
  <div className="mq ha-mq" role="group" aria-label={c.partnersK}><div className="mq-t">
  {[0,1].map(g=><div key={g} className="mq-g" aria-hidden={g?true:undefined}>{partners.map((p,i)=>
-  <span key={i} className="hp-item">{p.path?<img src={p.path} alt={g?'':p.name} loading="lazy"/>:<span className="hp-w">{p.name}</span>}</span>)}</div>)}
+  <span key={i} className="hp-item">{p.path?<img src={p.thumb||p.path} alt={g?'':p.name} loading="lazy"/>:<span className="hp-w">{p.name}</span>}</span>)}</div>)}
  </div></div></div>}
 <div className="ha-grid">
  <div className="ha-copy"><p className="label">{c.aboutK}</p>

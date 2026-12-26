@@ -6,3 +6,4 @@ db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8').replace(/CR
 /* Migrations for databases created before a column existed. */
 const cols=(t:string)=>(db.prepare(`PRAGMA table_info(${t})`).all() as {name:string}[]).map(c=>c.name);
 if(!cols('admin_users').includes('recovery_hash'))db.exec('ALTER TABLE admin_users ADD COLUMN recovery_hash TEXT');
+if(!cols('media_assets').includes('thumb_path'))db.exec('ALTER TABLE media_assets ADD COLUMN thumb_path TEXT');
