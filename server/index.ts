@@ -1,16 +1,36 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';
-const app=Fastify({logger:true,bodyLimit:100_000}),secureCookie=process.env.COOKIE_SECURE==='true';
+/* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
+   single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
+const tp=process.env.TRUST_PROXY;
+const app=Fastify({logger:true,bodyLimit:100_000,trustProxy:tp==='true'?true:tp&&/^\d+$/.test(tp)&&Number(tp)>0?Number(tp):false}),secureCookie=process.env.COOKIE_SECURE==='true';
 /* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
 app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{try{done(null,body?JSON.parse(body as string):{})}catch(e){(e as any).statusCode=400;done(e as Error,undefined)}});
 await app.register(cookie);await app.register(rate,{global:false});
+/* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
+   or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+app.addHook('onSend',async(req,reply,payload)=>{
+ reply.headers({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Cross-Origin-Opener-Policy':'same-origin','Content-Security-Policy':CSP});
+ if(req.url.startsWith('/admin')||req.url.startsWith('/api/'))reply.header('X-Robots-Tag','noindex, nofollow');
+ if(secureCookie||req.protocol==='https')reply.header('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+ return payload;});
 const S=(v:unknown,max=500)=>String(v??'').trim().slice(0,max),mailOk=(s:string)=>/^\S+@\S+\.\S+$/.test(s);
 const lim=(max:number)=>({config:{rateLimit:{max,timeWindow:'1 minute'}}}),H=(t:string)=>createHash('sha256').update(t).digest('hex');
+/* Normalised pathname (query removed, dot-segments resolved) used for access checks so that e.g.
+   /api/admin/login/../settings cannot slip past the admin guard. */
+const pathname=(url:string)=>{try{return new URL(url,'http://x').pathname}catch{return url.split('?')[0]}};
+/* Expired sessions are removed at start-up and every hour (keeps the sessions table small). */
+const purge=()=>{try{db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(Date.now())}catch{}};purge();setInterval(purge,3600_000).unref();
+/* A real scrypt hash checked when the account does not exist, so a wrong e-mail takes as long as a wrong password
+   (no account enumeration by response time). */
+const DUMMY=hash('ict-rtv-timing-guard');
 /* Notification hook: wire to email/WhatsApp once official details exist (settings: notify_email). */
 const notify=(kind:string,id:number|bigint)=>app.log.info({kind,id},'new submission');
 app.addHook('preHandler',async(req,reply)=>{
- if(!req.url.startsWith('/api/admin/')||req.url.startsWith('/api/admin/login')||req.url.startsWith('/api/admin/recover'))return;
+ const p=pathname(req.url);
+ if(!p.startsWith('/api/admin/')||p==='/api/admin/login'||p==='/api/admin/recover')return;
  const t=req.cookies.sid,ok=t&&db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').get(H(t),Date.now()) as {user_id:number}|undefined;
  if(!ok)return reply.code(401).send({error:'unauthorized'});(req as any).uid=ok.user_id;
  if(req.method!=='GET'&&req.headers['x-requested-with']!=='ict-admin')return reply.code(403).send({error:'csrf'})});
@@ -22,10 +42,11 @@ app.post('/api/quotes',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,
 app.post('/api/contact',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,c={n:S(b.name,120),e:S(b.email,160),s:S(b.subject,200),m:S(b.message,4000)};
  if(!c.n||!mailOk(c.e)||!c.s||!c.m)return reply.code(400).send({error:'invalid'});
  const r=db.prepare('INSERT INTO contact_messages(name,email,subject,message) VALUES(?,?,?,?)').run(c.n,c.e,c.s,c.m);notify('contact',r.lastInsertRowid);return {ok:true}});
-app.post('/api/admin/login',lim(5),async(req,reply)=>{const b=(req.body??{}) as any;
+app.post('/api/admin/login',lim(5),async(req,reply)=>{const b=(req.body??{}) as any,pw=S(b.password,200);
  const u=db.prepare('SELECT * FROM admin_users WHERE email=?').get(S(b.email,160).toLowerCase()) as any;
- if(!u||!verify(S(b.password,200),u.password_hash))return reply.code(401).send({error:'invalid'});
- const t=randomBytes(32).toString('hex');db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(H(t),u.id,Date.now()+8*3600e3);
+ if(!u){verify(pw,DUMMY);return reply.code(401).send({error:'invalid'})}
+ if(!verify(pw,u.password_hash))return reply.code(401).send({error:'invalid'});
+ purge();const t=randomBytes(32).toString('hex');db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(H(t),u.id,Date.now()+8*3600e3);
  reply.setCookie('sid',t,{httpOnly:true,sameSite:'strict',secure:secureCookie,path:'/',maxAge:8*3600});return {ok:true}});
 app.post('/api/admin/logout',async(req,reply)=>{if(req.cookies.sid)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(H(req.cookies.sid));reply.clearCookie('sid',{path:'/'});return {ok:true}});
 app.get('/api/admin/me',async()=>({ok:true}));
@@ -35,7 +56,9 @@ const pwOk=(p:string)=>p.length>=10&&p.length<=200;
 /* Forgotten password: e-mail + recovery key + new password. The key works once; a new one is returned to note down. */
 app.post('/api/admin/recover',lim(5),async(req,reply)=>{const b=(req.body??{}) as any,pw=S(b.password,200);
  const u=db.prepare('SELECT * FROM admin_users WHERE email=?').get(S(b.email,160).toLowerCase()) as any,k=normKey(S(b.key,80));
- if(!u||!u.recovery_hash||!k||!verify(k,u.recovery_hash))return reply.code(401).send({error:'invalid'});
+ const valid=!!(u&&u.recovery_hash&&k);
+ if(!valid)verify(k||'x',DUMMY);
+ if(!valid||!verify(k,u.recovery_hash))return reply.code(401).send({error:'invalid'});
  if(!pwOk(pw))return reply.code(400).send({error:'password'});
  const nk=newKey();db.prepare('UPDATE admin_users SET password_hash=?,recovery_hash=? WHERE id=?').run(hash(pw),hash(normKey(nk)),u.id);
  db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);return {ok:true,key:nk}});
@@ -71,7 +94,7 @@ app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quot
 app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
 
 const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
-await app.register(multipart,{limits:{fileSize:(Number(process.env.MAX_UPLOAD_MB)||100)*1048576,files:1}});
+await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:1}});
 await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,maxAge:'7d'});/* uploaded files get random names, so a week of caching is safe */
 const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
 app.post('/api/admin/media',async(req,reply)=>{try{const f=await req.file();if(!f)return reply.code(400).send({error:'nofile'});const buf=await f.toBuffer(),t=sniff(buf);

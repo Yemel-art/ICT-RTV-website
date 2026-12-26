@@ -110,6 +110,7 @@ return(<>
   <a className="block btn" href={path('quote',lang)} onClick={pick(path('quote',lang))} aria-current={here==='quote'?'page':undefined}>{t.quote}</a>
   <p className="menu-lang label">{(['en','fr'] as Lang[]).map(l=>l===lang?<span key={l} aria-current="true">{l.toUpperCase()}</span>
    :<a key={l} href={langTo} lang={l} hrefLang={l} onClick={switchLang}>{l.toUpperCase()}</a>)}</p>
-  <p className="label menu-esc">{t.esc}</p></div>
+  <p className="label menu-esc">{t.esc}</p>
+  <a className="menu-admin" href="/admin" title="Administration">Admin</a></div>
 </div>}
 </>)}

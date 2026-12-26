@@ -28,7 +28,8 @@ The build needs the dev packages (TypeScript, Vite), so install with `npm ci`, n
 | `COOKIE_SECURE` | `true` | Admin session cookie sent over HTTPS only |
 | `DB_PATH` | a path on the persistent disk, e.g. `/var/data/ict.db` | SQLite database (created automatically) |
 | `UPLOAD_DIR` | a path on the persistent disk, e.g. `/var/data/uploads` | Uploaded media |
-| `MAX_UPLOAD_MB` | `100` | Upload size limit |
+| `MAX_UPLOAD_MB` | `100` | Upload size limit (1 to 500) |
+| `TRUST_PROXY` | `1` behind Nginx/Caddy on the same machine, `true` for a single platform proxy | Lets the app read the visitor's real IP (rate limits) from `X-Forwarded-For`; leave empty when the app is exposed directly |
 
 See `.env.example`. Never commit a real `.env`.
 
