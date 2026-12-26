@@ -989,6 +989,19 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
  .pr-dbody-g{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(2rem,4vw,4rem);align-items:start}
 }
 
+/* admin « Créatifs »: editable texts of the Créatifs page */
+.pc-adm{max-width:1100px}
+.pc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:1rem 0}
+.pc-g{max-width:1000px}
+.pc-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:1rem}
+.pc-field{display:grid;gap:.35rem;align-content:start;min-width:0}
+.pc-field label{font-size:.86rem;color:var(--chalk);line-height:1.35}
+.pc-field input,.pc-field textarea{width:100%}
+.pc-field textarea{min-height:5.5em;resize:vertical}
+.pc-wide{grid-column:1/-1}
+.pc-mod{color:var(--lilac);font:500 .66rem var(--f-mono);letter-spacing:.07em;text-transform:uppercase;margin-left:.5rem;white-space:nowrap}
+.pc-reset{justify-self:start;font-size:.8rem}
+
 /* quote request form (src/components/Forms.tsx): studio details + event coverage fields when relevant */
 .quote-form{max-width:760px}
 .quote-form input:not([type=checkbox]),.quote-form select,.quote-form textarea{width:100%}

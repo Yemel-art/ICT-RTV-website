@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';import type {Lang} from '../i18n/routes';import {CATS} from '../data/services';import {P_SERVICES,P_PACKS,P_CUSTOM,pick} from '../data/production';
+import {useRef,useState} from 'react';import type {Lang} from '../i18n/routes';import {CATS} from '../data/services';import {pick} from '../data/production';import {useProdContent,type ProdContent} from '../data/prodContent';
 type Errs=Record<string,string>;type St='idle'|'busy'|'done'|'fail';
 const T={en:{name:'Full name',phone:'Phone or WhatsApp number',email:'Email address',type:'Event type',date:'Event date',loc:'Event location',service:'Service required',budget:'Budget range',contact:'Preferred contact method',msg:'Project description',intro:'Tell us about your project. We will reply with a personalised quotation.',
  send:'Send request',busy:'Sending…',req:'This field is required.',mail:'Enter a valid email address.',pick:'Choose a service.',ok:'Request received. We will contact you with a quotation.',fail:'Your request could not be sent. Check your connection and try again.',choose:'Choose…',
@@ -8,18 +8,25 @@ fr:{name:'Nom complet',phone:'Téléphone ou numéro WhatsApp',email:'Adresse e-
  send:'Envoyer la demande',busy:'Envoi en cours…',req:'Ce champ est obligatoire.',mail:'Saisissez une adresse e-mail valide.',pick:'Choisissez un service.',ok:'Demande reçue. Nous vous contacterons avec un devis.',fail:'Votre demande n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.',choose:'Choisir…',
  servicesGroup:'Services',packsGroup:'Packs créatifs',eventDetails:'Détails de l’événement',budgets:['Moins de 50 000 XAF','50 000 – 150 000 XAF','150 000 – 300 000 XAF','300 000 – 500 000 XAF','500 000 – 1 000 000 XAF','Plus de 1 000 000 XAF','À discuter'],ways:{email:'E-mail',phone:'Appel téléphonique',whatsapp:'WhatsApp'},
  cEmail:'E-mail',cSubj:'Objet',cMsg:'Message',cSend:'Envoyer le message',cOk:'Message reçu. Merci.'}};
-const EV='EVENT COVERAGE',CM='COMMUNITY MANAGEMENT',CUSTOM=pick(P_CUSTOM.title,'en');
-/* Stable values (official English titles as stored in the admin) and labels in the visitor's language. */
-const SVC_OPTS=(l:Lang)=>[
- {value:pick(P_SERVICES[0].title,'en'),label:pick(P_SERVICES[0].title,l)},
- {value:EV,label:pick({en:'Event Coverage',fr:'Couverture d’événements'},l)},
- {value:pick(P_SERVICES[1].title,'en'),label:pick(P_SERVICES[1].title,l)},
- {value:CM,label:pick({en:'Community Management',fr:'Gestion de communauté (community management)'},l)},
- {value:pick(P_SERVICES[2].title,'en'),label:pick(P_SERVICES[2].title,l)},
- {value:pick(P_SERVICES[3].title,'en'),label:pick(P_SERVICES[3].title,l)},
- {value:pick(P_SERVICES[4].title,'en'),label:pick(P_SERVICES[4].title,l)},
- {value:CUSTOM,label:pick(P_CUSTOM.title,l)},
+const EV='EVENT COVERAGE',CM='COMMUNITY MANAGEMENT';
+/* Choices use stable keys (SVC:<id>, EV, CM, CUSTOM, PACK:<id>); on submit the readable English title is sent. */
+const SVC_OPTS=(c:ProdContent,l:Lang)=>[
+ {value:'SVC:'+c.services[0].id,label:pick(c.services[0].title,l)},
+ {value:'EV',label:pick({en:'Event Coverage',fr:'Couverture d’événements'},l)},
+ {value:'SVC:'+c.services[1].id,label:pick(c.services[1].title,l)},
+ {value:'CM',label:pick({en:'Community Management',fr:'Gestion de communauté (community management)'},l)},
+ {value:'SVC:'+c.services[2].id,label:pick(c.services[2].title,l)},
+ {value:'SVC:'+c.services[3].id,label:pick(c.services[3].title,l)},
+ {value:'SVC:'+c.services[4].id,label:pick(c.services[4].title,l)},
+ {value:'CUSTOM',label:pick(c.custom.title,l)},
 ];
+function serviceLabel(key:string,c:ProdContent){
+ if(key==='EV')return EV;if(key==='CM')return CM;if(key==='CUSTOM')return pick(c.custom.title,'en');
+ const id=key.replace(/^(SVC|PACK):/,'');
+ if(key.startsWith('SVC:')){const s=c.services.find(x=>x.id===id);return s?pick(s.title,'en'):''}
+ if(key.startsWith('PACK:')){const p=c.packs.find(x=>x.id===id);return p?pick(p.title,'en'):''}
+ return '';
+}
 function F({id,label,err,children}:{id:string;label:string;err?:string;children:React.ReactNode}){
 return <div className="f"><label htmlFor={id}>{label}</label>{children}{err&&<p id={id+'-e'} className="err" role="alert">{err}</p>}</div>}
 const a=(id:string,e:Errs)=>({id,name:id,'aria-invalid':!!e[id],'aria-describedby':e[id]?id+'-e':undefined});
@@ -27,20 +34,21 @@ function useSend(url:string){const [st,setSt]=useState<St>('idle'),key=useRef(cr
 const send=async(body:object)=>{if(st==='busy'||st==='done')return;setSt('busy');
 try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key.current},body:JSON.stringify(body)});setSt(r.ok?'done':'fail')}catch{setSt('fail')}};return {st,send}}
 export function QuoteForm({lang}:{lang:Lang}){const t=T[lang],[e,setE]=useState<Errs>({}),{st,send}=useSend('/api/quotes');
-/* Pre-fill from the Production page links: ?cat=weddings (event coverage), ?service=… or ?pack=… */
-const sp=new URLSearchParams(location.search),cat=sp.get('cat')||'',catOk=CATS.some(c=>c.id===cat)?cat:'',qs=sp.get('service')||'',qp=sp.get('pack')||'';
-const initSvc=()=>{if(catOk)return EV;if(qs==='event-coverage')return EV;if(qs==='community-management')return CM;if(qs==='custom')return CUSTOM;
- const s=P_SERVICES.find(x=>x.id===qs);if(s)return pick(s.title,'en');
- const p=P_PACKS.find(x=>x.id===qp||pick(x.title,'en')===qs);if(p)return pick(p.title,'en');return ''};
-const [service,setService]=useState(initSvc),isEv=service===EV;
+const c=useProdContent(lang);
+/* Pre-fill from the Créatifs page links: ?cat=weddings (event coverage), ?service=… or ?pack=… */
+const sp=new URLSearchParams(location.search),cat=sp.get('cat')||'',catOk=CATS.some(x=>x.id===cat)?cat:'',qs=sp.get('service')||'',qp=sp.get('pack')||'';
+const initSvc=()=>{if(catOk)return 'EV';if(qs==='event-coverage')return 'EV';if(qs==='community-management')return 'CM';if(qs==='custom')return 'CUSTOM';
+ if(c.services.some(s=>s.id===qs))return 'SVC:'+qs;
+ const p=c.packs.find(x=>x.id===qp||pick(x.title,'en')===qs||x.id===qs);if(p)return 'PACK:'+p.id;return ''};
+const [service,setService]=useState(initSvc),isEv=service==='EV';
 const submit=(ev:React.FormEvent<HTMLFormElement>)=>{ev.preventDefault();const d=new FormData(ev.currentTarget),v=(k:string)=>String(d.get(k)||'').trim(),er:Errs={};
 for(const k of ['name','email','phone','msg'])if(!v(k))er[k]=t.req;
 if(v('email')&&!/^\S+@\S+\.\S+$/.test(v('email')))er.email=t.mail;
-if(!service)er.service=t.pick;
+const label=serviceLabel(service,c);if(!label)er.service=t.pick;
 if(isEv)for(const k of ['type','date','loc'])if(!v(k))er[k]=t.req;
 setE(er);if(Object.keys(er).length)return;
-send({lang,fullName:v('name'),email:v('email'),phone:v('phone'),service,budget:v('budget'),contactMethod:v('contact')||'email',message:v('msg'),
- ...(isEv?{eventType:v('type'),eventDate:v('date'),location:v('loc'),services:[service]}:{})})};
+send({lang,fullName:v('name'),email:v('email'),phone:v('phone'),service:label,budget:v('budget'),contactMethod:v('contact')||'email',message:v('msg'),
+ ...(isEv?{eventType:v('type'),eventDate:v('date'),location:v('loc'),services:[label]}:{})})};
 if(st==='done')return <p className="ok" role="status">{t.ok}</p>;
 return(<><p className="lead">{t.intro}</p><form onSubmit={submit} noValidate className="form quote-form">
 <div className="fgrid">
@@ -48,7 +56,7 @@ return(<><p className="lead">{t.intro}</p><form onSubmit={submit} noValidate cla
 <F id="email" label={t.email} err={e.email}><input {...a('email',e)} type="email" autoComplete="email" maxLength={160}/></F>
 <F id="phone" label={t.phone} err={e.phone}><input {...a('phone',e)} type="tel" autoComplete="tel" maxLength={40}/></F>
 <F id="contact" label={t.contact}><select id="contact" name="contact" defaultValue="email">{Object.entries(t.ways).map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></F>
-<F id="service" label={t.service} err={e.service}><select {...a('service',e)} value={service} onChange={ev=>setService(ev.target.value)}><option value="">{t.choose}</option><optgroup label={t.servicesGroup}>{SVC_OPTS(lang).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</optgroup><optgroup label={t.packsGroup}>{P_PACKS.map(p=><option key={p.id} value={pick(p.title,'en')}>{pick(p.title,lang)}</option>)}</optgroup></select></F>
+<F id="service" label={t.service} err={e.service}><select {...a('service',e)} value={service} onChange={ev=>setService(ev.target.value)}><option value="">{t.choose}</option><optgroup label={t.servicesGroup}>{SVC_OPTS(c,lang).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</optgroup><optgroup label={t.packsGroup}>{c.packs.map(p=><option key={p.id} value={'PACK:'+p.id}>{pick(p.title,lang)}</option>)}</optgroup></select></F>
 <F id="budget" label={t.budget}><select id="budget" name="budget" defaultValue=""><option value="">{t.choose}</option>{t.budgets.map(b=><option key={b} value={b}>{b}</option>)}</select></F>
 </div>
 {isEv&&<fieldset className="quote-ev"><legend>{t.eventDetails}</legend><div className="fgrid">

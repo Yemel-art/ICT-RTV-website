@@ -10,10 +10,11 @@ import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';
 import L from './components/L';import {useSlots,type Slot} from './slots';import {useReveal} from './reveal';
 import {CATS,DEFAULTS,fcfaFull} from './data/services';
-import {P_SERVICES,P_WEB,P_EVENT_OPTIONS,P_EVENT_TYPES,P_PACKS,P_CUSTOM,P_CM_ONE,P_CM_LEVELS,P_WORK_CATS,P_WORK,P_WHY,PROD_UI,pick,svcById} from './data/production';
+import {P_EVENT_TYPES,P_WORK,pick,type ProdService,type EventOpt,type Pack} from './data/production';
+import {useProdContent,type LocalUI,type ProdContent} from './data/prodContent';
 import {Other} from './Sides';
 gsap.registerPlugin(ScrollTrigger);
-type UI=typeof PROD_UI['en'];
+type UI=LocalUI;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pad=(n:number)=>String(n).padStart(2,'0');
 const HERO_FALLBACK='/production/svc-audiovisual.webp';
@@ -70,7 +71,7 @@ function About({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
 }
 
 /* ---------- C — SERVICES ---------- */
-function Services({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
+function Services({lang,ui,slots,services,webContent}:{lang:Lang;ui:UI;slots:Record<string,Slot>;services:ProdService[];webContent:ProdContent['web']}){
  const base=path('production',lang);
  return(<section className="pr-sec pr-services" id="services" aria-labelledby="pr-services-h">
   <div className="pr-wrap">
@@ -80,7 +81,7 @@ function Services({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
     <p className="pr-sub">{ui.servicesLead}</p>
    </header>
    <div className="pr-svc-grid">
-    {P_SERVICES.map((s,i)=>{const im=pic(slots,s.slot,s.fallback),web=s.id==='web-design-development',feat=i===0,to=`${base}/${s.id}`;
+    {services.map((s,i)=>{const im=pic(slots,s.slot,s.fallback),web=s.id==='web-design-development',feat=i===0,to=`${base}/${s.id}`;
      return(<article key={s.id} className={'pr-svc'+(feat?' pr-svc-feat':'')+(web?' pr-svc-web':'')} data-reveal>
       <div className="pr-svc-ph">
        <img src={im.src} alt={im.own?`${pick(s.title,lang)} — ICT.RTV`:pick(s.alt,lang)} width={1000} height={750} loading="lazy" decoding="async"/>
@@ -92,12 +93,12 @@ function Services({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
        <ul className="pr-svc-list">{s.items.map(it=><li key={it.en}>{pick(it,lang)}</li>)}</ul>
        {web&&<div className="pr-webbox">
         <p className="label">{ui.webFrom}</p>
-        <p className="pr-price">{pick(P_WEB.price,lang)}</p>
-        <p className="pr-webnote">{pick(P_WEB.note,lang)}</p>
+        <p className="pr-price">{pick(webContent.price,lang)}</p>
+        <p className="pr-webnote">{pick(webContent.note,lang)}</p>
        </div>}
        <div className="pr-svc-foot">
         {web
-         ?<L to={to} className="btn line pr-webcta">{pick(P_WEB.cta,lang)} <span aria-hidden="true">→</span></L>
+         ?<L to={to} className="btn line pr-webcta">{pick(webContent.cta,lang)} <span aria-hidden="true">→</span></L>
          :<L to={to} className="pr-more">{ui.serviceExplore} <span aria-hidden="true">→</span></L>}
         {feat&&<a className="pr-more pr-more-2" href="#event-coverage">{ui.eventJump} <span aria-hidden="true">↓</span></a>}
        </div>
@@ -109,12 +110,12 @@ function Services({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
 }
 
 /* ---------- 3 — EVENT COVERAGE (under Audiovisual Production) ---------- */
-function EventCoverage({lang,ui,slots,embedded=false}:{lang:Lang;ui:UI;slots:Record<string,Slot>;embedded?:boolean}){
+function EventCoverage({lang,ui,slots,eventOptions,embedded=false}:{lang:Lang;ui:UI;slots:Record<string,Slot>;eventOptions:EventOpt[];embedded?:boolean}){
  const [pr,setPr]=useState<Record<string,number[]>>({});
  useEffect(()=>{fetch('/api/prices').then(r=>r.json()).then(setPr).catch(()=>setPr({}))},[]);
  const price=(id:string,i:number)=>fcfaFull(pr[id]?.[i]??DEFAULTS[id][i],lang);
  const ev=pic(slots,'production.event',EVENT_FALLBACK);
- const coverage=P_EVENT_OPTIONS.slice(0,5);
+ const coverage=eventOptions.slice(0,5);
  const title=<>{ui.eventTitleA} <span className="block">{ui.eventTitleB}</span></>;
  return(<section id={embedded?undefined:'event-coverage'} className={'pr-sec pr-event'+(embedded?' pr-embedded':'')} aria-labelledby="pr-event-h">
   <div className="pr-wrap">
@@ -135,7 +136,7 @@ function EventCoverage({lang,ui,slots,embedded=false}:{lang:Lang;ui:UI;slots:Rec
     </div>
    </div>
    <ol className="pr-event-opts">
-    {P_EVENT_OPTIONS.map((o,i)=>(<li key={o.id} data-reveal>
+    {eventOptions.map((o,i)=>(<li key={o.id} data-reveal>
      <span className="label pr-en">{pad(i+1)}</span>
      <h3>{pick(o.title,lang)}</h3>
      <p>{pick(o.desc,lang)}</p>
@@ -176,7 +177,7 @@ function EventCoverage({lang,ui,slots,embedded=false}:{lang:Lang;ui:UI;slots:Rec
 }
 
 /* ---------- 4 — OUR CREATIVE PACKAGES ---------- */
-function Packages({lang,ui}:{lang:Lang;ui:UI}){
+function Packages({lang,ui,packs,custom}:{lang:Lang;ui:UI;packs:Pack[];custom:ProdContent['custom']}){
  return(<section className="pr-sec pr-packs" id="packages" aria-labelledby="pr-packs-h">
   <div className="pr-wrap">
    <header className="pr-head pr-head-c" data-reveal>
@@ -185,7 +186,7 @@ function Packages({lang,ui}:{lang:Lang;ui:UI}){
     <p className="pr-sub pr-sub-lg">{ui.packagesSub}</p>
    </header>
    <div className="pr-pack-grid">
-    {P_PACKS.map(p=>(<article key={p.id} className="pr-pack" data-reveal>
+    {packs.map(p=>(<article key={p.id} className="pr-pack" data-reveal>
      <p className="label pr-pack-n">{ui.packN} {p.num}</p>
      <h3 className="pr-pack-t">{pick(p.title,lang)}</h3>
      <p className="pr-pack-tg"><span className="label">{ui.packTarget}</span> {pick(p.target,lang)}</p>
@@ -196,18 +197,18 @@ function Packages({lang,ui}:{lang:Lang;ui:UI}){
    </div>
    <div className="pr-custom" data-reveal>
     <div className="pr-custom-t">
-     <p className="label">{pick(P_CUSTOM.eyebrow,lang)}</p>
-     <h3>{pick(P_CUSTOM.title,lang)}</h3>
-     <p>{pick(P_CUSTOM.desc,lang)}</p>
+     <p className="label">{pick(custom.eyebrow,lang)}</p>
+     <h3>{pick(custom.title,lang)}</h3>
+     <p>{pick(custom.desc,lang)}</p>
     </div>
-    <L to={`${path('quote',lang)}?service=${P_CUSTOM.id}`} className="block btn">{pick(P_CUSTOM.cta,lang)} <span aria-hidden="true">→</span></L>
+    <L to={`${path('quote',lang)}?service=${custom.id}`} className="block btn">{pick(custom.cta,lang)} <span aria-hidden="true">→</span></L>
    </div>
   </div>
  </section>);
 }
 
 /* ---------- 5 — COMMUNITY MANAGEMENT (within Digital Communication) ---------- */
-function Community({lang,ui,embedded=false}:{lang:Lang;ui:UI;embedded?:boolean}){
+function Community({lang,ui,cmOne,cmLevels,embedded=false}:{lang:Lang;ui:UI;cmOne:ProdContent['cmOne'];cmLevels:ProdContent['cmLevels'];embedded?:boolean}){
  return(<section id={embedded?undefined:'community-management'} className={'pr-sec pr-cm'+(embedded?' pr-embedded':'')} aria-labelledby="pr-cm-h">
   <div className="pr-wrap">
    <header className="pr-head" data-reveal>
@@ -218,11 +219,11 @@ function Community({lang,ui,embedded=false}:{lang:Lang;ui:UI;embedded?:boolean})
    <div className="pr-cm-grid">
     <div className="pr-cm-one" data-reveal>
      <h3 className="pr-h3">{ui.cmOneTitle}</h3>
-     <ol className="pr-cm-list">{P_CM_ONE.map((it,i)=>(<li key={it.en}><span className="label">{pad(i+1)}</span><span>{pick(it,lang)}</span></li>))}</ol>
+     <ol className="pr-cm-list">{cmOne.map((it,i)=>(<li key={it.en||i}><span className="label">{pad(i+1)}</span><span>{pick(it,lang)}</span></li>))}</ol>
     </div>
     <div className="pr-cm-month" data-reveal>
      <h3 className="pr-h3">{ui.cmMonthTitle}</h3>
-     <ul className="pr-levels">{P_CM_LEVELS.map((lv,i)=>(<li key={lv.id}><span className="label">{ui.cmLevelLabel} {pad(i+1)}</span><strong>{pick(lv.name,lang)}</strong></li>))}</ul>
+     <ul className="pr-levels">{cmLevels.map((lv,i)=>(<li key={lv.id}><span className="label">{ui.cmLevelLabel} {pad(i+1)}</span><strong>{pick(lv.name,lang)}</strong></li>))}</ul>
      <p className="pr-cm-note">{ui.cmMonthNote}</p>
      <L to={`${path('quote',lang)}?service=community-management`} className="block btn">{ui.cmCta} <span aria-hidden="true">→</span></L>
     </div>
@@ -232,10 +233,10 @@ function Community({lang,ui,embedded=false}:{lang:Lang;ui:UI;embedded?:boolean})
 }
 
 /* ---------- 6 — PORTFOLIO / OUR WORK ---------- */
-function Work({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
+function Work({lang,ui,slots,workCats}:{lang:Lang;ui:UI;slots:Record<string,Slot>;workCats:ProdContent['workCats']}){
  const [cat,setCat]=useState('all');
  const list=useMemo(()=>cat==='all'?P_WORK:P_WORK.filter(w=>w.cat===cat),[cat]);
- const catName=(id:string)=>pick(P_WORK_CATS.find(c=>c.id===id)!.name,lang);
+ const catName=(id:string)=>pick(workCats.find(c=>c.id===id)!.name,lang);
  return(<section className="pr-sec pr-work" id="work" aria-labelledby="pr-work-h">
   <div className="pr-wrap">
    <header className="pr-head" data-reveal>
@@ -246,7 +247,7 @@ function Work({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
    <div className="pr-work-bar" data-reveal>
     <div className="pr-filters" role="group" aria-label={ui.workFiltersLabel}>
      <button type="button" aria-pressed={cat==='all'} onClick={()=>setCat('all')}>{ui.workAll}</button>
-     {P_WORK_CATS.map(c=><button key={c.id} type="button" aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{pick(c.name,lang)}</button>)}
+     {workCats.map(c=><button key={c.id} type="button" aria-pressed={cat===c.id} onClick={()=>setCat(c.id)}>{pick(c.name,lang)}</button>)}
     </div>
     <p className="label pr-count" aria-live="polite">{list.length} {list.length===1?ui.workCountOne:ui.workCountMany}</p>
    </div>
@@ -268,7 +269,7 @@ function Work({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
 }
 
 /* ---------- 7 — WHY CHOOSE ICT.RTV? ---------- */
-function Why({lang,ui}:{lang:Lang;ui:UI}){
+function Why({lang,ui,why}:{lang:Lang;ui:UI;why:ProdContent['why']}){
  return(<section className="pr-sec pr-why" aria-labelledby="pr-why-h">
   <div className="pr-wrap pr-why-g">
    <div className="pr-why-head" data-reveal>
@@ -276,7 +277,7 @@ function Why({lang,ui}:{lang:Lang;ui:UI}){
     <h2 id="pr-why-h" className="pr-h2">{ui.whyTitle1}<br/><span dangerouslySetInnerHTML={{__html:ui.whyTitle2}}/></h2>
    </div>
    <ul className="pr-why-list">
-    {P_WHY.map((w,i)=>(<li key={w.title.en} data-reveal>
+    {why.map((w,i)=>(<li key={w.title.en||i} data-reveal>
      <span className="label pr-why-n">{pad(i+1)}</span>
      <h3>{pick(w.title,lang)}</h3>
      <p>{pick(w.text,lang)}</p>
@@ -306,17 +307,17 @@ function FinalCta({lang,ui}:{lang:Lang;ui:UI}){
 
 /* ---------- MAIN PRODUCTION PAGE ---------- */
 export function ProductionPage({lang}:{lang:Lang}){
- const ui=PROD_UI[lang],slots=useSlots(),root=useRef<HTMLElement>(null);
+ const c=useProdContent(lang),ui=c.ui,slots=useSlots(),root=useRef<HTMLElement>(null);
  useHeroParallax(root);useReveal();
  return(<main id="main" ref={root} className="pr-page side-production">
   <Hero lang={lang} ui={ui} slots={slots}/>
   <About lang={lang} ui={ui} slots={slots}/>
-  <Services lang={lang} ui={ui} slots={slots}/>
-  <EventCoverage lang={lang} ui={ui} slots={slots}/>
-  <Packages lang={lang} ui={ui}/>
-  <Community lang={lang} ui={ui}/>
-  <Work lang={lang} ui={ui} slots={slots}/>
-  <Why lang={lang} ui={ui}/>
+  <Services lang={lang} ui={ui} slots={slots} services={c.services} webContent={c.web}/>
+  <EventCoverage lang={lang} ui={ui} slots={slots} eventOptions={c.eventOptions}/>
+  <Packages lang={lang} ui={ui} packs={c.packs} custom={c.custom}/>
+  <Community lang={lang} ui={ui} cmOne={c.cmOne} cmLevels={c.cmLevels}/>
+  <Work lang={lang} ui={ui} slots={slots} workCats={c.workCats}/>
+  <Why lang={lang} ui={ui} why={c.why}/>
   <FinalCta lang={lang} ui={ui}/>
   <Other side="media" lang={lang} slots={slots}/>
  </main>);
@@ -324,17 +325,17 @@ export function ProductionPage({lang}:{lang:Lang}){
 
 /* ---------- DEDICATED SERVICE DETAIL PAGE (/production/:slug) ---------- */
 export function ServiceDetail({lang}:{lang:Lang}){
- const {slug=''}=useParams(),ui=PROD_UI[lang],slots=useSlots(),s=svcById(slug);
+ const {slug=''}=useParams(),c=useProdContent(lang),ui=c.ui,slots=useSlots(),s=c.services.find(v=>v.id===slug);
  useEffect(()=>{document.title=s?`${pick(s.title,lang)} · ICT.RTV`:`${ui.back} · ICT.RTV`},[lang,s]);
  useReveal(s?.id);
  if(!s)return(<main id="main" className="page pr-detail"><p className="label">{ui.detailLabel}</p><h1>{ui.notFound}</h1>
   <p><L to={path('production',lang)} className="block btn">← {ui.back}</L></p></main>);
- const idx=P_SERVICES.findIndex(v=>v.id===s.id),next=P_SERVICES[(idx+1)%P_SERVICES.length],im=pic(slots,s.slot,s.fallback,true),web=s.id==='web-design-development',base=path('production',lang);
+ const idx=c.services.findIndex(v=>v.id===s.id),next=c.services[(idx+1)%c.services.length],im=pic(slots,s.slot,s.fallback,true),web=s.id==='web-design-development',base=path('production',lang);
  return(<main id="main" className="pr-page pr-detail">
   <header className="pr-dhero">
    <div className="pr-wrap pr-dhero-g">
     <div className="pr-dhero-t">
-     <p className="label pr-dhero-k"><L to={base} className="pr-back">← {ui.back}</L><span>— {s.num} / {pad(P_SERVICES.length)}</span></p>
+     <p className="label pr-dhero-k"><L to={base} className="pr-back">← {ui.back}</L><span>— {s.num} / {pad(c.services.length)}</span></p>
      <h1>{pick(s.title,lang)}</h1>
      <p className="lead">{pick(s.desc,lang)}</p>
      <div className="pr-dhero-cta">
@@ -357,9 +358,9 @@ export function ServiceDetail({lang}:{lang:Lang}){
     <aside className="pr-daside" data-reveal>
      {web&&<div className="pr-dprice">
       <p className="label">{ui.webFrom}</p>
-      <p className="pr-price">{pick(P_WEB.price,lang)}</p>
-      <p className="pr-webnote">{pick(P_WEB.note,lang)}</p>
-      <p className="pr-dprice-web"><L to={`${path('quote',lang)}?service=${s.id}`} className="btn line">{pick(P_WEB.cta,lang)} <span aria-hidden="true">→</span></L></p>
+      <p className="pr-price">{pick(c.web.price,lang)}</p>
+      <p className="pr-webnote">{pick(c.web.note,lang)}</p>
+      <p className="pr-dprice-web"><L to={`${path('quote',lang)}?service=${s.id}`} className="btn line">{pick(c.web.cta,lang)} <span aria-hidden="true">→</span></L></p>
      </div>}
      <div className="pr-cta-card">
       <p className="label">{ui.startProject}</p>
@@ -373,8 +374,8 @@ export function ServiceDetail({lang}:{lang:Lang}){
     </aside>
    </div>
   </section>
-  {s.id==='audiovisual-production'&&<EventCoverage lang={lang} ui={ui} slots={slots} embedded/>}
-  {s.id==='digital-communication'&&<Community lang={lang} ui={ui} embedded/>}
+  {s.id==='audiovisual-production'&&<EventCoverage lang={lang} ui={ui} slots={slots} eventOptions={c.eventOptions} embedded/>}
+  {s.id==='digital-communication'&&<Community lang={lang} ui={ui} cmOne={c.cmOne} cmLevels={c.cmLevels} embedded/>}
   <nav className="pr-dnext" aria-label={ui.nextService}>
    <div className="pr-wrap">
     <L to={`${base}/${next.id}`} className="pr-dnext-a">

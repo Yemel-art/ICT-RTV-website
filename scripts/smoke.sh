@@ -45,6 +45,11 @@ chk "production service detail page" "$(code $A/en/production/audiovisual-produc
 has "production detail title + Service" "$(curl -s $A/fr/production/web-design-development)" '<title>CONCEPTION &amp; DÉVELOPPEMENT WEB · ICT.RTV</title>.*"@type":"Service"'
 chk "unknown production service 404" "$(code $A/en/production/nope)" 404
 has "production service in sitemap" "$(curl -s $A/sitemap.xml)" 'en/production/creative-solutions'
+chk "production text change needs login" "$(code -X PUT $A/api/admin/production-content -H "$J" -d '{}')" 401
+chk "production text invalid key refused" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/production-content -d '{"bad key":"x"}')" 400
+chk "production texts saved" "$(code -b $D/cj -H "$X" -H "$J" -X PUT $A/api/admin/production-content -d '{"svc.web-design-development.title.fr":"SITES WEB","ui.heroTitle.fr":"Creatifs !"}')" 200
+has "production texts public" "$(curl -s $A/api/production-content)" '"ui.heroTitle.fr":"Creatifs !"'
+has "production text used in SEO title" "$(curl -s $A/fr/production/web-design-development)" '<title>SITES WEB · ICT.RTV</title>'
 has "SEO show title + TVSeries" "$(curl -s $A/fr/tv-emissions/angle-mort)" '<title>Angle Mort · ICT.RTV</title>.*TVSeries'
 chk "unknown show 404" "$(code $A/en/tv-shows/nope)" 404
 has "show in sitemap" "$(curl -s $A/sitemap.xml)" 'tv-emissions/angle-mort'

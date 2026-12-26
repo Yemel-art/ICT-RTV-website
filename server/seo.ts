@@ -1,5 +1,5 @@
 import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';
-import {resolve,path,PAGES,LANGS,Lang,PageKey} from '../src/i18n/routes';import {NAV} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';
+import {resolve,path,PAGES,LANGS,Lang,PageKey} from '../src/i18n/routes';import {NAV} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 export const SITE=(process.env.SITE_URL||'http://localhost:3001').replace(/\/$/,'');
 export const hasDist=existsSync(rp('dist','index.html'));
 /* Descriptions use only facts supplied by the owner (brand guidelines, price list). FR = draft to review. */
@@ -27,7 +27,7 @@ if(key==='events'&&rest){const e=db.prepare("SELECT i.data,i.date,m.path mp FROM
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;
  extra=ld({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:e.date||undefined,location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang})}
-if(key==='production'&&rest){const s=P_SERVICES.find(x=>x.id===rest);
+if(key==='production'&&rest){const s=buildProdContent(prodOverridesFrom(db)).services.find(x=>x.id===rest);
  if(!s)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  title=`${pick(s.title,lang)} · ICT.RTV`;desc=pick(s.desc,lang).replace(/\s+/g,' ').slice(0,200)||desc;
  extra=ld({'@context':'https://schema.org','@type':'Service',name:pick(s.title,lang),description:desc,serviceType:pick(s.title,lang),provider:{'@type':'Organization',name:'ICT.RTV',url:SITE},areaServed:'CM',inLanguage:lang})}

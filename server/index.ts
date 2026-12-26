@@ -153,6 +153,21 @@ app.put('/api/admin/prices',async(req,reply)=>{const b=(req.body??{}) as any,out
  for(const id of PRICE_IDS){const a=b[id];if(!Array.isArray(a)||a.length!==5||!a.every((n:unknown)=>Number.isInteger(n)&&(n as number)>=0&&(n as number)<=10_000_000))return reply.code(400).send({error:id});out[id]=a}
  db.prepare("INSERT INTO settings(key,value) VALUES('prices',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
 
+/* ---- Créatifs page texts (admin « Créatifs »): flat key → text overrides stored as JSON in settings.production_content.
+   The public page falls back to the defaults in src/data/production.ts for every missing key. ---- */
+const prodContent=()=>{try{const r=db.prepare("SELECT value FROM settings WHERE key='production_content'").get() as any;const o=r?.value?JSON.parse(r.value):{};return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return {}}};
+app.get('/api/production-content',async()=>prodContent());
+app.get('/api/admin/production-content',async()=>prodContent());
+app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
+ const b=(req.body??{}) as any;if(!b||typeof b!=='object'||Array.isArray(b))return reply.code(400).send({error:'invalid'});
+ const out:Record<string,string>={};let n=0;
+ for(const [k,v] of Object.entries(b)){
+  if(!/^[a-zA-Z0-9_.-]{1,80}$/.test(k)||typeof v!=='string'||v.length>4000)return reply.code(400).send({error:'invalid'});
+  if(!v.trim())continue;if(++n>1200)return reply.code(400).send({error:'invalid'});out[k]=v;
+ }
+ db.prepare("INSERT INTO settings(key,value) VALUES('production_content',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true,count:n};
+});
+
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
 const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
