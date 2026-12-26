@@ -4,7 +4,7 @@
    any scroll drift GSAP already applies. Frames clip their photo (overflow:hidden in tokens.css).
    Not on: the home hero, the split (it has its own), page heroes, video posters, logos. Reduced motion: off. */
 import gsap from 'gsap';
-const FRAMES='.sc-img,.nnw-img,.kbw,.thumb,.tile,.side-ph,.cat-img,.show-next-img,.menu-prev,.side-other,.pod-frame:not(.is-vid),.team article,.portrait';
+const FRAMES='.sc-img,.nnw-img,.kbw,.thumb,.tile,.side-ph,.cat-img,.show-next-img,.menu-prev,.side-other,.pod-frame:not(.is-vid),.team article,.portrait,.pr-svc-ph,.pr-about-ph,.pr-event-ph,.pr-dhero-ph,.pr-work-ph';
 const SKIP='.hero-media img,.sp-img,[data-hero],.vid-poster,img[src*="/brand/"]';
 let on=false,off:(()=>void)|null=null;
 const imgs=(f:Element)=>Array.from(f.querySelectorAll<HTMLImageElement>('img')).filter(i=>!i.matches(SKIP));

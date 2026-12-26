@@ -11,7 +11,7 @@ CREATE TABLE podcasts(id INTEGER PRIMARY KEY,slug TEXT UNIQUE,category TEXT,vide
 CREATE TABLE team_members(id INTEGER PRIMARY KEY,photo_id INTEGER,link_url TEXT,position INTEGER,published INTEGER DEFAULT 0);
 CREATE TABLE service_categories(id INTEGER PRIMARY KEY,slug TEXT UNIQUE,image_id INTEGER,position INTEGER);
 CREATE TABLE service_packages(id INTEGER PRIMARY KEY,category_id INTEGER REFERENCES service_categories(id),code TEXT,price_fcfa INTEGER,negotiable INTEGER DEFAULT 0,position INTEGER);
-CREATE TABLE quotes(id INTEGER PRIMARY KEY,full_name TEXT,phone TEXT,email TEXT,event_type TEXT,event_date TEXT,location TEXT,services TEXT,message TEXT,status TEXT DEFAULT 'pending' CHECK(status IN('pending','reviewed','completed')),idem_key TEXT UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE quotes(id INTEGER PRIMARY KEY,full_name TEXT,phone TEXT,email TEXT,event_type TEXT,event_date TEXT,location TEXT,services TEXT,message TEXT,service TEXT,budget TEXT,contact_method TEXT,status TEXT DEFAULT 'pending' CHECK(status IN('pending','reviewed','completed')),idem_key TEXT UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE contact_messages(id INTEGER PRIMARY KEY,name TEXT,email TEXT,subject TEXT,message TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE music_future(id INTEGER PRIMARY KEY,active INTEGER DEFAULT 0,payload TEXT);  -- inactive, reserved
 CREATE INDEX i_trans ON translations(entity,entity_id);CREATE INDEX i_quotes ON quotes(status,created_at);

@@ -7,7 +7,7 @@
    Back/forward: no curtain (the browser owns that gesture), only the title rise.
    prefers-reduced-motion: plain route change, no movement at all. */
 import gsap from 'gsap';import {flushSync} from 'react-dom';
-import {resolve} from './i18n/routes';import {scrollToY} from './scroll';import {NAV} from './i18n/messages';import {construct} from './lines';
+import {resolve} from './i18n/routes';import {scrollToY} from './scroll';import {NAV} from './i18n/messages';import {construct} from './lines';import {svcById,pick} from './data/production';
 type Nav=(to:string)=>void;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* Durations: entry .7s, exit 70% of entry (brand rule). GUESS: expo.inOut on the curtain so it starts softly. */
@@ -19,7 +19,7 @@ export const ownNav=()=>{const o=own;own=false;return o};
 function curtainEl(){let c=document.getElementById('curtain') as HTMLDivElement|null;if(c)return c;
 c=document.createElement('div');c.id='curtain';c.setAttribute('aria-hidden','true');
 c.innerHTML='<p class="curtain-t"><span></span><i class="dot"></i></p><p class="curtain-k label">ICT.RTV</p>';document.body.appendChild(c);return c}
-function labelFor(to:string){const r=resolve(to.split(/[?#]/)[0]);if(!r)return '';if(r.key==='home')return 'ICT.RTV';return r.rest?'':NAV[r.lang][r.key]}
+function labelFor(to:string){const r=resolve(to.split(/[?#]/)[0]);if(!r)return '';if(r.key==='home')return 'ICT.RTV';if(r.key==='production'&&r.rest){const s=svcById(r.rest);if(s)return pick(s.title,r.lang)}return r.rest?'':NAV[r.lang][r.key]}
 function waitFor(sel:string,ms:number){return new Promise<Element|null>(ok=>{const t0=performance.now();
 const f=()=>{const e=document.querySelector(sel);if(e||performance.now()-t0>ms)return ok(e);setTimeout(f,16)};f()})}/* setTimeout, not rAF: frames are paused inside a view transition */
 

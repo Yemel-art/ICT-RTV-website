@@ -8,7 +8,9 @@ type Row={id:string;label:string;page:string;kind:'image'|'video';media:Media|nu
 type Show={slug:string;published:boolean;media:{path:string;thumb?:string|null}|null;data:Record<string,any>};
 type Live={path?:string;thumb?:string;kind:'mine'|'example'|'borrowed'|'tile'|'none'|'off';note:string};
 const H={'X-Requested-With':'ict-admin'};
-const PAGES:[string,string][]=[['split','Production / Média'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
+const PAGES:[string,string][]=[['split','Créatifs / Média'],['production','Créatifs'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
+const PSVC:Record<string,{n:string;id:string;fb:string}>={audiovisual:{n:'Audiovisuel',id:'audiovisual-production',fb:'/production/svc-audiovisual.webp'},digital:{n:'Communication digitale',id:'digital-communication',fb:'/production/svc-digital.webp'},graphic:{n:'Design graphique & branding',id:'graphic-design-branding',fb:'/production/svc-graphic.webp'},web:{n:'Conception & développement web',id:'web-design-development',fb:'/production/svc-web.webp'},creative:{n:'Solutions créatives',id:'creative-solutions',fb:'/production/svc-creative.webp'}};
+const PWORK=['Photographie','Couverture d’événements','Design graphique','Communication digitale','Vidéographie','Branding','Design de sites web','Couverture d’événements','Photographie','Design graphique','Design de sites web','Communication digitale','Vidéographie','Branding'];
 const SHOWN=['Le Journal','Our Genius','Conseil étudiant','Micro-trottoir','Angle Mort','YAHBAD'];
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
@@ -19,20 +21,28 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
  const mine=all[id]?.media,own=(note='Votre photo, en ligne')=>({path:mine!.path,thumb:mine!.thumb||undefined,kind:'mine' as const,note});
  let m:{title:string;where:string;ratio:string;url:string;empty:Live};
  const n=Number(id.split('.').pop());
- if(id.startsWith('split.')){const s=id.slice(6),t=s==='production'?'Production':'Média';
+ if(id.startsWith('split.')){const s=id.slice(6),t=s==='production'?'Créatifs':'Média';
   m={title:`Photo principale · ${t}`,where:`Accueil, premier écran : photo du côté ${t} (${s==='production'?'à droite':'à gauche'}). Aussi en haut de la page ${t}. Sur téléphone, les deux côtés restent côte à côte : gardez le sujet au centre. Une vidéo YouTube peut remplacer cette photo sur l’accueil (champ sous la photo).`,ratio:'16/9',url:'/fr/'+s,
    empty:{path:`/placeholders/split-${s}.jpg`,kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}}}
- else if(id==='home.hero.video'||id==='home.hero.still')m={title:id.endsWith('video')?'Vidéo d’ouverture':'Image fixe d’ouverture',where:'Plus affichée depuis que l’écran partagé Production / Média ouvre l’accueil. Gardée pour plus tard.',ratio:'16/9',url:'/fr',empty:{kind:'off',note:'Non affichée sur le site.'}};
+ else if(id==='home.hero.video'||id==='home.hero.still')m={title:id.endsWith('video')?'Vidéo d’ouverture':'Image fixe d’ouverture',where:'Plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil. Gardée pour plus tard.',ratio:'16/9',url:'/fr',empty:{kind:'off',note:'Non affichée sur le site.'}};
  else if(id.startsWith('home.shows.')){const nm=SHOWN[n-1],it=shows.find(x=>x.published&&(x.slug===slug(nm)||slug(String(x.data.name||''))===slug(nm))),mm=it?.media&&!/\.mp4$/i.test(it.media.path)?it.media:null;
   m={title:`Émission · ${nm}`,where:`Page Média, galerie des émissions : carte n°${n} « ${nm} ». Le menu « Émissions » reprend la carte 1 s’il n’a pas son propre aperçu.`,ratio:'4/5',url:'/fr/media',
    empty:mm?{path:mm.path,thumb:mm.thumb||undefined,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Page Média, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr/media',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
- else if(id==='production.extra')m={title:'Production · Aussi (albums, tirages)',where:'Page Production, dernière ligne « Aussi » : albums photo et agrandissements.',ratio:'1/1',url:'/fr/production',
-   empty:{path:'/placeholders/hero-1.jpg',kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}};
+ else if(id==='production.about')m={title:'Créatifs · À propos',where:'Page Créatifs, section « À propos » : grande photo à côté du texte.',ratio:'4/3',url:'/fr/production',
+   empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
+ else if(id.startsWith('production.svc.')){const v=PSVC[id.slice(15)]||{n:id.slice(15),id:id.slice(15),fb:''};
+  m={title:`Créatifs · Service ${v.n}`,where:`Page Créatifs, carte du service « ${v.n} » et en tête de sa page de détail.`,ratio:'4/3',url:'/fr/production/'+v.id,
+   empty:{path:v.fb,kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}}}
+ else if(id==='production.event')m={title:'Créatifs · Couverture d’événements',where:'Page Créatifs, section « Couverture d’événements » : photo d’illustration. Aussi sur la page détail Audiovisuel.',ratio:'16/10',url:'/fr/production#event-coverage',
+   empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
+ else if(id.startsWith('production.work.')){const c=PWORK[n-1]||'';
+  m={title:`Créatifs · Portfolio n°${n}`,where:`Page Créatifs, portfolio « Nos réalisations » : visuel n°${n}${c?` (${c})`:''}.`,ratio:'4/3',url:'/fr/production#work',
+   empty:{path:`/production/work-${n}.webp`,kind:'example',note:'Visuel d’exemple (Nappy.co) affiché en attendant votre propre projet.'}}}
  else if(id.startsWith('services.')){const c=id.split('.')[1];
-  m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} », et dans la liste de la page Production.`,ratio:'1/1',url:'/fr/services-medias',
-   empty:{kind:'none',note:'Vide : rien sur Services médias ; une photo d’exemple sur la page Production.'}}}
+  m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} ».`,ratio:'1/1',url:'/fr/services-medias',
+   empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit sur Services médias.'}}}
  else{const k=id.split('.')[1],fb=MENU_FB[k],fm=fb?all[fb]?.media:null;
   m={title:`Menu · ${MENUN[k]||k}`,where:`Menu plein écran : aperçu qui apparaît quand on survole le lien « ${MENUN[k]||k} ».`,ratio:'4/5',url:'/fr',
    empty:fm?{path:fm.path,thumb:fm.thumb||undefined,kind:'borrowed',note:`Vide : reprend la photo « ${all[fb]?.label.split('(')[0].trim()} ».`}:{kind:'tile',note:'Vide : un bloc numéroté s’affiche.'}}}
@@ -47,7 +57,7 @@ function Preview({live,ratio,video,label}:{live:Live;ratio:string;video?:boolean
 function HeroYt({side,value,onSaved}:{side:'media'|'production';value:string;onSaved:(v:string)=>void}){
  const [v,setV]=useState(value),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[ok,setOk]=useState(''),[url,setUrl]=useState(value);
  useEffect(()=>{setV(value);setUrl(value)},[value]);
- const name=side==='media'?'Média':'Production',id=ytId(v),bad=!!v.trim()&&!id;
+ const name=side==='media'?'Média':'Créatifs',id=ytId(v),bad=!!v.trim()&&!id;
  const save=async(val:string)=>{setBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/hero',{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({side,url:val})});
   if(!r.ok)throw new Error(r.status===400?'Lien YouTube non reconnu.':'Enregistrement impossible.');const j=await r.json();const u=side==='media'?j.media||'':j.production||'';onSaved(u);setUrl(u);setOk(u?'Vidéo enregistrée : elle se lance automatiquement (sans son, en boucle) sur l’accueil à la place de la photo.':'Vidéo retirée : la photo est affichée sur l’accueil.');}catch(x){setErr((x as Error).message)}setBusy(false)};
  return(<div className="slot-yt"><p className="label">Vidéo YouTube à la place de la photo (facultatif)</p>

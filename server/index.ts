@@ -35,9 +35,12 @@ app.addHook('preHandler',async(req,reply)=>{
  if(!ok)return reply.code(401).send({error:'unauthorized'});(req as any).uid=ok.user_id;
  if(req.method!=='GET'&&req.headers['x-requested-with']!=='ict-admin')return reply.code(403).send({error:'csrf'})});
 app.post('/api/quotes',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,key=S(req.headers['idempotency-key'],80);
- const q={n:S(b.fullName,120),p:S(b.phone,40),e:S(b.email,160),t:S(b.eventType,40),d:S(b.eventDate,20),l:S(b.location,200),m:S(b.message,2000),s:Array.isArray(b.services)?b.services.map((x:unknown)=>S(x,120)).slice(0,10):[]};
- if(!q.n||!q.p||!q.t||!/^\d{4}-\d{2}-\d{2}$/.test(q.d)||!q.l||!q.s.length||(q.e&&!mailOk(q.e)))return reply.code(400).send({error:'invalid'});
- const r=db.prepare('INSERT OR IGNORE INTO quotes(full_name,phone,email,event_type,event_date,location,services,message,idem_key) VALUES(?,?,?,?,?,?,?,?,?)').run(q.n,q.p,q.e,q.t,q.d,q.l,JSON.stringify(q.s),q.m,key||null);
+ /* New studio requests: name, email, phone, service, description, budget, preferred contact method. Event coverage also
+    sends eventType/eventDate/location (and keeps the legacy services list); legacy event-only requests stay accepted. */
+ const q={n:S(b.fullName,120),p:S(b.phone,40),e:S(b.email,160),t:S(b.eventType,40),d:S(b.eventDate,20),l:S(b.location,200),m:S(b.message,2000),s:Array.isArray(b.services)?b.services.map((x:unknown)=>S(x,120)).slice(0,10):[],sv:S(b.service,120),bd:S(b.budget,80),cm:S(b.contactMethod,20)};
+ /* E-mail is required for studio requests; older event-only requests (services list, no service field) stay valid without it. */
+ if(!q.n||!q.p||((!q.e||!mailOk(q.e))&&(q.sv||!q.s.length))||(q.e&&!mailOk(q.e))||!(q.sv||q.s.length)||(q.cm&&!['email','phone','whatsapp'].includes(q.cm))||(q.t&&(!/^\d{4}-\d{2}-\d{2}$/.test(q.d)||!q.l)))return reply.code(400).send({error:'invalid'});
+ const r=db.prepare('INSERT OR IGNORE INTO quotes(full_name,phone,email,event_type,event_date,location,services,message,service,budget,contact_method,idem_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(q.n,q.p,q.e,q.t,q.d,q.l,JSON.stringify(q.s),q.m,q.sv,q.bd,q.cm||null,key||null);
  if(r.changes)notify('quote',r.lastInsertRowid);return {ok:true,duplicate:!r.changes}});
 app.post('/api/contact',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,c={n:S(b.name,120),e:S(b.email,160),s:S(b.subject,200),m:S(b.message,4000)};
  if(!c.n||!mailOk(c.e)||!c.s||!c.m)return reply.code(400).send({error:'invalid'});
@@ -150,15 +153,30 @@ app.put('/api/admin/prices',async(req,reply)=>{const b=(req.body??{}) as any,out
  for(const id of PRICE_IDS){const a=b[id];if(!Array.isArray(a)||a.length!==5||!a.every((n:unknown)=>Number.isInteger(n)&&(n as number)>=0&&(n as number)<=10_000_000))return reply.code(400).send({error:id});out[id]=a}
  db.prepare("INSERT INTO settings(key,value) VALUES('prices',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
 
+/* ---- Créatifs page texts (admin « Créatifs »): flat key → text overrides stored as JSON in settings.production_content.
+   The public page falls back to the defaults in src/data/production.ts for every missing key. ---- */
+const prodContent=()=>{try{const r=db.prepare("SELECT value FROM settings WHERE key='production_content'").get() as any;const o=r?.value?JSON.parse(r.value):{};return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return {}}};
+app.get('/api/production-content',async()=>prodContent());
+app.get('/api/admin/production-content',async()=>prodContent());
+app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
+ const b=(req.body??{}) as any;if(!b||typeof b!=='object'||Array.isArray(b))return reply.code(400).send({error:'invalid'});
+ const out:Record<string,string>={};let n=0;
+ for(const [k,v] of Object.entries(b)){
+  if(!/^[a-zA-Z0-9_.-]{1,80}$/.test(k)||typeof v!=='string'||v.length>4000)return reply.code(400).send({error:'invalid'});
+  if(!v.trim())continue;if(++n>1200)return reply.code(400).send({error:'invalid'});out[k]=v;
+ }
+ db.prepare("INSERT INTO settings(key,value) VALUES('production_content',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true,count:n};
+});
+
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
 const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  /* home hero (chapter 01): a silent looping MP4 behind the slogan + the still shown first, on reduced motion, on data saver and while the video loads */
- {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Production / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
+ {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
  /* 25 Dec 2026 (3rd pass): the home hero has one photo per side (split.media / split.production) instead of a
     slideshow; a YouTube video can replace that photo on the home screen (admin > Photos et vidéos du site, /api/hero). */
  /* Production / Media split (home first screen, top of Media Services, and the two pages' heroes) */
- {id:'split.production',label:'Production · photo du côté Production, à droite (paysage 16:9, sujet au centre)',page:'split'},
+ {id:'split.production',label:'Créatifs · photo du côté Créatifs, à droite (paysage 16:9, sujet au centre)',page:'split'},
  {id:'split.media',label:'Média · photo du côté Média, à gauche (paysage 16:9, sujet au centre)',page:'split'},
  {id:'home.hero.still',label:'Accueil · image fixe d’ouverture (16:9) : affichée avant la vidéo, à sa place si les animations sont réduites, ou seule s’il n’y a pas de vidéo',page:'home'},
  /* 25 Dec v2: the media chapters moved to the Media page; their slots keep the same ids */
@@ -166,8 +184,12 @@ const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  ...Array.from({length:12},(_,i)=>({id:`home.moments.${i+1}`,label:`Média · Moments n°${i+1} (format 3:2)`,page:'media'})),
  /* Partner logos on the home page (horizontal marquee) are managed in the admin « Partenaires » tab now: see /api/partners below. */
  {id:'about.main',label:'À propos · image principale (format 16:9)',page:'about'},
- ...PRICE_IDS.map(id=>({id:`services.${id}.photo`,label:`Services médias · ${CATN[id]} (format carré 1:1 sur la page Production)`,page:'services'})),
- {id:'production.extra',label:'Production · ligne « Aussi » (albums et tirages photo, format carré 1:1)',page:'split'},
+ ...PRICE_IDS.map(id=>({id:`services.${id}.photo`,label:`Services médias · ${CATN[id]} (format carré 1:1)`,page:'services'})),
+ /* Créatifs — Creative Production & Communication Studio (src/Production.tsx) */
+ {id:'production.about',label:'Créatifs · À propos, photo du studio (paysage 4:3)',page:'production'},
+ ...[['audiovisual','Audiovisuel'],['digital','Communication digitale'],['graphic','Design graphique & branding'],['web','Conception & développement web'],['creative','Solutions créatives']].map(([k,n])=>({id:`production.svc.${k}`,label:`Créatifs · Service ${n} (paysage 4:3)`,page:'production'})),
+ {id:'production.event',label:'Créatifs · Couverture d’événements, photo d’illustration (paysage 16:10)',page:'production'},
+ ...['Photographie','Couverture d’événements','Design graphique','Communication digitale','Vidéographie','Branding','Design de sites web','Couverture d’événements','Photographie','Design graphique','Design de sites web','Communication digitale','Vidéographie','Branding'].map((c,i)=>({id:`production.work.${i+1}`,label:`Créatifs · Portfolio n°${i+1} (${c}, paysage 4:3)`,page:'production'})),
  /* menu previews (src/components/Nav.tsx), one per page; empty = the page's own photo, else a numbered tile */
  ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
 const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
@@ -216,7 +238,7 @@ app.get('/api/admin/overview',async()=>{
  const filled=new Set(slotRows().map(r=>r.slot_id));
  const partners=readPartners(),assets=IMG_ASSETS();
  const st=getS(PUB),PUBL:Record<string,string>={email:'E-mail',phone:'Téléphone',whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
- return {quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
+ return {quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
   messages:{total:ms.length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at}))},
   items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},

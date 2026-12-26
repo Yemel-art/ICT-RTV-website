@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react';
 import {CFG} from './Items';
 type Status='pending'|'reviewed'|'completed';
 type Ov={
- quotes:{total:number;pending:number;recent:{id:number;full_name:string;event_type:string;event_date:string;status:Status;created_at:string}[]};
+ quotes:{total:number;pending:number;recent:{id:number;full_name:string;service?:string;event_type:string;event_date:string;status:Status;created_at:string}[]};
  messages:{total:number;recent:{id:number;name:string;subject:string;created_at:string}[]};
  items:Record<string,{total:number;published:number}>;
  slots:{used:number;filled:number};
@@ -40,7 +40,7 @@ export default function Overview({onTab}:{onTab:(t:string)=>void}){
    {todo.length?<ul className="ov-todo">{todo.map(([t,k,a])=><li key={t}><span>{t}</span><button type="button" className="linkbtn" onClick={()=>onTab(k)}>{a} →</button></li>)}</ul>:<p className="note">Tout est à jour, rien à traiter.</p>}
   </section>
   <section className="ov-panel"><header><h3>Dernières demandes de devis</h3>{d.quotes.total>0&&<button type="button" className="linkbtn" onClick={()=>onTab('q')}>Tout voir</button>}</header>
-   {d.quotes.recent.length?<ul className="ov-list">{d.quotes.recent.map(q=><li key={q.id}><span><strong>{q.full_name}</strong><span className="ov-sub"> · {q.event_type} · {q.event_date}</span></span><span className={'tag '+q.status}>{ST[q.status]}</span></li>)}</ul>:<p className="note">Aucune demande pour le moment.</p>}
+   {d.quotes.recent.length?<ul className="ov-list">{d.quotes.recent.map(q=><li key={q.id}><span><strong>{q.full_name}</strong><span className="ov-sub"> · {q.service||q.event_type} · {q.event_date||q.created_at.slice(0,10)}</span></span><span className={'tag '+q.status}>{ST[q.status]}</span></li>)}</ul>:<p className="note">Aucune demande pour le moment.</p>}
   </section>
   <section className="ov-panel"><header><h3>Derniers messages</h3>{d.messages.total>0&&<button type="button" className="linkbtn" onClick={()=>onTab('m')}>Tout voir</button>}</header>
    {d.messages.recent.length?<ul className="ov-list">{d.messages.recent.map(m=><li key={m.id}><span><strong>{m.subject}</strong><span className="ov-sub"> · {m.name}</span></span><span className="ov-sub">{m.created_at.slice(0,10)}</span></li>)}</ul>:<p className="note">Aucun message pour le moment.</p>}

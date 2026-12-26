@@ -17,17 +17,17 @@ export const SIDE_IMG:Record<Side,string>={production:'/placeholders/split-produ
 export const sideImg=(s:Side,slots?:Record<string,Slot>)=>slots?.['split.'+s]?.path||SIDE_IMG[s];
 /* DRAFT copy (French to review) — ICT.RTV is a web media: no TV channel, no radio station. */
 export const SP={en:{
- production:{n:'01',t:'Production',k:'Events · Photo · Video · Live',d:'Your events, filmed, photographed and streamed live.',
-  jobs:['Weddings','Birthdays','Meetings','Conferences','Concerts','Live streaming','Albums & prints']},
+ production:{n:'01',t:'Creatives',k:'Audiovisual · Digital · Design · Web',d:'Creative production & communication studio: visual content, brand identity, websites and digital strategy.',
+  jobs:['Audiovisual','Digital communication','Graphic design & branding','Web design & development','Creative solutions','Creative packages']},
  media:{n:'02',t:'Media',k:'Programmes · Shows · Podcasts',d:'The web media of ICT University: programmes, shows, podcasts, news, events and music.',
   jobs:['Programmes','Shows','Podcasts','News','Events','Music']},
- open:'Open',swipe:'Swipe to open',choose:'Two sides, one media',tap:'Tap a side',hover:'Hover a side',toProduction:'Switch to Production',toMedia:'Switch to Media'},
+ open:'Open',swipe:'Swipe to open',choose:'Two sides, one media',tap:'Tap a side',hover:'Hover a side',toProduction:'Switch to Creatives',toMedia:'Switch to Media'},
 fr:{
- production:{n:'01',t:'Production',k:'Événements · Photo · Vidéo · Direct',d:'Vos événements filmés, photographiés et diffusés en direct : mariages, réunions, conférences, concerts.',
-  jobs:['Mariages','Anniversaires','Réunions','Conférences','Concerts','Direct','Albums & tirages']},
+ production:{n:'01',t:'Créatifs',k:'Audiovisuel · Digital · Design · Web',d:'Studio de production créative & de communication : contenus visuels, identité de marque, sites web et stratégie digitale.',
+  jobs:['Audiovisuel','Communication digitale','Design graphique & branding','Conception web','Solutions créatives','Packs créatifs']},
  media:{n:'02',t:'Média',k:'Programmes · Émissions · Podcasts',d:'Le web média d’ICT University : programmes, émissions, podcasts, actualité, événements et musique.',
   jobs:['Programmes','Émissions','Podcasts','Actualités','Événements','Musique']},
- open:'Ouvrir',swipe:'Glissez pour ouvrir',choose:'Deux faces, un média',tap:'Touchez une face',hover:'Survolez une face',toProduction:'Basculer vers Production',toMedia:'Basculer vers Média'}};
+ open:'Ouvrir',swipe:'Glissez pour ouvrir',choose:'Deux faces, un média',tap:'Touchez une face',hover:'Survolez une face',toProduction:'Basculer vers Créatifs',toMedia:'Basculer vers Média'}};
 
 export const touchy=()=>matchMedia('(hover:none),(pointer:coarse),(max-width:639px)').matches;/* same test as the horizontal touch layout in tokens.css */
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;

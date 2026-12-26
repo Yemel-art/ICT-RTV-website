@@ -6,9 +6,10 @@ export const CATS=[
 {id:'meetings',p:[50,70,100,150,50],en:'Meetings',fr:'Réunions'},
 {id:'conferences',p:[80,70,120,150,50],en:'Conferences',fr:'Conférences'},
 {id:'concerts',p:[100,120,150,250,80],en:'Concerts',fr:'Concerts'}];
-export const PKGS={en:['Pictures only','Videos only','Pictures & videos','Pictures, videos & live streaming','Smartphone photography & videography'],
-fr:['Photos seules','Vidéos seules','Photos & vidéos','Photos, vidéos & diffusion en direct','Photo & vidéo au smartphone']};
-export const EXTRA={en:['Photo album design and printing','Picture enlargement and printing'],fr:['Conception et impression d’albums photo','Agrandissement et impression de photos']};
+/* Option labels from the Production brief (exact wording), in the same order as the price rows above. */
+export const PKGS={en:['PICTURES ONLY','VIDEOS ONLY','PICTURES & VIDEOS','PICTURES, VIDEOS & LIVE STREAMING','MOBILE EVENT COVERAGE'],
+fr:['PHOTOS SEULES','VIDÉOS SEULES','PHOTOS & VIDÉOS','PHOTOS, VIDÉOS & DIFFUSION EN DIRECT','COUVERTURE MOBILE DE L’ÉVÉNEMENT']};
+export const EXTRA={en:['PHOTO ALBUM DESIGN & PRINTING','PICTURE ENLARGEMENT AND PRINTING'],fr:['CONCEPTION ET IMPRESSION D’ALBUMS PHOTO','AGRANDISSEMENT ET IMPRESSION DE PHOTOS']};
 export const fcfa=(n:number,l:Lang)=>`${new Intl.NumberFormat(l==='fr'?'fr-FR':'en-US').format(n*1000)} FCFA`;
 
 /* Admin-edited prices (full FCFA) override these defaults. */
