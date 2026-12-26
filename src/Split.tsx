@@ -2,11 +2,11 @@
    25 Dec v3: one photo per side (no slideshow); on the home screen each side can play a YouTube video instead
    (vids prop, muted autoplay loop; photo underneath as poster / fallback, and when motion is reduced or paused).
    The split IS the home page's first screen, under the slogan.
-   Default share: Media 85% (left) / Production 15% (right). Hovering Production widens it (55 / 45) and its jobs
-   list + CTA rise; hovering Media widens it slightly. Both halves cover the whole row and are cut with clip-path
-   (only repaints, never relayout). The narrow side shows its name in upright, stacked letters along the divider.
-   Phones and tablets (no hover): still horizontal, Media 90% / Production 10%; an arrow button glued to the divider
-   switches sides (with a small attention animation), and a tap on the narrow side widens it.
+   Default share: Media 85% (left) / Production 15% (right). Hovering Production widens it to the mirror share
+   (15 / 85) and its jobs list + CTA rise; hovering Media widens it slightly. Both halves cover the whole row and are
+   cut with clip-path (only repaints, never relayout). The narrow side shows its name in big uppercase upright letters
+   stacked the full height of its pole, along the divider. An arrow button glued to the divider switches sides.
+   Phones and tablets (no hover): still horizontal, Media 90% / Production 10%; a tap on the narrow side widens it.
    Clicking opens the side's page via wipe() in src/transition.ts (Media leaves to the left, Production to the right).
    Photos: admin > Photos du site > Production / Média; placeholders until then. */
 import {useEffect,useRef,useState} from 'react';import {useNavigate} from 'react-router-dom';
@@ -70,7 +70,7 @@ const half=(s:Side)=>{const x=t[s];/* YouTube background on the home screen: mut
  onPointerDown={down(s)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click(s)} data-cursor="open">
 <img className="sp-img on" src={sideImg(s,slots)} alt="" loading={s==='media'?undefined:'lazy'} draggable={false}/>
 {yt&&<div className={'sp-yt'+(ready?' on':'')} aria-hidden="true"><iframe key={yt} src={ytEmbed(yt)} title="" tabIndex={-1} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setLoaded(l=>({...l,[s]:yt}))}/></div>}<i className="sp-veil"/>
-<p className="sp-edge" aria-hidden="true"><span className="label">{x.n}</span><strong>{[...x.t].map((c,k)=><span key={k}>{c}</span>)}</strong></p>
+<p className="sp-edge" data-len={x.t.length} aria-hidden="true"><span className="label">{x.n}</span><strong>{[...x.t.toUpperCase()].map((c,k)=><span key={k}>{c}</span>)}</strong></p>
 <div className="sp-in"><p className="label sp-k"><span>{x.n}</span> — {x.k}</p>
 <h2 className="sp-t">{x.t}</h2>
 <p className="sp-d">{x.d}</p>
@@ -82,5 +82,4 @@ return(<section className={'split'+(hot?' hot-'+hot:peek?' '+peek:'')+(cls?' '+c
 <div className="sp-row" ref={row}>{half('media')}{half('production')}
 {overlay&&<div className="sp-over">{overlay}</div>}
 <i className="sp-div" aria-hidden="true"/>
-<button type="button" className={'sp-toggle '+(wide==='media'?'is-next':'is-prev')} aria-label={wide==='media'?t.toProduction:t.toMedia} onClick={e=>{e.stopPropagation();flip()}}><span className="sp-toggle-a" aria-hidden="true">{wide==='media'?'→':'←'}</span></button>
-<p className="label sp-cue" aria-hidden="true"><i/>{touchy()?t.tap:t.hover}</p></div></section>)}
+<button type="button" className={'sp-toggle '+(wide==='media'?'is-next':'is-prev')} aria-label={wide==='media'?t.toProduction:t.toMedia} onClick={e=>{e.stopPropagation();flip()}}><span className="sp-toggle-a" aria-hidden="true">{wide==='media'?'→':'←'}</span></button></div></section>)}

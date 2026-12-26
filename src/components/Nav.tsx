@@ -1,9 +1,9 @@
-/* Menu (Dec 2026): no top bar. The page stays clean; a small floating "Menu" pill sits bottom centre
-   (thumb reach on phones, away from the chapter marker bottom left). It opens a full-screen index:
-   the panel rises from the pill, big numbered titles rise out of their baselines one after another,
-   and on desktop a 4:5 frame previews the page under the pointer (photos from admin > Photos du site > Menu).
-   Choosing a page hands over to the violet curtain (src/transition.ts), which covers the menu as it closes.
-   Reduced motion: the index simply appears and disappears. */
+/* Menu (Dec 2026; 26 Dec: classic fixed header on every public page): logo top left; top right a row of
+   useful actions — violet "Actualités" button (the quote stays in the menu footer), then a chalk pill with Contact, language and Menu.
+   Menu opens a full-screen index: the panel unfolds from the bottom, big numbered titles rise out of their
+   baselines one after another, and on desktop a 4:5 frame previews the page under the pointer (photos from
+   admin > Photos du site > Menu). Choosing a page hands over to the violet curtain (src/transition.ts),
+   which covers the menu as it closes. Reduced motion: the index simply appears and disappears. */
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {useLocation,useNavigate} from 'react-router-dom';import gsap from 'gsap';
 import {PAGES,path,resolve,Lang,PageKey} from '../i18n/routes';import {NAV,UI} from '../i18n/messages';import {go} from '../transition';import {lockScroll} from '../scroll';import type {Slot} from '../slots';
 export {go} from '../transition';
@@ -24,8 +24,8 @@ const TOTAL=FLAT.length+1;/* + the quote button */
 const BLURB:Record<Lang,Partial<Record<PageKey,string>>>={
 en:{home:'ICT.RTV at a glance: partners, who we are, our social media.',about:'Who we are, what we stand for.',radio:'Our programmes and their presenters.',tv:'Our shows, from Le Journal to YAHBAD.',news:'What is happening on campus.',events:'Dates to keep, events to film.',podcasts:'Conversations to watch or listen to.',music:'Our music page, coming soon.',team:'The people behind ICT.RTV.',services:'Two sides: Production and Media.',contact:'Write to us, call us, find us.',media:'The web media side, in one page.',production:'The client side, in one page.',quote:'Tell us about your event.'},
 fr:{home:'ICT.RTV en un regard : partenaires, qui nous sommes, nos réseaux.',about:'Qui nous sommes, ce que nous défendons.',radio:'Nos programmes et leurs présentateurs.',tv:'Nos émissions, du Journal à YAHBAD.',news:'Ce qui se passe sur le campus.',events:'Les dates à retenir, les événements à filmer.',podcasts:'Des conversations à voir ou écouter.',music:'Notre page musique, bientôt.',team:'Les personnes derrière ICT.RTV.',services:'Deux faces : Production et Média.',contact:'Écrivez-nous, appelez-nous, venez nous voir.',media:'La face web média, en une page.',production:'La face clients, en une page.',quote:'Parlez-nous de votre événement.'}};
-const T={en:{menu:'Menu',close:'Close',index:'Index',pages:'pages',quote:'Request a quote',esc:'Esc to close',soon:'Photo to come'},
-fr:{menu:'Menu',close:'Fermer',index:'Sommaire',pages:'pages',quote:'Demander un devis',esc:'Échap pour fermer',soon:'Photo à venir'}};
+const T={en:{menu:'Menu',close:'Close',index:'Index',pages:'pages',quote:'Request a quote',news:'News',newsShort:'News',contact:'Contact',esc:'Esc to close',soon:'Photo to come'},
+fr:{menu:'Menu',close:'Fermer',index:'Sommaire',pages:'pages',quote:'Demander un devis',news:'Actualités',newsShort:'Actus',contact:'Contact',esc:'Échap pour fermer',soon:'Photo à venir'}};
 /* Preview photo: its own slot menu.<page> first, then a photo the site already has for that page. */
 const FALLBACK:Partial<Record<PageKey,string>>={about:'about.main',tv:'home.shows.1',services:'services.weddings.photo',home:'home.moments.1',media:'split.media',production:'split.production'};
 let slotCache:Promise<Record<string,Slot>>|null=null;
@@ -79,11 +79,16 @@ const focusKey=hov??(PREVS.includes(here)?here:'home');
 
 return(<>
 <header className="hud"><a className="skip" href="#main">{UI[lang].skip}</a>
-<a className="hud-logo" href={path('home',lang)} onClick={pick(path('home',lang))} aria-label="ICT.RTV"><img src="/brand/logo-block.png" alt="ICT.RTV" width="64"/></a></header>
-<div className="hud-pill" hidden={shown}>
- <button ref={btn} className="hud-menu" aria-expanded={open} aria-controls="menu" onClick={show}>
-  <i className="dot" aria-hidden="true"/><span className="label">{t.menu}</span><span className="hud-cur" aria-hidden="true">{NAV[lang][here]}</span></button>
- <a className="hud-lang label" href={langTo} lang={other} hrefLang={other} onClick={switchLang} aria-label={UI[lang].lang}>{other.toUpperCase()}</a></div>
+<a className="hud-logo" href={path('home',lang)} onClick={pick(path('home',lang))} aria-label="ICT.RTV"><img src="/brand/logo-block.png" alt="ICT.RTV" width="64"/></a>
+<div className="hud-actions" hidden={shown}>
+ <a className="hud-cta" href={path('news',lang)} onClick={pick(path('news',lang))} aria-current={here==='news'?'page':undefined}><span className="hud-cta-l">{t.news}</span><span className="hud-cta-s">{t.newsShort}</span></a>
+ <div className="hud-pill">
+  <a className="hud-contact label" href={path('contact',lang)} onClick={pick(path('contact',lang))} aria-current={here==='contact'?'page':undefined}>{t.contact}</a>
+  <a className="hud-lang label" href={langTo} lang={other} hrefLang={other} onClick={switchLang} aria-label={UI[lang].lang}>{other.toUpperCase()}</a>
+  <button ref={btn} className="hud-menu" aria-expanded={open} aria-controls="menu" onClick={show}>
+   <i className="dot" aria-hidden="true"/><span className="label">{t.menu}</span></button>
+ </div>
+</div></header>
 {shown&&<div id="menu" ref={panel} className="menu" role="dialog" aria-modal="true" aria-label={t.menu} data-lenis-prevent onMouseLeave={()=>setHov(null)}>
  <div className="menu-top"><p className="label">{t.index} · {pad(TOTAL)} {t.pages}</p>
   <button className="menu-x label" onClick={()=>close()}>{t.close}<span aria-hidden="true"> ✕</span></button></div>
