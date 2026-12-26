@@ -16,28 +16,26 @@ return(<main className="page"><h1>Administration</h1><form className="form" onSu
 <Pw id="password" label="Mot de passe"/>
 {err&&<p className="err" role="alert">{err}</p>}<button className="block btn" disabled={busy}>{busy?'Connexion…':'Se connecter'}</button>
 <button type="button" className="linkbtn" onClick={()=>setForgot(true)}>Mot de passe oublié ?</button></form></main>)}
-/* Forgotten password, without e-mail or any outside service: the recovery key (clé de secours) set in « Mon compte »
-   or printed by npm run admin:create. Last resort on the computer that runs the site: npm run admin:create again. */
+/* Forgotten password, without e-mail or any outside service: e-mail + recovery key (clé de secours) + new password.
+   Deliberately minimal: no key format hint, no single-use hint and no server instructions on this public screen. */
 function Recover({onBack}:{onBack:(msg?:string)=>void}){const [err,setErr]=useState(''),[busy,setBusy]=useState(false),[pw,setPw]=useState(''),[pw2,setPw2]=useState(''),[key,setKey]=useState(''),[email,setEmail]=useState('');
 const submit=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const d=new FormData(e.currentTarget);setErr('');
+if(pw.length<10)return setErr('Le nouveau mot de passe doit contenir au moins 10 caractères.');
 if(pw!==pw2)return setErr('Les deux mots de passe ne sont pas identiques.');setBusy(true);
 try{const r=await api('/api/admin/recover','POST',{email:d.get('email'),key:d.get('key'),password:pw});setEmail(String(d.get('email')));setKey(r.key)}
-catch(x){const m=(x as Error).message;setErr(m==='429'?'Trop de tentatives. Réessayez dans une minute.':m==='400'?'Le nouveau mot de passe doit faire au moins 10 caractères.':'E-mail ou clé de secours incorrect (ou clé déjà utilisée).')}setBusy(false)};
+catch(x){const m=(x as Error).message;setErr(m==='429'?'Trop de tentatives. Réessayez dans une minute.':'E-mail ou clé de secours incorrect.')}setBusy(false)};
 if(key)return(<main className="page"><h1>Mot de passe changé</h1><p className="lead">Votre ancienne clé de secours ne fonctionne plus. Voici la nouvelle :</p>
 <KeyBox k={key} email={email} done="Aller à la connexion" onDone={()=>onBack('Mot de passe changé. Connectez-vous avec le nouveau.')}/></main>);
 return(<main className="page"><h1>Mot de passe oublié</h1>
 <p className="lead">Choisissez un nouveau mot de passe avec votre clé de secours.</p>
 <form className="form" onSubmit={submit}>
-<div className="f"><label htmlFor="r-email">E-mail de l’administrateur</label><input id="r-email" name="email" type="email" autoComplete="username" required/></div>
-<div className="f"><label htmlFor="r-key">Clé de secours (20 caractères, par exemple ABCDE-FGHJK-MNPQR-STUVW)</label><input id="r-key" name="key" autoComplete="off" spellCheck={false} autoCapitalize="characters" required className="mono"/></div>
-<Pw id="r-pw" label="Nouveau mot de passe" auto="new-password" min={10} value={pw} onChange={setPw} hint="Au moins 10 caractères. Une phrase courte est plus facile à retenir."/>
+<div className="f"><label htmlFor="r-email">E-mail</label><input id="r-email" name="email" type="email" autoComplete="username" required/></div>
+<div className="f"><label htmlFor="r-key">Clé de secours</label><input id="r-key" name="key" autoComplete="off" spellCheck={false} autoCapitalize="characters" required className="mono"/></div>
+<Pw id="r-pw" label="Nouveau mot de passe" auto="new-password" min={10} value={pw} onChange={setPw} hint="Au moins 10 caractères."/>
 <Pw id="r-pw2" label="Confirmer le nouveau mot de passe" auto="new-password" min={10} value={pw2} onChange={setPw2}/>
 {err&&<p className="err" role="alert">{err}</p>}
 <button className="block btn" disabled={busy}>{busy?'Enregistrement…':'Changer le mot de passe'}</button>
-<button type="button" className="linkbtn" onClick={()=>onBack()}>← Retour à la connexion</button></form>
-<details className="row help"><summary>Je n’ai pas de clé de secours</summary>
-<p>Sur l’ordinateur où le site est installé, ouvrez un terminal dans le dossier du site et tapez :</p><pre>npm run admin:create</pre>
-<p>Entrez la même adresse e-mail puis un nouveau mot de passe. Une nouvelle clé de secours s’affiche : notez-la. Sous Windows : ouvrez le dossier du site, tapez <code>cmd</code> dans la barre d’adresse de l’explorateur puis Entrée, et tapez la commande. Vos contenus et photos ne sont pas touchés.</p></details></main>)}
+<button type="button" className="linkbtn" onClick={()=>onBack()}>← Retour à la connexion</button></form></main>)}
 /* Sidebar sections of the admin: Pilotage (overview + requests), Contenus (the 7 content types), Site, Compte. */
 const NAVG:[string,[string,string][]][]=[
  ['Pilotage',[['o','Aperçu'],['q','Demandes de devis'],['m','Messages']]],
