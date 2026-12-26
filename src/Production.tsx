@@ -26,28 +26,26 @@ function pic(sl:Record<string,Slot>,id:string,fallback:string,large=false){
 }
 function useHeroParallax(root:React.RefObject<HTMLElement>){
  useEffect(()=>{const el=root.current;if(!el||reduced())return;
-  const ctx=gsap.context(()=>{gsap.to('.pr-hero-bg>img',{yPercent:11,ease:'none',scrollTrigger:{trigger:'.pr-hero',start:'top top',end:'bottom top',scrub:true}})},el);
+  const ctx=gsap.context(()=>{gsap.to('.side-hero-bg>img',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'.side-hero',start:'top top',end:'bottom top',scrub:true}})},el);
   requestAnimationFrame(()=>ScrollTrigger.refresh());return()=>ctx.revert()},[]);
 }
 
-/* ---------- A — HERO ---------- */
+/* ---------- A — HERO (same full-screen side hero as the old Production page: photo, right-aligned title, short text) ---------- */
 function Hero({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
  const h=pic(slots,'split.production',HERO_FALLBACK,true);
- return(<header className="pr-hero">
-  <div className="pr-hero-bg kbw" aria-hidden="true"><img src={h.src} alt="" data-hero/><i className="pr-hero-veil"/></div>
-  <div className="pr-hero-in">
-   <p className="label pr-hero-k"><i className="dot" aria-hidden="true"/>{ui.heroKicker}</p>
-   <h1 className="pr-hero-h">
-    <span className="pr-line">{ui.heroA} <em className="block">{ui.heroB}</em></span>
-    <span className="pr-line">{ui.heroC} <span className="pr-em">{ui.heroD}</span></span>
-   </h1>
-   <p className="pr-hero-lead">{ui.heroLead}</p>
-   <div className="pr-hero-cta">
+ return(<header className="side-hero sp-production pr-hero">
+  <div className="side-hero-bg" aria-hidden="true"><img src={h.src} alt="" data-hero/><i className="sp-veil"/></div>
+  <div className="side-hero-in">
+   <p className="label"><span>01</span> — ICT.RTV · {ui.heroKicker}</p>
+   <h1>{ui.heroTitle}</h1>
+   <p className="pr-hero-tag">{ui.heroTag}</p>
+   <p className="lead">{ui.heroLead}</p>
+   <div className="side-cta pr-hero-cta">
     <a href="#services" className="btn line">{ui.exploreServices}</a>
     <L to={path('quote',lang)} className="block btn">{ui.startProject} <span aria-hidden="true">→</span></L>
    </div>
+   <p className="label pr-hero-cr">{h.credit?`${ui.crPhoto} ${h.credit}`:ui.heroSample}</p>
   </div>
-  <p className="label pr-hero-cr">{h.credit?`${ui.crPhoto} ${h.credit}`:ui.heroSample}</p>
  </header>);
 }
 
@@ -310,7 +308,7 @@ function FinalCta({lang,ui}:{lang:Lang;ui:UI}){
 export function ProductionPage({lang}:{lang:Lang}){
  const ui=PROD_UI[lang],slots=useSlots(),root=useRef<HTMLElement>(null);
  useHeroParallax(root);useReveal();
- return(<main id="main" ref={root} className="pr-page">
+ return(<main id="main" ref={root} className="pr-page side-production">
   <Hero lang={lang} ui={ui} slots={slots}/>
   <About lang={lang} ui={ui} slots={slots}/>
   <Services lang={lang} ui={ui} slots={slots}/>
@@ -327,7 +325,7 @@ export function ProductionPage({lang}:{lang:Lang}){
 /* ---------- DEDICATED SERVICE DETAIL PAGE (/production/:slug) ---------- */
 export function ServiceDetail({lang}:{lang:Lang}){
  const {slug=''}=useParams(),ui=PROD_UI[lang],slots=useSlots(),s=svcById(slug);
- useEffect(()=>{document.title=s?`${pick(s.title,lang)} · ICT.RTV`:`Production · ICT.RTV`},[lang,s]);
+ useEffect(()=>{document.title=s?`${pick(s.title,lang)} · ICT.RTV`:`${ui.back} · ICT.RTV`},[lang,s]);
  useReveal(s?.id);
  if(!s)return(<main id="main" className="page pr-detail"><p className="label">{ui.detailLabel}</p><h1>{ui.notFound}</h1>
   <p><L to={path('production',lang)} className="block btn">← {ui.back}</L></p></main>);

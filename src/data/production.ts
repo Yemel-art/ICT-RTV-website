@@ -153,7 +153,7 @@ export const P_CM_LEVELS:{id:string;name:Bi}[]=[
 
 /* Portfolio: categories from the brief. Every visual is a placeholder (sample stock photo from Pexels) until real
    project material is supplied; no client names, awards or completed projects are invented. Each visual can be
-   replaced from the admin (Photos et vidéos du site → Production → Portfolio). */
+   replaced from the admin (Photos et vidéos du site → Créatifs → Portfolio). */
 export const P_WORK_CATS:{id:string;name:Bi}[]=[
  {id:'photography',name:{en:'Photography',fr:'Photographie'}},
  {id:'videography',name:{en:'Videography',fr:'Vidéographie'}},
@@ -195,8 +195,7 @@ export const P_WHY:{title:Bi;text:Bi}[]=[
 /* Interface strings and section copy (EN exact from the brief; FR translation to review). */
 export const PROD_UI={
  en:{
-  heroKicker:'Creative Production & Communication Studio',
-  heroA:'Creativity That',heroB:'Connects.',heroC:'Content That',heroD:'Inspires.',
+  heroKicker:'Creative Production & Communication Studio',heroTitle:'Creatives',heroTag:'Creativity That Connects. Content That Inspires.',
   heroLead:'We transform ideas into powerful visual experiences and meaningful communication solutions. From audiovisual production to digital strategy, we help brands tell their stories and stand out.',
   exploreServices:'Explore Our Services',startProject:'Start a Project',requestQuote:'Request a Quote',contactUs:'Contact Us',
   aboutLabel:'About our studio',aboutTitleA:'Creative Minds.',aboutPre:'',aboutBlock:'Powerful',aboutPost:'Stories.',
@@ -229,14 +228,13 @@ export const PROD_UI={
   workCountOne:'visual shown',workCountMany:'visuals shown',
   whyLabel:'Why choose ICT.RTV?',whyTitle1:'More Than a Creative Studio.',whyTitle2:'Your <span class="block">Partner</span> in Communication.',
   ctaLabel:'Start a project',ctaTitle1:'Have a Project in Mind?',ctaTitle2:"Let's Bring It to Life.",ctaDesc:'Whether you need professional visual content, a strong digital presence or a complete creative solution, ICT.RTV is ready to help.',
-  back:'Production',detailLabel:'Production · Service',included:'What we offer',nextService:'Next service',allServices:'All services',
+  back:'Creatives',detailLabel:'Creatives · Service',included:'What we offer',nextService:'Next service',allServices:'All services',
   detailCtaTitle:'Have a project like this?',detailCtaText:'Tell us what you need and we will prepare a personalised quotation.',
   notFound:'This service could not be found.',viewService:'View service',
   crPhoto:'Photo:',heroSample:'Sample visual · Pexels',sampleCredit:'Sample photography on this page: Pexels.',
  },
  fr:{
-  heroKicker:'Studio de production créative & de communication',
-  heroA:'Une créativité qui',heroB:'rassemble.',heroC:'Des contenus qui',heroD:'inspirent.',
+  heroKicker:'Studio de production créative & de communication',heroTitle:'Créatifs',heroTag:'Une créativité qui rassemble. Des contenus qui inspirent.',
   heroLead:'Nous transformons les idées en expériences visuelles fortes et en solutions de communication pertinentes. De la production audiovisuelle à la stratégie digitale, nous aidons les marques à raconter leur histoire et à se démarquer.',
   exploreServices:'Explorer nos services',startProject:'Lancer un projet',requestQuote:'Demander un devis',contactUs:'Nous contacter',
   aboutLabel:'À propos de notre studio',aboutTitleA:'Des esprits créatifs.',aboutPre:'Des',aboutBlock:'histoires',aboutPost:'fortes.',
@@ -269,7 +267,7 @@ export const PROD_UI={
   workCountOne:'visuel affiché',workCountMany:'visuels affichés',
   whyLabel:'Pourquoi choisir ICT.RTV ?',whyTitle1:'Plus qu’un studio créatif.',whyTitle2:'Votre <span class="block">partenaire</span> en communication.',
   ctaLabel:'Lancer un projet',ctaTitle1:'Un projet en tête ?',ctaTitle2:'Donnons-lui vie.',ctaDesc:'Que vous ayez besoin de contenus visuels professionnels, d’une présence digitale forte ou d’une solution créative complète, ICT.RTV est prêt à vous aider.',
-  back:'Production',detailLabel:'Production · Service',included:'Ce que nous proposons',nextService:'Service suivant',allServices:'Tous les services',
+  back:'Créatifs',detailLabel:'Créatifs · Service',included:'Ce que nous proposons',nextService:'Service suivant',allServices:'Tous les services',
   detailCtaTitle:'Un projet de ce type ?',detailCtaText:'Dites-nous ce dont vous avez besoin et nous préparerons un devis personnalisé.',
   notFound:'Ce service est introuvable.',viewService:'Voir le service',
   crPhoto:'Photo :',heroSample:'Visuel d’exemple · Pexels',sampleCredit:'Photographies d’exemple sur cette page : Pexels.',
