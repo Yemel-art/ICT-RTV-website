@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';
-type It={id:number;slug:string;date:string|null;media:{path:string;credit?:string}|null;data:Record<string,any>};
+type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{up:'Upcoming',past:'Past',noev:'No events yet.',nopod:'No podcasts yet.',noteam:'The team will be introduced here soon.',notv:'Shows will appear here soon.',noradio:'Programmes will be presented here.',with:'With',play:'Play',load:'Loading…',err:'This video could not be loaded.',more:'More information',photo:'Photo',next:'Next show',nfShow:'Show not found.',trailer:'Watch'},
 fr:{up:'À venir',past:'Passés',noev:'Aucun événement pour le moment.',nopod:'Aucun podcast pour le moment.',noteam:'L’équipe sera présentée ici bientôt.',notv:'Les émissions apparaîtront ici bientôt.',noradio:'Les programmes seront présentés ici.',with:'Avec',play:'Lire',load:'Chargement…',err:'Cette vidéo n’a pas pu être chargée.',more:'Plus d’informations',photo:'Photo',next:'Émission suivante',nfShow:'Émission introuvable.',trailer:'Regarder'}};
@@ -7,7 +7,7 @@ function useItems(type:string){const [l,setL]=useState<It[]|null>(null);useEffec
 const when=(d:string|null,l:Lang)=>d?new Date(d).toLocaleString(l==='fr'?'fr-FR':'en-GB',{dateStyle:'long',...(d.includes('T')?{timeStyle:'short'}:{})} as Intl.DateTimeFormatOptions):'';
 const ext=(u:string)=>/^https?:\/\//i.test(u)?u:'';/* only real http(s) links are rendered */
 const Img=({m,cls,vt}:{m:It['media'];cls?:string;vt?:'morph'|'hero'})=>{const a=vt?{['data-'+vt]:''}:{};/* morph source / hero target for page transitions */
-const im=<img src={m?.path} alt="" loading={vt==='hero'?undefined:'lazy'} {...a}/>;/* kbw: frame for the slow Ken Burns zoom (src/film.ts); not on portraits */
+const im=<img src={vt==='hero'?m?.path:(m?.thumb||m?.path)} alt="" loading={vt==='hero'?undefined:'lazy'} {...a}/>;/* kbw: frame for the slow Ken Burns zoom (src/film.ts); not on portraits */
 return m&&!/\.mp4$/.test(m.path)?<figure className={cls}>{cls==='portrait'?im:<span className="kbw">{im}</span>}{m.credit&&<figcaption className="label">{m.credit}</figcaption>}</figure>:<div className={'ph '+(cls||'')} {...a}/>};
 function Shell({k,lang,l,empty,children}:{k:PageKey;lang:Lang;l:It[]|null;empty:string;children:React.ReactNode}){
 return(<main id="main" className="page"><p className="label">ICT.RTV</p><h1>{NAV[lang][k]}</h1>{l===null?<p>{Z[lang].load}</p>:!l.length?<p className="note">{empty}</p>:children}</main>)}
@@ -20,8 +20,8 @@ const Card=({e,old}:{e:It;old?:boolean})=>{const p=DP(e.date,lang);return(<artic
 return(<Shell k="events" lang={lang} l={l} empty={z.noev}>{!!up.length&&<><h2 className="sub"><span className="block">{z.up}</span></h2>{up.map(e=><Card key={e.id} e={e}/>)}</>}{!!past.length&&<><h2 className="sub">{z.past}</h2>{past.map(e=><Card key={e.id} e={e} old/>)}</>}</Shell>)}
 /* Video player: YouTube link (preferred) or uploaded MP4; starts muted when in view (src/Video.tsx) */
 function Player({it,lang}:{it:It;lang:Lang}){const yt=ytId(it.data.video_url),mp4=!!it.media&&/\.mp4$/.test(it.media.path),title=tr(it.data.title,lang);
-if(!yt&&!mp4)return <div className="thumb" aria-hidden="true">{it.media?<img src={it.media.path} alt="" loading="lazy"/>:<span className="ph"/>}</div>;
-return <Video yt={yt} mp4={mp4?it.media!.path:undefined} poster={it.media&&!mp4?it.media.path:undefined} title={title} lang={lang} cls="player"/>}
+if(!yt&&!mp4)return <div className="thumb" aria-hidden="true">{it.media?<img src={it.media.thumb||it.media.path} alt="" loading="lazy"/>:<span className="ph"/>}</div>;
+return <Video yt={yt} mp4={mp4?it.media!.path:undefined} poster={it.media&&!mp4?(it.media.thumb||it.media.path):undefined} title={title} lang={lang} cls="player"/>}
 export function Podcasts({lang}:{lang:Lang}){const l=useItems('podcasts');useReveal(l?.length);const f=l?.[0],rest=(l||[]).slice(1);
 return(<Shell k="podcasts" lang={lang} l={l} empty={Z[lang].nopod}>{f&&<article className="pod-feat" data-reveal><Player it={f} lang={lang}/><div><p className="label">{when(f.date,lang)}</p><h2>{tr(f.data.title,lang)}</h2><p>{tr(f.data.description,lang)}</p></div></article>}
 {!!rest.length&&<div className="pods">{rest.map(p=>(<article key={p.id} data-reveal><Player it={p} lang={lang}/><p className="label">{when(p.date,lang)}</p><h2>{tr(p.data.title,lang)}</h2><p>{tr(p.data.description,lang)}</p></article>))}</div>}</Shell>)}

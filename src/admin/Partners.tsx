@@ -1,14 +1,14 @@
-import {useEffect,useState} from 'react';import Cropper from './Cropper';
+import {useEffect,useState} from 'react';import Cropper from './Cropper';import {mediaForm} from './thumb';
 /* « Partenaires »: the partners & collaborators strip on the home page (name + optional logo, in display order).
    Each one shows its logo when it has one, else its name as a wordmark. Chosen/replaced logos open in the cropper first
    (3:1 landscape frame, transparency kept as PNG); existing logos can be re-cropped. Nothing changes on the site until « Enregistrer ». */
-type Row={name:string;mediaId:number|null;path:string|null;up?:boolean};
+type Row={name:string;mediaId:number|null;path:string|null;thumb?:string|null;up?:boolean};
 const H={'X-Requested-With':'ict-admin'};
 const key=(l:Row[])=>JSON.stringify(l.map(r=>[r.name,r.mediaId]));
 export default function Partners(){
  const [list,setList]=useState<Row[]>([]),[saved,setSaved]=useState('[]'),[err,setErr]=useState(''),[ok,setOk]=useState(''),[saving,setSaving]=useState(false),[crop,setCrop]=useState<{i:number;file:File}|null>(null);
- const load=()=>fetch('/api/admin/partners',{headers:H}).then(r=>{if(!r.ok)throw new Error();return r.json()}).then((a:{name:string;media:{id:number;path:string}|null}[])=>{
-  const n:Row[]=a.map(p=>({name:p.name,mediaId:p.media?.id??null,path:p.media?.path??null}));setList(n);setSaved(key(n))}).catch(()=>setErr('Chargement impossible. Rechargez la page.'));
+ const load=()=>fetch('/api/admin/partners',{headers:H}).then(r=>{if(!r.ok)throw new Error();return r.json()}).then((a:{name:string;media:{id:number;path:string;thumb?:string|null}|null}[])=>{
+  const n:Row[]=a.map(p=>({name:p.name,mediaId:p.media?.id??null,path:p.media?.path??null,thumb:p.media?.thumb??null}));setList(n);setSaved(key(n))}).catch(()=>setErr('Chargement impossible. Rechargez la page.'));
  useEffect(()=>{load()},[]);
  const busy=list.some(r=>r.up),dirty=key(list)!==saved;
  const upd=(i:number,p:Partial<Row>)=>setList(l=>l.map((r,k)=>k===i?{...r,...p}:r));
@@ -23,11 +23,11 @@ export default function Partners(){
  const upload=async(i:number,f?:File)=>{if(!f)return;setErr('');setOk('');
   if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (PNG, WebP ou JPEG).');return}
   upd(i,{up:true});
-  try{const fd=new FormData();fd.append('credit','');fd.append('file',f);
+  try{const fd=await mediaForm('',f,true);
    const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});
    if(!u.ok)throw new Error(u.status===413?'Fichier trop volumineux.':'Téléversement impossible.');
    const md=await u.json();if(md.kind!=='image')throw new Error('Une image est attendue.');
-   upd(i,{mediaId:md.id,path:md.path,up:false});
+   upd(i,{mediaId:md.id,path:md.path,thumb:md.thumb??null,up:false});
   }catch(x){setErr((x as Error).message);upd(i,{up:false})}};
  const save=async()=>{if(list.some(r=>!r.name.trim())){setErr('Chaque partenaire doit avoir un nom (il s’affiche quand il n’y a pas de logo).');return}
   setSaving(true);setErr('');setOk('');
@@ -41,13 +41,13 @@ export default function Partners(){
  {list.length===0&&<p className="note">Aucun partenaire : la ligne des partenaires n’apparaît pas sur l’accueil. « + Ajouter un partenaire » pour en remettre un.</p>}
  <div className="pt-list">
  {list.map((p,i)=>(<article className="pt-row" key={i}>
-  <div className="pt-logo">{p.path?<img src={p.path} alt="" aria-hidden="true"/>:<span aria-hidden="true">{p.name||'Nom'}</span>}</div>
+  <div className="pt-logo">{p.path?<img src={p.thumb||p.path} alt="" aria-hidden="true" decoding="async"/>:<span aria-hidden="true">{p.name||'Nom'}</span>}</div>
   <div className="pt-fields">
    <div className="f"><label htmlFor={'pt-n-'+i}>Nom du partenaire</label><input id={'pt-n-'+i} value={p.name} maxLength={80} onChange={e=>upd(i,{name:e.target.value})} placeholder="Nom affiché si aucun logo"/></div>
    <div className="acts">
     <label className="btn file">{p.mediaId?'Remplacer le logo…':'Choisir un logo…'}<input type="file" accept="image/png,image/webp,image/jpeg" disabled={busy} onChange={e=>{pick(i,e.target.files?.[0]);e.target.value=''}}/></label>
     {p.mediaId&&<button type="button" className="btn line" disabled={busy} onClick={()=>recrop(i)}>Recadrer le logo</button>}
-    {p.mediaId&&<button type="button" className="btn line" disabled={busy} onClick={()=>upd(i,{mediaId:null,path:null})}>Retirer le logo</button>}
+    {p.mediaId&&<button type="button" className="btn line" disabled={busy} onClick={()=>upd(i,{mediaId:null,path:null,thumb:null})}>Retirer le logo</button>}
     <button type="button" className="btn line" disabled={busy||i===0} onClick={()=>swap(i,i-1)} aria-label={'Monter '+(p.name||'ce partenaire')}>↑</button>
     <button type="button" className="btn line" disabled={busy||i===list.length-1} onClick={()=>swap(i,i+1)} aria-label={'Descendre '+(p.name||'ce partenaire')}>↓</button>
     <button type="button" className="btn line" disabled={busy} onClick={()=>{setErr('');setList(l=>l.filter((_,k)=>k!==i))}}>Supprimer</button>
@@ -57,7 +57,7 @@ export default function Partners(){
  </article>))}
  </div>
  <div className="acts pt-save">
-  <button type="button" className="btn line" disabled={busy||list.length>=24} onClick={()=>{setErr('');setOk('');setList(l=>[...l,{name:'',mediaId:null,path:null}])}}>+ Ajouter un partenaire</button>
+  <button type="button" className="btn line" disabled={busy||list.length>=24} onClick={()=>{setErr('');setOk('');setList(l=>[...l,{name:'',mediaId:null,path:null,thumb:null}])}}>+ Ajouter un partenaire</button>
   <button type="button" className="btn" disabled={busy||saving||!dirty} onClick={save}>{saving?'Enregistrement…':'Enregistrer'}</button>
   {dirty&&!saving&&<span className="note">Modifications non enregistrées.</span>}
  </div>

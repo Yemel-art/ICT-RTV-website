@@ -1,5 +1,5 @@
-import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';
-type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;credit?:string}|null;
+import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import {mediaForm} from './thumb';
+type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
 type Item={id:number;slug:string;published:boolean;date:string|null;media:Media;data:Record<string,any>};
 export const CFG:Record<string,{label:string;fields:Fd[];date?:string;dt?:boolean}>={
 news:{label:'Actualités',date:'Date de publication',fields:[{k:'title',l:'Titre',i18n:true},{k:'excerpt',l:'Extrait',i18n:true,area:true},{k:'body',l:'Texte complet',i18n:true,area:true},{k:'category',l:'Catégorie',i18n:true}]},
@@ -13,14 +13,14 @@ const H={'X-Requested-With':'ict-admin'};
 /* Where an item's picture shows on the site, and its shape there. */
 const WHERE:Record<string,[string,string]>={news:['Page Actualités (liste et article)','3/2'],events:['Page Événements','3/2'],podcasts:['Page Podcasts : vignette (image) ou lecteur (MP4)','16/9'],team:['Page Notre équipe : portrait','4/5'],shows:['Page Média, chapitre Émissions (liste, puis recadrée en 16:9 en haut de la page de l’émission)','3/2'],radio:['Page Média, chapitre Programmes','3/2'],stats:['Non affichée (les statistiques sont du texte)','3/2']};
 const isVid=(p:string)=>/\.mp4$/i.test(p);
-const Pv=({m,ratio,tag}:{m:NonNullable<Media>;ratio:string;tag:string})=><figure className="slot-pv" style={{aspectRatio:ratio}}>{isVid(m.path)?<video src={m.path} controls preload="metadata"/>:<a href={m.path} target="_blank" rel="noreferrer"><img src={m.path} alt="Aperçu"/></a>}<figcaption className="slot-badge">{tag}</figcaption></figure>;
+const Pv=({m,ratio,tag}:{m:NonNullable<Media>;ratio:string;tag:string})=><figure className="slot-pv" style={{aspectRatio:ratio}}>{isVid(m.path)?<video src={m.path} controls preload="metadata"/>:<a href={m.path} target="_blank" rel="noreferrer"><img src={m.thumb||m.path} alt="Aperçu" decoding="async"/></a>}<figcaption className="slot-badge">{tag}</figcaption></figure>;
 const call=async(u:string,m:string,b?:object)=>{const r=await fetch(u,{method:m,headers:b?{...H,'Content-Type':'application/json'}:H,body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(String(r.status));return r.json()};
 function Form({type,item,onDone}:{type:string;item:Item|null;onDone:()=>void}){const c=CFG[type],ratio=WHERE[type]?.[1]||'3/2';
 const [lang,setLang]=useState<'en'|'fr'>('fr'),[data,setData]=useState<Record<string,any>>(item?.data||{}),[pub,setPub]=useState(!!item?.published),[date,setDate]=useState(item?.date||''),
 [media,setMedia]=useState<Media>(item?.media||null),[credit,setCredit]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[del,setDel]=useState(false),[crop,setCrop]=useState<File|null>(null);
 const get=(f:Fd)=>f.i18n?(data[f.k]?.[lang]||''):(data[f.k]||'');
 const set=(f:Fd,v:string)=>setData(d=>({...d,[f.k]:f.i18n?{...d[f.k],[lang]:v}:v}));
-const up=async(file:File)=>{setBusy(true);setErr('');const fd=new FormData();fd.append('credit',credit);fd.append('file',file);
+const up=async(file:File)=>{setBusy(true);setErr('');const fd=await mediaForm(credit,file);
 try{const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!r.ok)throw new Error(String(r.status));setMedia(await r.json())}
 catch(x){const m=(x as Error).message;setErr(m==='415'?'Format refusé (JPEG, PNG, WebP ou MP4 uniquement).':m==='413'?'Fichier trop volumineux.':'Téléversement impossible.')}setBusy(false)};
 const save=async()=>{setBusy(true);setErr('');const body={data,published:pub,date,mediaId:media?.id};
@@ -50,4 +50,4 @@ useEffect(()=>{setEd(null);load()},[load]);
 const nm=(i:Item)=>{const d=i.data,t=d.title||d.name||d.label;return typeof t==='string'?t:(t?.fr||t?.en||'(sans titre)')};
 if(ed)return <Form type={type} item={ed==='new'?null:ed} onDone={()=>{setEd(null);load()}}/>;
 return(<><button className="block btn" onClick={()=>setEd('new')}>+ Ajouter</button>{err&&<p className="err" role="alert">{err}</p>}{!list.length&&<p className="note">Rien pour le moment.</p>}
-{list.map(i=>(<div className="row item-row" key={i.id}><span className="item-th">{i.media?(isVid(i.media.path)?<video src={i.media.path} muted preload="metadata"/>:<img src={i.media.path} alt="" loading="lazy"/>):<span className="label">—</span>}</span><strong>{nm(i)}</strong> <span className={'tag '+(i.published?'completed':'pending')}>{i.published?'Publié':'Brouillon'}</span> <button className="btn line" onClick={()=>setEd(i)}>Modifier</button></div>))}</>)}
+{list.map(i=>(<div className="row item-row" key={i.id}><span className="item-th">{i.media?(isVid(i.media.path)?<video src={i.media.path} muted preload="metadata"/>:<img src={i.media.thumb||i.media.path} alt="" loading="lazy" decoding="async"/>):<span className="label">—</span>}</span><strong>{nm(i)}</strong> <span className={'tag '+(i.published?'completed':'pending')}>{i.published?'Publié':'Brouillon'}</span> <button className="btn line" onClick={()=>setEd(i)}>Modifier</button></div>))}</>)}

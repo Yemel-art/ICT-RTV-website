@@ -94,17 +94,31 @@ app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quot
 app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
 
 const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
-await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:1}});
+await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:2}});
 await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,maxAge:'7d'});/* uploaded files get random names, so a week of caching is safe */
 const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
-app.post('/api/admin/media',async(req,reply)=>{try{const f=await req.file();if(!f)return reply.code(400).send({error:'nofile'});const buf=await f.toBuffer(),t=sniff(buf);
- if(!t)return reply.code(415).send({error:'type'});const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
- const r=db.prepare('INSERT INTO media_assets(kind,path,credit,is_placeholder) VALUES(?,?,?,0)').run(t[1],'/uploads/'+name,S((f.fields.credit as any)?.value,200));
- return {id:Number(r.lastInsertRowid),path:'/uploads/'+name,kind:t[1],credit:S((f.fields.credit as any)?.value,200)}}catch{return reply.code(413).send({error:'size'})}});
+/* Images may arrive with an optional light preview copy ("thumb", made in the admin: max 800 px WebP) kept in
+   media_assets.thumb_path. The admin and the site's small thumbnails use it; the original stays for full-size views. */
+app.post('/api/admin/media',async(req,reply)=>{try{
+ let buf:Buffer|null=null,thumb:Buffer|null=null,credit='';
+ for await(const part of req.parts()){
+  if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
+  const b=await part.toBuffer();
+  if(part.fieldname==='thumb'){if(b.length<=1536*1024)thumb=b}
+  else if(part.fieldname==='file'&&!buf)buf=b;
+ }
+ if(!buf)return reply.code(400).send({error:'nofile'});
+ const t=sniff(buf);if(!t)return reply.code(415).send({error:'type'});
+ const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
+ let thumbPath:string|null=null;
+ if(t[1]==='image'&&thumb){const tt=sniff(thumb);if(tt&&tt[1]==='image'){const tn=randomBytes(10).toString('hex')+'-t.'+tt[0];writeFileSync(join(UP,tn),thumb);thumbPath='/uploads/'+tn}}
+ const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder) VALUES(?,?,?,?,0)').run(t[1],'/uploads/'+name,credit,thumbPath);
+ return {id:Number(r.lastInsertRowid),path:'/uploads/'+name,thumb:thumbPath,kind:t[1],credit};
+}catch{return reply.code(413).send({error:'size'})}});
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
-const SEL='SELECT i.*,m.path mpath,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
-const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,media:r.mpath?{id:r.media_id,path:r.mpath,credit:r.mcredit}:null,data:JSON.parse(r.data)});
+const SEL='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
+const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:JSON.parse(r.data)});
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
  return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null}:null};
@@ -157,9 +171,9 @@ const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  /* menu previews (src/components/Nav.tsx), one per page; empty = the page's own photo, else a numbered tile */
  ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
 const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
-const slotRows=()=>(db.prepare("SELECT s.slot_id,m.id mid,m.path,m.credit,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id").all() as any[]).filter(r=>r.kind===kindOf(r.slot_id));
-app.get('/api/slots',async()=>Object.fromEntries(slotRows().map(r=>[r.slot_id,{path:r.path,credit:r.credit||'',kind:r.kind}])));
-app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
+const slotRows=()=>(db.prepare("SELECT s.slot_id,m.id mid,m.path,m.thumb_path,m.credit,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id").all() as any[]).filter(r=>r.kind===kindOf(r.slot_id));
+app.get('/api/slots',async()=>Object.fromEntries(slotRows().map(r=>[r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind}])));
+app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,thumb:r.thumb_path||null,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
 app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});
  const mid=(req.body as any)?.mediaId;
  if(mid===null)db.prepare('DELETE FROM media_slots WHERE slot_id=?').run(def.id);
@@ -174,8 +188,8 @@ const readPartners=():Partner[]=>{const r=db.prepare("SELECT value FROM settings
  if(r){try{const a=JSON.parse(r.value);if(Array.isArray(a))return a.map((p:any)=>({name:S(p?.name,80),mediaId:Number.isInteger(p?.mediaId)?p.mediaId:null})).filter((p:Partner)=>p.name)}catch{}}
  const legacy=Object.fromEntries((db.prepare("SELECT slot_id,asset_id FROM media_slots WHERE slot_id LIKE 'home.partners.%'").all() as any[]).map(x=>[Number(x.slot_id.split('.').pop()),x.asset_id]));
  return PARTNER_DEF.map((name,i)=>({name,mediaId:legacy[i+1]??null}))};
-const IMG_ASSETS=()=>Object.fromEntries((db.prepare("SELECT id,path FROM media_assets WHERE kind='image'").all() as any[]).map(x=>[x.id,{id:x.id,path:x.path}]));
-app.get('/api/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null}))});
+const IMG_ASSETS=()=>Object.fromEntries((db.prepare("SELECT id,path,thumb_path FROM media_assets WHERE kind='image'").all() as any[]).map(x=>[x.id,{id:x.id,path:x.path,thumb:x.thumb_path||null}]));
+app.get('/api/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null,thumb:(p.mediaId&&m[p.mediaId]?.thumb)||null}))});
 app.get('/api/admin/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,media:(p.mediaId&&m[p.mediaId])||null}))});
 app.put('/api/admin/partners',async(req,reply)=>{const a=(req.body as any)?.partners;if(!Array.isArray(a)||a.length>24)return reply.code(400).send({error:'partners'});
  const out:Partner[]=[];
