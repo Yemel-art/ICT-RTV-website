@@ -2,7 +2,7 @@
    One long editorial page: hero, about, five services (each with its dedicated detail page), Event Coverage with
    expandable starting prices, creative packages + custom option, Community Management, filterable portfolio,
    strengths and final call to action, closing on the Media panel (the other side).
-   Images: admin slots when filled, otherwise the WebP examples in /production (stock photography from Pexels,
+   Images: admin slots when filled, otherwise the WebP examples in /production (stock photography from Nappy.co,
    labelled as sample visuals). Prices: /api/prices (editable in the admin), falling back to DEFAULTS.
    prefers-reduced-motion: no parallax, no reveals; the video intro and the dot-grid wave are handled elsewhere. */
 import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 'react-router-dom';

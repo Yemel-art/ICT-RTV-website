@@ -15,7 +15,7 @@ export const P_SERVICES:ProdService[]=[
  {id:'audiovisual-production',num:'01',slot:'production.svc.audiovisual',fallback:'/production/svc-audiovisual.webp',
   title:{en:'AUDIOVISUAL PRODUCTION',fr:'PRODUCTION AUDIOVISUELLE'},
   desc:{en:'Bringing your stories to life through professional visual content.',fr:'Donner vie à vos histoires grâce à un contenu visuel professionnel.'},
-  alt:{en:'Film crew shooting with a professional cinema camera in the street',fr:'Équipe de tournage filmant avec une caméra de cinéma professionnelle dans la rue'},
+  alt:{en:'Film crew on a studio set with cameras and lighting equipment',fr:'Équipe de tournage sur un plateau avec caméras et éclairage'},
   items:[
    {en:'Professional Photography',fr:'Photographie professionnelle'},
    {en:'Video Production & Editing',fr:'Production et montage vidéo'},
@@ -26,7 +26,7 @@ export const P_SERVICES:ProdService[]=[
  {id:'digital-communication',num:'02',slot:'production.svc.digital',fallback:'/production/svc-digital.webp',
   title:{en:'DIGITAL COMMUNICATION',fr:'COMMUNICATION DIGITALE'},
   desc:{en:'Building connections and growing your audience through effective digital strategies.',fr:'Créer du lien et développer votre audience grâce à des stratégies digitales efficaces.'},
-  alt:{en:'Hands using a smartphone in front of a computer screen',fr:'Mains manipulant un smartphone devant un écran d’ordinateur'},
+  alt:{en:'Woman holding up a smartphone',fr:'Femme tenant un smartphone à la main'},
   items:[
    {en:'Digital Communication Strategy',fr:'Stratégie de communication digitale'},
    {en:'Community Management',fr:'Gestion de communauté (community management)'},
@@ -37,7 +37,7 @@ export const P_SERVICES:ProdService[]=[
  {id:'graphic-design-branding',num:'03',slot:'production.svc.graphic',fallback:'/production/svc-graphic.webp',
   title:{en:'GRAPHIC DESIGN & BRANDING',fr:'DESIGN GRAPHIQUE & BRANDING'},
   desc:{en:'Creating distinctive visual identities that make brands recognizable.',fr:'Créer des identités visuelles distinctives qui rendent les marques reconnaissables.'},
-  alt:{en:'Graphic designer working on visual layouts at a desk seen from above',fr:'Designer graphique travaillant sur des maquettes visuelles à son bureau, vu de dessus'},
+  alt:{en:'Designer sketching a layout in a notebook beside a smartphone',fr:'Designer esquissant une maquette dans un carnet à côté d’un smartphone'},
   items:[
    {en:'Logo Design',fr:'Création de logo'},
    {en:'Visual Identity',fr:'Identité visuelle'},
@@ -59,7 +59,7 @@ export const P_SERVICES:ProdService[]=[
  {id:'creative-solutions',num:'05',slot:'production.svc.creative',fallback:'/production/svc-creative.webp',
   title:{en:'CREATIVE SOLUTIONS',fr:'SOLUTIONS CRÉATIVES'},
   desc:{en:'Integrated creative services designed to meet your unique business and communication needs.',fr:'Des services créatifs intégrés conçus pour répondre à vos besoins uniques en matière de business et de communication.'},
-  alt:{en:'Team members joining hands over a table with laptops and notebooks',fr:'Membres d’une équipe réunissant leurs mains au-dessus d’une table avec ordinateurs et carnets'},
+  alt:{en:'Team gathered around a meeting table',fr:'Équipe réunie autour d’une table de réunion'},
   items:[
    {en:'Customized Creative Packages',fr:'Packs créatifs personnalisés'},
    {en:'Brand Launch Solutions',fr:'Solutions de lancement de marque'},
@@ -151,8 +151,8 @@ export const P_CM_LEVELS:{id:string;name:Bi}[]=[
  {id:'premium',name:{en:'Premium',fr:'Premium'}},
 ];
 
-/* Portfolio: categories from the brief. Every visual is a placeholder (sample stock photo from Pexels) until real
-   project material is supplied; no client names, awards or completed projects are invented. Each visual can be
+/* Portfolio: categories from the brief. Every visual is a placeholder (sample stock photo from Nappy.co, CC0) until
+   real project material is supplied; no client names, awards or completed projects are invented. Each visual can be
    replaced from the admin (Photos et vidéos du site → Créatifs → Portfolio). */
 export const P_WORK_CATS:{id:string;name:Bi}[]=[
  {id:'photography',name:{en:'Photography',fr:'Photographie'}},
@@ -166,20 +166,20 @@ export const P_WORK_CATS:{id:string;name:Bi}[]=[
 export type WorkItem={n:number;cat:string;slot:string;fallback:string;alt:Bi};
 const W=(n:number,cat:string,alt:Bi):WorkItem=>({n,cat,slot:`production.work.${n}`,fallback:`/production/work-${n}.webp`,alt});
 export const P_WORK:WorkItem[]=[
- W(1,'photography',{en:'Photographer holding a camera in a sunflower field',fr:'Photographe tenant un appareil photo dans un champ de tournesols'}),
- W(2,'event-coverage',{en:'Concert crowd with hands raised in warm stage light',fr:'Public en concert, mains levées dans une lumière de scène chaude'}),
+ W(1,'photography',{en:'Photographer framing a shot on a camera mounted on a tripod',fr:'Photographe cadrant une prise de vue sur une caméra montée sur trépied'}),
+ W(2,'event-coverage',{en:'Event crowd seen from the DJ booth',fr:'Public d’un événement vu depuis la régie DJ'}),
  W(3,'graphic-design',{en:'Graphic design workspace with a screen full of visuals',fr:'Espace de création graphique avec un écran composé de visuels'}),
- W(4,'digital-communication',{en:'Hand holding a smartphone showing social media icons',fr:'Main tenant un smartphone affichant des icônes de réseaux sociaux'}),
- W(5,'videography',{en:'Video camera monitor filming behind the scenes',fr:'Écran de contrôle d’une caméra vidéo en tournage'}),
+ W(4,'digital-communication',{en:'Hands holding a smartphone above a desk',fr:'Mains tenant un smartphone au-dessus d’un bureau'}),
+ W(5,'videography',{en:'Camera operator filming behind the scenes',fr:'Opérateur caméra en tournage, vu de dos'}),
  W(6,'branding',{en:'Brand identity flat lay with keyboard, notebook and colour swatches',fr:'Mise à plat d’identité de marque : clavier, carnet et nuancier'}),
  W(7,'website-design',{en:'Website wireframe sketches on paper',fr:'Maquettes de sites web dessinées sur papier'}),
- W(8,'event-coverage',{en:'Crowd celebrating under falling confetti at an outdoor event',fr:'Foule célébrant sous des confettis lors d’un événement en plein air'}),
+ W(8,'event-coverage',{en:'DJ performing at an outdoor evening event',fr:'DJ en performance lors d’un événement en soirée'}),
  W(9,'photography',{en:'Close-up of a professional cinema camera',fr:'Gros plan sur une caméra de cinéma professionnelle'}),
- W(10,'graphic-design',{en:'Designer working on layouts on a laptop',fr:'Designer travaillant sur des maquettes à l’ordinateur'}),
- W(11,'website-design',{en:'Laptop, smartphone and coffee on a desk while coding',fr:'Ordinateur portable, smartphone et café sur un bureau pendant le développement'}),
- W(12,'digital-communication',{en:'Two people looking at a smartphone together',fr:'Deux personnes consultant un smartphone ensemble'}),
- W(13,'videography',{en:'Film crew shooting with a professional cinema camera',fr:'Équipe de tournage filmant avec une caméra de cinéma professionnelle'}),
- W(14,'branding',{en:'Hand-lettering sketches and markers for a visual identity',fr:'Croquis de lettrage et feutres pour une identité visuelle'}),
+ W(10,'graphic-design',{en:'Designer drawing colourful layouts at her desk',fr:'Designer dessinant des maquettes colorées à son bureau'}),
+ W(11,'website-design',{en:'Web designer working in front of a laptop',fr:'Web designer travaillant devant son ordinateur portable'}),
+ W(12,'digital-communication',{en:'Two women laughing together at a networking event',fr:'Deux femmes riant ensemble lors d’un événement de réseautage'}),
+ W(13,'videography',{en:'Film crew operating a camera on set',fr:'Équipe de tournage manipulant une caméra sur le plateau'}),
+ W(14,'branding',{en:'Close-up of a hand drawing a logo sketch',fr:'Gros plan sur une main dessinant une esquisse de logo'}),
 ];
 
 /* Why choose ICT.RTV? */
@@ -224,14 +224,14 @@ export const PROD_UI={
   workLabel:'Portfolio',workTitleA:'Our',workTitleB:'Work.',
   workLead:'Photography, videography, event coverage, design, branding, web and digital communication.',
   workAll:'All',workFiltersLabel:'Filter portfolio by category',workSample:'Sample visual',
-  workNote:'Sample visuals: stock photography from Pexels, shown while our own project gallery is being published.',
+  workNote:'Sample visuals: stock photography from Nappy.co (CC0), shown while our own project gallery is being published.',
   workCountOne:'visual shown',workCountMany:'visuals shown',
   whyLabel:'Why choose ICT.RTV?',whyTitle1:'More Than a Creative Studio.',whyTitle2:'Your <span class="block">Partner</span> in Communication.',
   ctaLabel:'Start a project',ctaTitle1:'Have a Project in Mind?',ctaTitle2:"Let's Bring It to Life.",ctaDesc:'Whether you need professional visual content, a strong digital presence or a complete creative solution, ICT.RTV is ready to help.',
   back:'Creatives',detailLabel:'Creatives · Service',included:'What we offer',nextService:'Next service',allServices:'All services',
   detailCtaTitle:'Have a project like this?',detailCtaText:'Tell us what you need and we will prepare a personalised quotation.',
   notFound:'This service could not be found.',viewService:'View service',
-  crPhoto:'Photo:',heroSample:'Sample visual · Pexels',sampleCredit:'Sample photography on this page: Pexels.',
+  crPhoto:'Photo:',heroSample:'Sample visual · Nappy.co',sampleCredit:'Sample photography on this page: Nappy.co (CC0).',
  },
  fr:{
   heroKicker:'Studio de production créative & de communication',heroTitle:'Créatifs',heroTag:'Une créativité qui rassemble. Des contenus qui inspirent.',
@@ -263,14 +263,14 @@ export const PROD_UI={
   workLabel:'Portfolio',workTitleA:'Nos',workTitleB:'réalisations.',
   workLead:'Photographie, vidéo, couverture d’événements, design, branding, web et communication digitale.',
   workAll:'Tout',workFiltersLabel:'Filtrer le portfolio par catégorie',workSample:'Visuel d’exemple',
-  workNote:'Visuels d’exemple : photographies de banque d’images Pexels, affichées en attendant la publication de nos propres projets.',
+  workNote:'Visuels d’exemple : photographies de banque d’images Nappy.co (CC0), affichées en attendant la publication de nos propres projets.',
   workCountOne:'visuel affiché',workCountMany:'visuels affichés',
   whyLabel:'Pourquoi choisir ICT.RTV ?',whyTitle1:'Plus qu’un studio créatif.',whyTitle2:'Votre <span class="block">partenaire</span> en communication.',
   ctaLabel:'Lancer un projet',ctaTitle1:'Un projet en tête ?',ctaTitle2:'Donnons-lui vie.',ctaDesc:'Que vous ayez besoin de contenus visuels professionnels, d’une présence digitale forte ou d’une solution créative complète, ICT.RTV est prêt à vous aider.',
   back:'Créatifs',detailLabel:'Créatifs · Service',included:'Ce que nous proposons',nextService:'Service suivant',allServices:'Tous les services',
   detailCtaTitle:'Un projet de ce type ?',detailCtaText:'Dites-nous ce dont vous avez besoin et nous préparerons un devis personnalisé.',
   notFound:'Ce service est introuvable.',viewService:'Voir le service',
-  crPhoto:'Photo :',heroSample:'Visuel d’exemple · Pexels',sampleCredit:'Photographies d’exemple sur cette page : Pexels.',
+  crPhoto:'Photo :',heroSample:'Visuel d’exemple · Nappy.co',sampleCredit:'Photographies d’exemple sur cette page : Nappy.co (CC0).',
  },
 } satisfies Record<Lang,Record<string,unknown>>;
 export type ProdUI=typeof PROD_UI['en'];

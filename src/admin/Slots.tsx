@@ -31,15 +31,15 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Page Média, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr/media',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
  else if(id==='production.about')m={title:'Créatifs · À propos',where:'Page Créatifs, section « À propos » : grande photo à côté du texte.',ratio:'4/3',url:'/fr/production',
-   empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}};
+   empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
  else if(id.startsWith('production.svc.')){const v=PSVC[id.slice(15)]||{n:id.slice(15),id:id.slice(15),fb:''};
   m={title:`Créatifs · Service ${v.n}`,where:`Page Créatifs, carte du service « ${v.n} » et en tête de sa page de détail.`,ratio:'4/3',url:'/fr/production/'+v.id,
-   empty:{path:v.fb,kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}}}
+   empty:{path:v.fb,kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}}}
  else if(id==='production.event')m={title:'Créatifs · Couverture d’événements',where:'Page Créatifs, section « Couverture d’événements » : photo d’illustration. Aussi sur la page détail Audiovisuel.',ratio:'16/10',url:'/fr/production#event-coverage',
-   empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Pexels) affichée en attendant la vôtre.'}};
+   empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
  else if(id.startsWith('production.work.')){const c=PWORK[n-1]||'';
   m={title:`Créatifs · Portfolio n°${n}`,where:`Page Créatifs, portfolio « Nos réalisations » : visuel n°${n}${c?` (${c})`:''}.`,ratio:'4/3',url:'/fr/production#work',
-   empty:{path:`/production/work-${n}.webp`,kind:'example',note:'Visuel d’exemple (Pexels) affiché en attendant votre propre projet.'}}}
+   empty:{path:`/production/work-${n}.webp`,kind:'example',note:'Visuel d’exemple (Nappy.co) affiché en attendant votre propre projet.'}}}
  else if(id.startsWith('services.')){const c=id.split('.')[1];
   m={title:`Services · ${CATN[c]||c}`,where:`Page Services médias, en tête de la catégorie « ${CATN[c]||c} ».`,ratio:'1/1',url:'/fr/services-medias',
    empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit sur Services médias.'}}}
