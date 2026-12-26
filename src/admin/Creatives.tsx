@@ -121,7 +121,7 @@ export default function Creatives(){
   <span className="note">{count?`${count} texte${count>1?'s':''} modifié${count>1?'s':''}`:'Aucun texte modifié'}</span></div>);
  return(<div className="pc-adm">
  <h2>Créatifs — textes de la page</h2>
- <p className="note">Modifiez ici les titres, descriptions et listes de la page Créatifs (menu, hero, services, événements, packs, gestion de communauté, réalisations, forces, appel à l’action et pages service). Les photos se gèrent dans « Photos et vidéos du site » et les prix de la couverture d’événements dans « Tarifs ». « Réinitialiser » remet un texte par défaut ; cliquez sur « Enregistrer les textes » pour publier.</p>
+ <p className="note">Modifiez ici les titres, descriptions et listes de la page Créatifs (hero, à propos, services, événements, packs, gestion de communauté, réalisations, forces, appel à l’action et pages service). Les photos se gèrent dans « Photos et vidéos du site » et les prix de la couverture d’événements dans « Tarifs ». « Réinitialiser » remet un texte par défaut ; cliquez sur « Enregistrer les textes » pour publier.</p>
  <div className="tabs" role="group" aria-label="Langue des textes">
   <button type="button" aria-pressed={lang==='fr'} onClick={()=>setLang('fr')}>Français</button>
   <button type="button" aria-pressed={lang==='en'} onClick={()=>setLang('en')}>English</button>
