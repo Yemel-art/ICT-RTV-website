@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Article · ICT.RTV — mockup DA v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&family=Chivo+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css">
+<style>
+.art{padding:clamp(110px,14vw,170px) var(--gut) clamp(70px,10vw,120px)}
+.art-in{max-width:1320px;margin:0 auto}
+.art-top{max-width:820px;margin:0 auto clamp(30px,4vw,48px)}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+.crumb a{color:var(--smoke);transition:.3s var(--ease)}
+.crumb a:hover{color:var(--chalk)}
+.art-title{font:900 clamp(2.4rem,6vw,4.8rem)/0.96 var(--f-main);letter-spacing:-0.03em;margin:0 0 24px}
+.art-meta{display:flex;gap:20px;flex-wrap:wrap;margin:0}
+.art-hero{border-radius:var(--r-photo);overflow:hidden;margin:0 auto clamp(36px,5vw,56px);max-width:1320px;position:relative;background:var(--night-2)}
+.art-hero img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.art-hero figcaption{position:absolute;left:16px;bottom:16px;background:rgba(12,12,14,.75);backdrop-filter:blur(12px);border:1px solid rgba(245,243,238,.1);padding:.45em .8em;border-radius:var(--r-pill)}
+.art-grid{display:grid;grid-template-columns:minmax(0,720px) 320px;gap:clamp(32px,5vw,80px);justify-content:center}
+.art-body p{font:500 1.12rem/1.7 var(--f-main);color:var(--chalk-soft);margin:0 0 1.4em}
+.art-body > p:first-of-type::first-letter{float:left;font:900 3.6em/0.86 var(--f-main);color:var(--chalk);padding:0.06em 0.12em 0 0}
+.art-body strong{color:var(--chalk)}
+.quote{margin:40px 0;padding:28px 32px;background:var(--night-2);border-left:4px solid var(--violet);border-radius:0 var(--r-card) var(--r-card) 0}
+.quote p{font:800 clamp(1.2rem,2vw,1.5rem)/1.3 var(--f-main);letter-spacing:-0.01em;color:var(--chalk);margin:0 0 10px}
+.quote cite{font:500 0.72rem/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lilac);font-style:normal}
+.art-side{display:flex;flex-direction:column;gap:24px}
+.art-side h3{margin:0 0 4px}
+.side-card{display:block;background:var(--night-2);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);transition:.4s var(--ease)}
+.side-card:hover{transform:translateY(-2px);background:var(--night-3)}
+.side-card img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.side-card div{padding:18px 20px 22px}
+.side-card .label{display:block;margin-bottom:8px}
+.side-card h4{font:700 1.02rem/1.25 var(--f-main);margin:0;color:var(--chalk)}
+@media (max-width:900px){.art-grid{grid-template-columns:1fr}.art-side{flex-direction:row;overflow-x:auto;padding-bottom:8px}.side-card{min-width:260px}}
+</style>
+</head>
+<body>
+<div class="fx"></div>
+<header class="top"><div class="top-bar">
+  <a class="logo" href="accueil.html"><img src="../public/brand/logo-block.png" alt="ICT.RTV" style="height:34px"></a>
+  <span class="top-spacer"></span>
+  <a class="lang" href="#" lang="en">EN</a>
+</div></header>
+<a class="menu-pill" href="#"><span class="dot"></span> Menu <span class="sep"></span> <span class="lang-mini">FR</span></a>
+
+<main class="art">
+  <div class="art-in">
+    <div class="art-top">
+      <p class="crumb label smoke"><a href="accueil.html">Accueil</a> / <a href="#">Actualités</a> / <span style="color:var(--lilac)">Culture</span></p>
+      <h1 class="art-title">Une nouvelle <span class="block">vague</span> de stars au Cameroun</h1>
+      <p class="art-meta label smoke"><span>Culture</span><span>27 décembre 2026</span><span>Par Aline Nkolo</span></p>
+    </div>
+    <figure class="art-hero">
+      <img src="img/work-12.webp" alt="">
+      <figcaption class="label">Photo : ICT.RTV</figcaption>
+    </figure>
+    <div class="art-grid">
+      <article class="art-body">
+        <p>Le campus a vibré au rythme des nouveaux talents. Entre les studios d'enregistrement de Douala et les couloirs de l'ICT University, une génération d'artistes camerounais s'organise, publie et se fait entendre — sans attendre la permission d'une industrie qui tarde à leur faire de la place.</p>
+        <p>Ils s'appellent [nom], [nom] ou [nom]. Certains enregistrent sur leur téléphone entre deux cours, d'autres produisent des clips à la lumière d'un studio de fortune. Tous partagent la même envie : raconter leur quotidien, leur ville, leur campus.</p>
+        <blockquote class="quote">
+          <p>« On n'avait pas de gros budgets. On avait une caméra, un micro et une histoire à raconter. »</p>
+          <cite>Un jeune réalisateur, interviewé sur le campus</cite>
+        </blockquote>
+        <p>Le mouvement dépasse déjà les murs de l'université. Sur les réseaux, les extraits circulent, les playlists se partagent, les rendez-vous se multiplient. Les radios locales commencent à s'y intéresser.</p>
+        <p><strong>Ce qui change</strong> : la nouvelle génération ne sépare plus le son, l'image et le web. Elle filme, monte, publie et anime sa communauté depuis un même téléphone — exactement le terrain de jeu d'ICT.RTV.</p>
+        <p>Le reste se joue maintenant dans la durée : des projets suivis, des équipes stables, et un public fidèle. C'est ce que cette nouvelle vague va devoir prouver.</p>
+      </article>
+      <aside class="art-side">
+        <div>
+          <h3 class="label">À lire aussi</h3>
+          <a class="side-card" href="#">
+            <img src="img/work-2.webp" alt="">
+            <div><span class="label smoke">Sport · 18 décembre</span><h4>Tournoi inter-écoles</h4></div>
+          </a>
+        </div>
+        <a class="side-card" href="#">
+          <img src="img/work-3.webp" alt="">
+          <div><span class="label smoke">Podcast · 21 décembre</span><h4>Le grand entretien</h4></div>
+        </a>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <div>
+      <h2 class="foot-h">Fait par la <span class="block">Gen Z</span><br>pour les jeunes Camerounais.</h2>
+      <p>Le web média étudiant d'ICT University. En français et en anglais, parce que nos voix parlent les deux.</p>
+    </div>
+    <div><p class="label">Nous joindre</p><ul><li><a href="#">contact@ictuniversity.tv</a></li><li><a href="#">+237 600 00 00 00</a></li></ul></div>
+    <div><p class="label">Le média</p><ul><li><a href="accueil.html">Accueil</a></li><li><a href="#">Actualités</a></li><li><a href="#">Créatifs</a></li></ul></div>
+  </div>
+  <div class="foot-bot"><span>© 2026 ICT.RTV · ICT University</span><span>Douala · Cameroun — <a href="#" style="color:var(--lilac)">English</a></span></div>
+</footer>
+<script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.r').forEach(el=>io.observe(el));</script>
+</body>
+</html>
