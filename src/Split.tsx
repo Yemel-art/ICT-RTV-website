@@ -30,14 +30,16 @@ fr:{
   jobs:['Programmes','Émissions','Podcasts','Actualités','Événements','Musique']},
  open:'Ouvrir',swipe:'Glissez pour ouvrir',choose:'Deux faces, un média',tap:'Touchez une face',hover:'Survolez une face',toProduction:'Basculer vers Créatifs',toMedia:'Basculer vers Média'}};
 
-export const touchy=()=>matchMedia('(hover:none),(pointer:coarse),(max-width:639px)').matches;/* same test as the horizontal touch layout in tokens.css */
-const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const touchy=()=>typeof matchMedia!=='undefined'&&matchMedia('(hover:none),(pointer:coarse),(max-width:639px)').matches;/* same test as the horizontal touch layout in tokens.css */
+const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 export default function Split({lang,slots,cls,head,vids,paused,overlay}:{lang:Lang;slots?:Record<string,Slot>;cls?:string;head?:React.ReactNode;
  vids?:HeroVids;paused?:boolean;overlay?:React.ReactNode}){
 const nav=useNavigate(),t=SP[lang],[hot,setHot]=useState<Side|null>(null),refs={production:useRef<HTMLDivElement>(null),media:useRef<HTMLDivElement>(null)};
 const sw=useRef<{id:number;x:number;y:number;side:Side;dx:number}|null>(null),row=useRef<HTMLDivElement>(null),[peek,setPeek]=useState('');
 const [loaded,setLoaded]=useState<Partial<Record<Side,string>>>({});/* which YouTube id has finished loading in each half */
-const ids={production:!paused&&!reduced()?ytId(vids?.production||''):null,media:!paused&&!reduced()?ytId(vids?.media||''):null};
+/* reduced motion is applied after hydration so the first client render matches the server HTML */
+const [rm,setRm]=useState(false);useEffect(()=>{if(reduced())setRm(true)},[]);
+const ids={production:!paused&&!rm?ytId(vids?.production||''):null,media:!paused&&!rm?ytId(vids?.media||''):null};
 /* fade the video in once its frame has loaded — or after 2.5 s at the latest (the photo shows through until then) */
 useEffect(()=>{const ts=(['media','production'] as Side[]).filter(s=>ids[s]).map(s=>window.setTimeout(()=>setLoaded(l=>({...l,[s]:ids[s]})),2500));return()=>ts.forEach(clearTimeout)},[ids.media,ids.production]);
 const wide:Side=hot==='production'?'production':'media';/* the side that holds the large share right now */

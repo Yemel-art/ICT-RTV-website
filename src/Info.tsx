@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useSlots,SlotImg} from './slots';import {useReveal} from './reveal';
+import {useEffect,useState} from 'react';import {bootHere} from './boot';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useSlots,SlotImg} from './slots';import {useReveal} from './reveal';
 const Z={en:{none:'Official email, phone numbers and social links will appear here once they are entered in the admin.',call:'Call',wa:'WhatsApp',s:'Social media'},
 fr:{none:'L’e-mail officiel, les numéros et les réseaux sociaux s’afficheront ici une fois saisis dans l’administration.',call:'Appeler',wa:'WhatsApp',s:'Réseaux sociaux'}};
 /* Official accounts (brain: ICT.RTV - Comptes et réseaux, state 23/11/2026). The admin Settings URLs, when filled,
@@ -11,8 +11,8 @@ export const SOCIALS:{key:string;name:string;handle:string;url:string}[]=[
  {key:'x',name:'X',handle:'@ICTRTV',url:'https://x.com/ICTRTV'},
  {key:'threads',name:'Threads',handle:'@ict.rtv',url:'https://www.threads.net/@ict.rtv'},
  {key:'snapchat',name:'Snapchat',handle:'ictrtv',url:'https://www.snapchat.com/add/ictrtv'}];
-export function ContactInfo({lang}:{lang:Lang}){const z=Z[lang],[s,setS]=useState<Record<string,string>|null>(null);
-useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(setS).catch(()=>setS({}))},[]);
+export function ContactInfo({lang}:{lang:Lang}){const z=Z[lang],[s,setS]=useState<Record<string,string>|null>(()=>bootHere()?.settings||null);
+useEffect(()=>{if(bootHere()?.settings)return;fetch('/api/settings').then(r=>r.json()).then(setS).catch(()=>setS({}))},[]);
 if(!s)return null;const wa=(s.whatsapp||'').replace(/\D/g,''),soc=SOCIALS.map(a=>[a.key,a.name,s[a.key]||a.url] as const);
 return(<ul className="cinfo">{s.email&&<li><a href={'mailto:'+s.email}>{s.email}</a></li>}{s.phone&&<li><a href={'tel:'+s.phone.replace(/[^\d+]/g,'')}>{z.call} {s.phone}</a></li>}
 {wa&&<li><a href={'https://wa.me/'+wa} target="_blank" rel="noopener noreferrer">{z.wa} ↗</a></li>}{soc.map(([k,n,u])=><li key={k}><a href={u} target="_blank" rel="noopener noreferrer">{n} ↗</a></li>)}</ul>)}

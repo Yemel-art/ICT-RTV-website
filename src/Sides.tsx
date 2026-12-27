@@ -7,10 +7,10 @@ import {useEffect,useRef} from 'react';import {useNavigate} from 'react-router-d
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
 import {useSlots,type Slot,Pic} from './slots';import {SP,sideImg,sideSlot,type Side} from './Split';
 import {wipe} from './transition';import {loadChapters,MediaSections,Marker,useMediaChapters,type ChapterData} from './Chapters';
-import {bindScrollTriggers} from './scroll';
+import {bindScrollTriggers} from './scroll';import {bootHere} from './boot';
 import {useState} from 'react';
 gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
-const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const X={en:{other:'The other side',ctaM:'Watch the shows',ctaM2:'All programmes'},
 fr:{other:'L’autre face',ctaM:'Voir les émissions',ctaM2:'Tous les programmes'}};
 
@@ -31,8 +31,8 @@ return(<a ref={ref} href={path(side,lang)} className={'side-other sp-half sp-'+s
 <Pic path={sideImg(side,slots)} thumb={sideSlot(side,slots)?.thumb} cls="sp-img" loading="lazy"/><i className="sp-veil"/>
 <span className="sp-in"><span className="label sp-k">{x.other} · {s.n}</span><span className="sp-t">{s.t} <span aria-hidden="true">{side==='production'?'→':'←'}</span></span></span></a>)}
 
-export function MediaPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),root=useRef<HTMLElement>(null),[d,setD]=useState<ChapterData|null>(null);
-useEffect(()=>{let live=true;loadChapters().then(v=>{if(live)setD(v)});return()=>{live=false}},[]);
+export function MediaPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),root=useRef<HTMLElement>(null),[d,setD]=useState<ChapterData|null>(()=>bootHere()?.chapters||null);
+useEffect(()=>{if(bootHere()?.chapters)return;let live=true;loadChapters().then(v=>{if(live)setD(v)});return()=>{live=false}},[]);
 useHeroMotion(root,!!d);useMediaChapters(root,!!d,lang);
 return(<main id="main" ref={root} className="side side-media">
 <Hero side="media" lang={lang} slots={sl} cta={<><L to={path('tv',lang)} className="block btn">{x.ctaM}</L><L to={path('radio',lang)} className="btn line">{x.ctaM2}</L></>}/>

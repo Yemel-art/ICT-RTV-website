@@ -12,11 +12,13 @@ const T={en:{on:'Sound on',off:'Sound off',play:'Play',err:'This video can’t p
 fr:{on:'Activer le son',off:'Couper le son',play:'Lire',err:'Cette vidéo ne peut pas être lue ici.',yt:'Voir sur YouTube',bad:'Cette vidéo n’a pas pu être chargée.'}};
 const YT='https://www.youtube-nocookie.com';
 type Ctl={pause:()=>void};let playing:Ctl|null=null;/* the one video allowed to play */
-const quiet=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||!!(navigator as any).connection?.saveData;
+const quiet=()=>typeof matchMedia!=='undefined'&&(matchMedia('(prefers-reduced-motion:reduce)').matches||!!(navigator as any).connection?.saveData);
 
 export function Video({yt,mp4,poster,title,lang,cls}:{yt?:string;mp4?:string;poster?:string;title:string;lang:Lang;cls?:string}){
 const t=T[lang],box=useRef<HTMLDivElement>(null),frame=useRef<HTMLIFrameElement>(null),vid=useRef<HTMLVideoElement>(null);
-const [load,setLoad]=useState(false),[ready,setReady]=useState(false),[muted,setMuted]=useState(true),[err,setErr]=useState(false),[manual]=useState(quiet),[loud,setLoud]=useState(false);/* loud: started by the Play button, with sound */
+const [load,setLoad]=useState(false),[ready,setReady]=useState(false),[muted,setMuted]=useState(true),[err,setErr]=useState(false),[manual,setManual]=useState(false),[loud,setLoud]=useState(false);/* loud: started by the Play button, with sound */
+/* Reduced motion / data saver are detected after hydration so the server HTML and the first client render match. */
+useEffect(()=>{if(quiet())setManual(true)},[]);
 const pic=poster||(yt?`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`:'');
 const cmd=(func:string,args:unknown[]=[])=>frame.current?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args}),YT);
 const ctl=useRef<Ctl>({pause:()=>{}});
@@ -35,7 +37,8 @@ const hello=()=>{/* subscribe to the player's events, then start (muted unless t
  frame.current?.contentWindow?.postMessage(JSON.stringify({event:'listening',id:title}),YT);
  ['onReady','onStateChange','onError'].forEach(ev=>cmd('addEventListener',[ev]));setTimeout(()=>{setReady(true);play()},400)};
 const sound=()=>{const m=!muted;setMuted(m);if(yt){cmd(m?'mute':'unMute');if(!m)cmd('setVolume',[100])}else if(vid.current)vid.current.muted=m;if(!m)play()};
-const src=yt?`${YT}/embed/${yt}?autoplay=1&mute=${loud?0:1}&playsinline=1&loop=1&playlist=${yt}&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`:'';
+const origin=typeof location!=='undefined'?location.origin:'';
+const src=yt?`${YT}/embed/${yt}?autoplay=1&mute=${loud?0:1}&playsinline=1&loop=1&playlist=${yt}&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`:'';
 if(err&&yt)return(<div className={'vid is-err '+(cls||'')}>{pic&&<img src={pic} alt="" loading="lazy"/>}<p className="vid-err"><span>{t.err}</span> <a className="btn line" href={`https://www.youtube.com/watch?v=${yt}`} target="_blank" rel="noopener noreferrer">{t.yt} ↗</a></p></div>);
 if(err)return <div className={'vid is-err '+(cls||'')}><p className="vid-err err" role="alert">{t.bad}</p></div>;
 return(<div ref={box} className={'vid'+(ready?' is-ready':'')+(cls?' '+cls:'')} data-cursor={load?'':'play'}>

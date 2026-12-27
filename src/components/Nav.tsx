@@ -4,7 +4,7 @@
    baselines one after another, and on desktop a 4:5 frame previews the page under the pointer (photos from
    admin > Photos du site > Menu). Choosing a page hands over to the violet curtain (src/transition.ts),
    which covers the menu as it closes. Reduced motion: the index simply appears and disappears. */
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {useLocation,useNavigate} from 'react-router-dom';import gsap from 'gsap';
+import {useEffect,useRef,useState} from 'react';import {useLocation,useNavigate} from 'react-router-dom';import gsap from 'gsap';
 import {PAGES,path,resolve,Lang,PageKey} from '../i18n/routes';import {NAV,UI} from '../i18n/messages';import {go} from '../transition';import {lockScroll} from '../scroll';import {initSlots,type Slot} from '../slots';
 export {go} from '../transition';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -41,7 +41,7 @@ const img=(k:PageKey)=>slots['menu.'+k]??(FALLBACK[k]?slots[FALLBACK[k]!]:undefi
 useEffect(()=>{if(!open)return;leaving.current=true;tl.current?.kill();setOpen(false);setShown(false)},[loc.pathname]);// eslint-disable-line
 
 /* open: mount, then animate in */
-useLayoutEffect(()=>{const p=panel.current;if(!open||!p)return;loadSlots().then(setSlots);
+useEffect(()=>{const p=panel.current;if(!open||!p)return;loadSlots().then(setSlots);
 const q=gsap.utils.selector(p);tl.current?.kill();
 if(reduced()){gsap.set(p,{clearProps:'all'});return}
 tl.current=gsap.timeline()

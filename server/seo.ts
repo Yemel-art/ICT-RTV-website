@@ -11,6 +11,17 @@ services:'Forfaits photo, vidéo et diffusion en direct pour mariages, anniversa
 const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const ld=(o:object)=>`<script type="application/ld+json">${JSON.stringify(o).replace(/</g,'\\u003c')}</script>`;
+/* VideoObject (Lot 2): shows with a YouTube trailer or MP4, video podcasts and event films get structured data. */
+const ytRe=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/;
+const ytOf=(u:unknown)=>{const s=String(u||'');return s.match(ytRe)?.[1]||(/^[A-Za-z0-9_-]{11}$/.test(s)?s:undefined)};
+const PUBLISHER={'@type':'Organization',name:'ICT.RTV',logo:{'@type':'ImageObject',url:SITE+'/brand/logo-avatar.png'}};
+function videoLd(o:{name:string;description:string;thumbnailUrl:string;uploadDate?:string|null;url:string;inLanguage:Lang;yt?:string;mp4?:string}){
+ const v:Record<string,unknown>={'@context':'https://schema.org','@type':'VideoObject',name:o.name,description:o.description,thumbnailUrl:[o.thumbnailUrl],
+  uploadDate:o.uploadDate||undefined,inLanguage:o.inLanguage,publisher:PUBLISHER,url:o.url};
+ if(o.yt)v.embedUrl=`https://www.youtube-nocookie.com/embed/${o.yt}`;
+ if(o.mp4)v.contentUrl=SITE+o.mp4;
+ return v;
+}
 export function head(url:string):{html:string;lang:Lang;status:number}{
 const p=url.split('?')[0];
 if(p.startsWith('/admin'))return {lang:'fr',status:200,html:'<title>Administration · ICT.RTV</title><meta name="robots" content="noindex,nofollow">'};
@@ -23,10 +34,11 @@ if(key==='news'&&rest){const a=db.prepare("SELECT i.data,i.date,m.path mp FROM i
  const d=JSON.parse(a.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.excerpt,lang)||tr(d.body,lang)).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
  if(a.mp&&!/\.mp4$/.test(a.mp))img=SITE+a.mp;
  extra=ld({'@context':'https://schema.org','@type':'NewsArticle',headline:tr(d.title,lang),datePublished:a.date||undefined,image:img,inLanguage:lang})}
-if(key==='events'&&rest){const e=db.prepare("SELECT i.data,i.date,m.path mp FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='events' AND i.slug=? AND i.published=1").get(rest) as any;
+if(key==='events'&&rest){const e=db.prepare("SELECT i.data,i.date,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='events' AND i.slug=? AND i.published=1").get(rest) as any;
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;
- extra=ld({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:e.date||undefined,location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang})}
+ extra=ld({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:e.date||undefined,location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang});
+ if(e.mp&&/\.mp4$/i.test(e.mp))extra+=ld(videoLd({name:tr(d.title,lang),description:desc,thumbnailUrl:e.mt?SITE+e.mt:img,uploadDate:e.date,url:SITE+path('events',lang)+'/'+rest,inLanguage:lang,mp4:e.mp}))}
 if(key==='production'&&rest){const s=buildProdContent(prodOverridesFrom(db)).services.find(x=>x.id===rest);
  if(!s)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  title=`${pick(s.title,lang)} · ICT.RTV`;desc=pick(s.desc,lang).replace(/\s+/g,' ').slice(0,200)||desc;
@@ -39,10 +51,18 @@ if(!rest&&(key==='home'||key==='production'||key==='media')){
  const thumb=r?.kind==='image'&&r.thumb_path?r.thumb_path:null;
  extra=(thumb?`<link rel="preload" as="image" href="${esc(thumb)}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(path)}" media="(min-width: 701px)" fetchpriority="high">`:`<link rel="preload" as="image" href="${esc(path)}" fetchpriority="high">`)+extra;
 }
-if(key==='tv'&&rest){const e=db.prepare("SELECT i.data,m.path mp FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='shows' AND i.slug=? AND i.published=1").get(rest) as any;
+if(key==='tv'&&rest){const e=db.prepare("SELECT i.data,i.date,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='shows' AND i.slug=? AND i.published=1").get(rest) as any;
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;
- extra=ld({'@context':'https://schema.org','@type':'TVSeries',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang})}
+ extra=ld({'@context':'https://schema.org','@type':'TVSeries',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang});
+ const vid=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
+ if(vid||mp4v){const hasImg=e.mp&&!/\.mp4$/i.test(e.mp);const thumb=hasImg?SITE+(e.mt||e.mp):vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:img;
+  extra+=ld(videoLd({name:tr(d.name,lang),description:desc,thumbnailUrl:thumb,uploadDate:e.date,url:SITE+path('tv',lang)+'/'+rest,inLanguage:lang,yt:vid,mp4:mp4v||undefined}))}}
+if(key==='podcasts'&&!rest){const rows=db.prepare("SELECT i.data,i.date,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='podcasts' AND i.published=1 ORDER BY i.date DESC,i.id DESC").all() as any[];
+ const vids=rows.map(r=>{const d=JSON.parse(r.data),vid=ytOf(d.video_url),mp4v=r.mp&&/\.mp4$/i.test(r.mp)?r.mp:null;if(!vid&&!mp4v)return null;
+  const hasImg=r.mp&&!/\.mp4$/i.test(r.mp),thumb=hasImg?SITE+(r.mt||r.mp):vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:img;
+  return videoLd({name:tr(d.title,lang),description:tr(d.description,lang).replace(/\s+/g,' ').slice(0,300),thumbnailUrl:thumb,uploadDate:r.date,url:SITE+path('podcasts',lang),inLanguage:lang,yt:vid,mp4:mp4v||undefined})}).filter(Boolean);
+ if(vids.length)extra+=ld(vids.length===1?vids[0]:vids)}
 const u=SITE+path(key,lang)+suffix,alt=SITE+path(key,other)+suffix,en=lang==='en'?u:alt,fr=lang==='fr'?u:alt;
 const html=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(u)}">`+
 `<link rel="alternate" hreflang="en" href="${esc(en)}"><link rel="alternate" hreflang="fr" href="${esc(fr)}"><link rel="alternate" hreflang="x-default" href="${esc(en)}">`+

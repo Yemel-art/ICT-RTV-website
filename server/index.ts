@@ -1,20 +1,41 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
-import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
-import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';
+import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
 const tp=process.env.TRUST_PROXY;
 const app=Fastify({logger:true,bodyLimit:100_000,trustProxy:tp==='true'?true:tp&&/^\d+$/.test(tp)&&Number(tp)>0?Number(tp):false}),secureCookie=process.env.COOKIE_SECURE==='true';
+/* Preview deployments (env PREVIEW_NOINDEX=1) are never indexed: robots.txt, meta robots and X-Robots-Tag on every response. */
+const NOINDEX=process.env.PREVIEW_NOINDEX==='1'||process.env.NOINDEX==='1';
 /* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
 app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{try{done(null,body?JSON.parse(body as string):{})}catch(e){(e as any).statusCode=400;done(e as Error,undefined)}});
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
 const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+/* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
+   expires (date-based lists such as upcoming events move on without a content edit); static files keep their
+   precompressed .br/.gz copies. */
+type PageEntry={html:string;etag:string;br:Buffer;gz:Buffer;at:number;expiresAt:number};
+const pageCache=new Map<string,PageEntry>();let dataVer=0;const PAGE_CACHE_MAX=80,PAGE_CACHE_TTL=5*60_000;
 app.addHook('onSend',async(req,reply,payload)=>{
  reply.headers({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Cross-Origin-Opener-Policy':'same-origin','Content-Security-Policy':CSP});
- if(req.url.startsWith('/admin')||req.url.startsWith('/api/'))reply.header('X-Robots-Tag','noindex, nofollow');
+ if(NOINDEX)reply.header('X-Robots-Tag','noindex, nofollow, noarchive');
+ else if(req.url.startsWith('/admin')||req.url.startsWith('/api/'))reply.header('X-Robots-Tag','noindex, nofollow');
  if(secureCookie||req.protocol==='https')reply.header('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+ /* On-the-fly brotli/gzip for dynamic responses (HTML, API JSON, XML) when the browser accepts it; pages and
+    static assets already compressed are skipped (Content-Encoding set). */
+ if(!reply.getHeader('content-encoding')&&(typeof payload==='string'||Buffer.isBuffer(payload))){
+  const ct=String(reply.getHeader('content-type')||''),ae=String(req.headers['accept-encoding']||'');
+  if(/^(application\/(json|xml|ld\+json)|text\/)/i.test(ct)&&(/\bbr\b/.test(ae)||/\bgzip\b/.test(ae))){
+   const buf=typeof payload==='string'?Buffer.from(payload):payload;
+   if(buf.length>=1024){
+    const enc=/\bbr\b/.test(ae)?'br':'gzip';
+    reply.header('Content-Encoding',enc).header('Vary','Accept-Encoding').removeHeader('content-length');
+    return enc==='br'?brotliCompressSync(buf,{params:{[constants.BROTLI_PARAM_QUALITY]:4}}):gzipSync(buf,{level:6});
+   }
+  }
+ }
  return payload;});
 const S=(v:unknown,max=500)=>String(v??'').trim().slice(0,max),mailOk=(s:string)=>/^\S+@\S+\.\S+$/.test(s);
 const lim=(max:number)=>({config:{rateLimit:{max,timeWindow:'1 minute'}}}),H=(t:string)=>createHash('sha256').update(t).digest('hex');
@@ -33,7 +54,9 @@ app.addHook('preHandler',async(req,reply)=>{
  if(!p.startsWith('/api/admin/')||p==='/api/admin/login'||p==='/api/admin/recover')return;
  const t=req.cookies.sid,ok=t&&db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?').get(H(t),Date.now()) as {user_id:number}|undefined;
  if(!ok)return reply.code(401).send({error:'unauthorized'});(req as any).uid=ok.user_id;
- if(req.method!=='GET'&&req.headers['x-requested-with']!=='ict-admin')return reply.code(403).send({error:'csrf'})});
+ if(req.method!=='GET'&&req.headers['x-requested-with']!=='ict-admin')return reply.code(403).send({error:'csrf'});
+ /* Any content change made in the admin drops the cached server-rendered pages. */
+ if(req.method!=='GET'&&req.method!=='HEAD'){dataVer++;pageCache.clear()}});
 app.post('/api/quotes',lim(10),async(req,reply)=>{const b=(req.body??{}) as any,key=S(req.headers['idempotency-key'],80);
  /* New studio requests: name, email, phone, service, description, budget, preferred contact method. Event coverage also
     sends eventType/eventDate/location (and keeps the legacy services list); legacy event-only requests stay accepted. */
@@ -130,8 +153,12 @@ const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,med
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
  return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null}:null};
-app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? AND i.published=1 ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
-app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const r=db.prepare(SEL+' WHERE i.type=? AND i.slug=? AND i.published=1').get(p.type,p.slug);return r?row(r):reply.code(404).send({error:'notfound'})});
+/* Public item shape: published items only, without the admin publish flag (never in #ict-init / public API). */
+const publicRow=(r:any)=>{const {published:_p,...rest}=row(r);return rest};
+const publicItems=(type:string)=> (db.prepare(SEL+' WHERE i.type=? AND i.published=1 ORDER BY i.date DESC,i.id DESC').all(type) as any[]).map(publicRow);
+const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL+' WHERE i.type=? AND i.slug=? AND i.published=1').get(type,slug);return r?publicRow(r):null};
+app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return publicItems((req.params as any).type)});
+app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const it=publicItem(p.type,p.slug);return it||reply.code(404).send({error:'notfound'})});
 app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
 app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});
  const type=(req.params as any).type,base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
@@ -218,7 +245,8 @@ const readPartners=():Partner[]=>{const r=db.prepare("SELECT value FROM settings
  const legacy=Object.fromEntries((db.prepare("SELECT slot_id,asset_id FROM media_slots WHERE slot_id LIKE 'home.partners.%'").all() as any[]).map(x=>[Number(x.slot_id.split('.').pop()),x.asset_id]));
  return PARTNER_DEF.map((name,i)=>({name,mediaId:legacy[i+1]??null}))};
 const IMG_ASSETS=()=>Object.fromEntries((db.prepare("SELECT id,path,thumb_path FROM media_assets WHERE kind='image'").all() as any[]).map(x=>[x.id,{id:x.id,path:x.path,thumb:x.thumb_path||null}]));
-app.get('/api/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null,thumb:(p.mediaId&&m[p.mediaId]?.thumb)||null}))});
+const publicPartners=()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null,thumb:(p.mediaId&&m[p.mediaId]?.thumb)||null}))};
+app.get('/api/partners',async()=>publicPartners());
 app.get('/api/admin/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,media:(p.mediaId&&m[p.mediaId])||null}))});
 app.put('/api/admin/partners',async(req,reply)=>{const a=(req.body as any)?.partners;if(!Array.isArray(a)||a.length>24)return reply.code(400).send({error:'partners'});
  const out:Partner[]=[];
@@ -251,21 +279,96 @@ app.get('/api/admin/overview',async()=>{
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k])}}});
 const seo=await import('./seo');
-app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
+app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
 /* dist/index.html is read again whenever a rebuild changes it: a running server must never keep pointing at
-   script files that `npm run build` has replaced (that showed a blank page until restart). */
+   script files that `npm run build` has replaced (that showed a blank page until restart). The main CSS file
+   is inlined in the page (no render-blocking stylesheet request; CSP allows inline styles). */
 const IDX=join(rp('dist'),'index.html');let idxAt=0,idxHtml='';
-const index=()=>{try{const t=statSync(IDX).mtimeMs;if(t!==idxAt){idxHtml=readFileSync(IDX,'utf8');idxAt=t}}catch{}return idxHtml};
+const index=()=>{try{const t=statSync(IDX).mtimeMs;if(t!==idxAt){let html=readFileSync(IDX,'utf8');
+ const m=html.match(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/);
+ if(m&&m[1].startsWith('/assets/')){try{const css=readFileSync(join(DIST,m[1].slice(1)),'utf8').replace(/<\/style/gi,'<\\/style');html=html.replace(m[0],()=>`<style>${css}</style>`)}catch{}}
+ idxHtml=html;idxAt=t;pageCache.clear()}}catch{}return idxHtml};
+/* Boot data: the exact data each public page needs for its first render, injected in #ict-init (JSON, not executable). */
+const chapterData=()=>{const byId=(a:any[])=>[...a].sort((x,y)=>x.id-y.id);
+ return {shows:publicItems('shows'),radio:byId(publicItems('radio')),news:publicItems('news'),events:publicItems('events'),podcasts:publicItems('podcasts'),team:byId(publicItems('team')),stats:byId(publicItems('stats'))}};
+/* Boot settings exclude the contact e-mail (never in #ict-init): the contact/home pages receive it in a <meta> tag
+   outside #ict-init, read by src/boot.ts on the client so server HTML and hydration stay identical. */
+const BOOT_PUB=PUB.filter(k=>k!=='email');
+const contactEmail=()=>getS(['email']).email||'';
+const escAttr=(s:string)=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+/* Cached pages that list events expire at the next event time as well (an event never stays "upcoming" once past). */
+const entryExpiry=(b:Boot,at:number)=>{let min=Infinity;for(const e of [...(b.items?.events||[]),...(b.chapters?.events||[])]){if(!e.date)continue;const t=Date.parse(e.date);if(!Number.isNaN(t)&&t>=at&&t<min)min=t}return Math.min(at+PAGE_CACHE_TTL,min)};
+const bootFor=(url:string):Boot=>{
+ const p=url.split('?')[0],r=resolve(p.replace(/\/$/,'')||'/');if(!r)return {path:p};
+ const {key,rest}=r,slots=publicSlots(),now=Date.now();
+ const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB)};
+ if(rest){
+  if(key==='news'){const it=publicItem('news',rest);if(it)b.item=it as any}
+  else if(key==='events'){const it=publicItem('events',rest);if(it)b.item=it as any}
+  else if(key==='tv')b.items={shows:publicItems('shows') as any};
+  else if(key==='production')b.prod=prodContent();
+  return b;
+ }
+ if(key==='home'){b.hero=readHero();b.partners=publicPartners()}
+ else if(key==='production'){b.prod=prodContent();b.prices=readPrices()}
+ else if(key==='services')b.prices=readPrices();
+ else if(key==='media')b.chapters={...chapterData(),slots} as any;
+ else if(key==='news')b.items={news:publicItems('news') as any};
+ else if(key==='events')b.items={events:publicItems('events') as any};
+ else if(key==='podcasts')b.items={podcasts:publicItems('podcasts') as any};
+ else if(key==='team')b.items={team:publicItems('team') as any};
+ else if(key==='tv')b.items={shows:publicItems('shows') as any};
+ else if(key==='radio')b.items={radio:publicItems('radio') as any};
+ else if(key==='quote')b.prod=prodContent();
+ return b};
+/* Optional server renderer (dist/server/entry-server.js, built by `npm run build`). Without it the server still
+   sends the SPA shell (plus its boot data) like before. */
+let ssrRender:((url:string,boot:Boot)=>string)|null=null;
+if(seo.hasDist){const f=join(DIST,'server','entry-server.js');
+ if(existsSync(f)){try{const m:any=await import(pathToFileURL(f).href);if(typeof m.render==='function')ssrRender=m.render}catch(e){app.log.error(e,'ssr bundle load failed')}}}
+const jsonSafe=(o:unknown)=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+const entryOf=(html:string,expiresAt=Infinity):PageEntry=>{const buf=Buffer.from(html,'utf8'),at=Date.now();
+ return {html,etag:'"'+createHash('sha1').update(buf).digest('base64url')+'"',br:brotliCompressSync(buf,{params:{[constants.BROTLI_PARAM_QUALITY]:5}}),gz:gzipSync(buf,{level:6}),at,expiresAt}};
+const acceptsEnc=(req:any,e:string)=>new RegExp('(^|,)\\s*'+e+'\\s*(;|,|$)','i').test(String(req.headers['accept-encoding']||''));
+const sendEntry=(req:any,reply:any,entry:PageEntry,status:number)=>{
+ const inm=String(req.headers['if-none-match']||'').split(',').map(s=>s.trim().replace(/^W\//,''));
+ reply.header('Cache-Control','no-cache').header('Vary','Accept-Encoding').header('ETag',entry.etag);
+ if(inm.includes(entry.etag))return reply.code(304).send();
+ reply.type('text/html; charset=utf-8');
+ if(acceptsEnc(req,'br')){reply.header('Content-Encoding','br');return reply.code(status).send(entry.br)}
+ if(acceptsEnc(req,'gzip')){reply.header('Content-Encoding','gzip');return reply.code(status).send(entry.gz)}
+ return reply.code(status).send(entry.html)};
+const buildPage=(idx:string,h:{html:string;lang:string},inner:string,init:string,extraHead='')=>idx.replace('<title>ICT.RTV</title>',()=>extraHead+h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`).replace('<div id="root"></div>',()=>inner+init);
 /* Built files: compressed copies (.br/.gz from scripts/precompress.mjs) when the browser accepts them; hashed files in
    /assets/ never change, so browsers keep them for a year; everything else is checked again on each visit. */
 if(seo.hasDist)await app.register(fstatic,{root:rp('dist'),prefix:'/',index:false,decorateReply:false,wildcard:false,preCompressed:true,cacheControl:false,
  setHeaders:(res,p)=>res.header('Cache-Control',/[\\/]assets[\\/]/.test(p)?'public, max-age=31536000, immutable':'public, max-age=3600')});
-app.setNotFoundHandler((req,reply)=>{const u=req.url.split('?')[0];
+app.setNotFoundHandler(async(req,reply)=>{const u=req.url.split('?')[0];
  if(u.startsWith('/api/')||u.startsWith('/uploads/'))return reply.code(404).send({error:'notfound'});
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
  if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
- const h=seo.head(req.url);/* JSON data block (not executable, allowed by the strict CSP): avoids a /api/slots round-trip */
- const init=`<script id="ict-init" type="application/json">${JSON.stringify({slots:publicSlots()}).replace(/</g,'\\u003c')}</script>`;
- return reply.code(h.status).header('Cache-Control','no-cache').type('text/html').send(index().replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`).replace('<div id="root"></div>',`<div id="root"></div>${init}`))});
+ const h=seo.head(req.url);
+ if(!ssrRender||h.status!==200||u.startsWith('/admin')){
+  /* Admin, unknown paths and 404 pages stay client-only; the JSON data block still avoids the /api/slots call. */
+  const init=`<script id="ict-init" type="application/json">${jsonSafe({slots:publicSlots()})}</script>`;
+  const robots=NOINDEX&&!h.html.includes('name="robots"')?'<meta name="robots" content="noindex,nofollow">':'';
+  return sendEntry(req,reply,entryOf(buildPage(index(),h,'<div id="root"></div>',init,robots)),h.status)}
+ const key=dataVer+'|'+req.url;let entry=pageCache.get(key),nowMs=Date.now();
+ if(entry&&(nowMs-entry.at>PAGE_CACHE_TTL||nowMs>entry.expiresAt)){pageCache.delete(key);entry=undefined}
+ if(!entry){
+  try{const boot=bootFor(req.url),rKey=resolve(req.url.split('?')[0].replace(/\/$/,'')||'/')?.key,email=rKey==='home'||rKey==='contact'?contactEmail():'',builtAt=boot.now??Date.now();
+   const renderBoot:Boot=email?{...boot,settings:{...(boot.settings||{}),email}}:boot;
+   const appHtml=ssrRender(req.url,renderBoot);
+   const init=`<script id="ict-init" type="application/json">${jsonSafe(boot)}</script>`;
+   const meta=email?`<meta name="ict-contact-email" content="${escAttr(email)}">`:'';
+   const robots=NOINDEX?'<meta name="robots" content="noindex,nofollow">':'';
+   entry=entryOf(buildPage(index(),h,`<div id="root">${appHtml}</div>`,init,robots+meta),entryExpiry(boot,builtAt));
+   if(pageCache.size>=PAGE_CACHE_MAX)pageCache.delete(pageCache.keys().next().value as string);
+   pageCache.set(key,entry);
+  }catch(e){req.log.error(e,'ssr render failed');
+   const init=`<script id="ict-init" type="application/json">${jsonSafe({slots:publicSlots()})}</script>`;
+   return sendEntry(req,reply,entryOf(buildPage(index(),h,'<div id="root"></div>',init)),h.status)}
+ }
+ return sendEntry(req,reply,entry,h.status)});
 await app.listen({port:Number(process.env.PORT)||3001,host:process.env.HOST||'127.0.0.1'});

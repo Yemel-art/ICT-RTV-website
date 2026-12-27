@@ -8,8 +8,8 @@
    The logo is the owner's official transparent artwork (public/brand/logo-principal.png, 990×706), never redrawn
    or recoloured: three copies of it are cut with clip-paths ("ICT" without its dot, "RTV", the dot), each row is
    revealed by a diagonal mask, and the growing dot uses the dot's own violet gradient (#8309DD -> #9E23F8).
-   About 4.7s; a click or a key jumps to the expansion. Not shown again in the same browser session, on /admin,
-   or under prefers-reduced-motion. */
+   Short version (Dec 2026): about 1.4s in all; a click or a key jumps to the expansion. Not shown again in the
+   same browser session, on /admin, or under prefers-reduced-motion. */
 import gsap from 'gsap';import {riseTitle} from './transition';import {lockScroll} from './scroll';
 const KEY='ictIntro';
 /* Cuts, in % of logo-principal.png (990×706): "ICT" sits at y 0-311, "RTV" at y 395-705, the dot at x 701-838,
@@ -87,54 +87,43 @@ let lifted=false,skipped=false;
 const lift=()=>{
  if(lifted)return;lifted=true;removeEventListener('pointerdown',skip);removeEventListener('keydown',skip);
  gsap.timeline({onComplete:()=>{el.remove();root.classList.remove('intro-on');lockScroll(false)}})
-  .to(el,{clipPath:'inset(0% 0% 100% 0%)',duration:.88,ease:'expo.inOut'})
-  .add(()=>{root.classList.remove('intro-on');riseTitle()},'-=.45');
+  .to(el,{clipPath:'inset(0% 0% 100% 0%)',duration:.4,ease:'expo.inOut'})
+  .add(()=>{root.classList.remove('intro-on');riseTitle()},'-=.22');
 };
 const skip=()=>{if(lifted||skipped)return;skipped=true;removeEventListener('pointerdown',skip);removeEventListener('keydown',skip);tl.kill();
  gsap.killTweensOf([stage,jolt]);gsap.set(stage,{rotation:0});gsap.set(jolt,{x:0,y:0,rotation:0});
- gsap.to(disc,{opacity:1,scale:discOut,duration:.36,ease:'power2.in',onComplete:lift})};
-/* Timings (about 4.7s in all; a click skips). S stretches the construction by 1.48 so the assembly lasts one second
-   longer than v2: 0.00 dash pops · 0.33 violet beam shoots across · 0.53-2.22 guides and rings draw, the arc sweeps
-   round · 1.48 white beam sweeps · 1.51 ICT · 1.95 RTV · 2.28 dot fills + violet bloom · 3.08 dot covers the screen.
-   The stage tilts from -10.5deg to level over 2.9s; tremors jolt at 2.10, 2.52 and 2.80 (the dot's fill). */
-const S=1.48,T=(t:number)=>+(t*S).toFixed(3),EX=T(2.08);
+ gsap.to(disc,{opacity:1,scale:discOut,duration:.24,ease:'power2.in',onComplete:lift})};
+/* Timings (short version: about 1.4s in all including the lift; a click skips). 0.00 dash pops · 0.06 violet beam
+   shoots across · 0.08-0.55 guides and rings draw, the arc sweeps round · 0.26 white beam sweeps · 0.30 ICT ·
+   0.40 RTV · 0.46 dot fills + violet bloom · 0.72 dot covers the screen · 1.02-1.42 lift. */
+const EX=.72;
 const tl=gsap.timeline({paused:true,onComplete:lift})
- .fromTo(stage,{rotation:TILT},{rotation:0,duration:2.9,ease:'power1.inOut'},0)
- .fromTo(dash,{scale:.2,opacity:0,rotate:-10},{scale:1,opacity:1,rotate:0,duration:.24,ease:'back.out(2.6)'},0)
- .to(dash,{scaleX:1.12,scaleY:.86,duration:.08,yoyo:true,repeat:1,ease:'sine.inOut'},.08)
- .fromTo(slash,{scaleX:.004,opacity:1},{scaleX:1,duration:.3,ease:'power4.out'},T(.22))
- .to(dash,{opacity:0,scale:.5,duration:.14,ease:'power1.in'},T(.25))
- .to(slash,{scaleY:.3,opacity:0,duration:.8,ease:'power2.out'},T(.52))
- .to(q('.gD1'),{strokeDashoffset:0,duration:T(.55),ease:'power2.out'},T(.36))
- .to(q('.gD2'),{strokeDashoffset:0,duration:T(.55),ease:'power2.out'},T(.46))
- .to(q('.gD3'),{strokeDashoffset:0,duration:T(.5),ease:'power2.out'},T(.56))
- .to(q('.gH1'),{strokeDashoffset:0,duration:T(.46),ease:'power2.out'},T(.66))
- .to(q('.gH2'),{strokeDashoffset:0,duration:T(.46),ease:'power2.out'},T(.72))
- .to(q('.gH3'),{strokeDashoffset:0,duration:T(.46),ease:'power2.out'},T(.78))
- .to(q('.gH4'),{strokeDashoffset:0,duration:T(.46),ease:'power2.out'},T(.84))
- .to(q('.gVa'),{strokeDashoffset:0,duration:T(.44),ease:'power2.out'},T(.76))
- .to(q('.gVb'),{strokeDashoffset:0,duration:T(.44),ease:'power2.out'},T(.82))
- .to(q('.gVc'),{strokeDashoffset:0,duration:T(.44),ease:'power2.out'},T(.88))
- .to(q('.il-ro'),{strokeDashoffset:0,duration:T(.5),ease:'power2.inOut'},T(.84))
- .to(q('.il-ro2'),{strokeDashoffset:0,duration:T(.5),ease:'power2.inOut'},T(.90))
- .to(q('.il-rdo'),{strokeDashoffset:0,duration:T(.48),ease:'power2.inOut'},T(.88))
- .to(q('.il-rdi'),{strokeDashoffset:0,duration:T(.48),ease:'power2.inOut'},T(.94))
- .to(arc,{opacity:1,duration:T(.14),ease:'power1.out'},T(.92))
- .to(arc,{rotation:0,duration:T(1.12),ease:'power1.inOut'},T(.92))
- .set(beam,{y:64*vmax,opacity:0},T(1.0))
- .to(beam,{opacity:1,duration:.18,ease:'power1.out'},T(1.0))
- .to(beam,{y:-64*vmax,duration:T(.62),ease:'power1.inOut'},T(1.0))
- .to(beam,{opacity:0,duration:.24,ease:'power1.in'},T(1.48))
- .to(ma,{p:0,duration:T(.5),ease:'power2.inOut',onUpdate:()=>mask(imgA,ma.p)},T(1.02))
- .to(mb,{p:0,duration:T(.5),ease:'power2.inOut',onUpdate:()=>mask(imgB,mb.p)},T(1.32))
- .fromTo(imgDot,{scale:.18,opacity:0},{scale:1,opacity:1,duration:T(.38),ease:'back.out(2.4)'},T(1.54))
- .to(glow,{opacity:1,duration:T(.42),ease:'power2.out'},T(1.5))
- .to(imgDot,{filter:'brightness(1.35)',duration:T(.16),ease:'power1.out'},T(1.9))
- .to(imgDot,{filter:'brightness(1)',duration:T(.16),ease:'power1.in'},T(2.06))
- .to(glow,{scale:1.32,duration:.72,ease:'power2.in'},EX)
- .to(logo,{scale:1.05,duration:.72,ease:'power2.in'},EX)
- .to(disc,{opacity:1,duration:.05},EX)
- .to(disc,{scale:discOut,duration:.72,ease:'power3.inOut'},EX);
+ .fromTo(stage,{rotation:TILT},{rotation:0,duration:.9,ease:'power1.inOut'},0)
+ .fromTo(dash,{scale:.2,opacity:0,rotate:-10},{scale:1,opacity:1,rotate:0,duration:.12,ease:'back.out(2.6)'},0)
+ .to(dash,{scaleX:1.12,scaleY:.86,duration:.05,yoyo:true,repeat:1,ease:'sine.inOut'},.04)
+ .fromTo(slash,{scaleX:.004,opacity:1},{scaleX:1,duration:.18,ease:'power4.out'},.06)
+ .to(dash,{opacity:0,scale:.5,duration:.08,ease:'power1.in'},.12)
+ .to(slash,{scaleY:.3,opacity:0,duration:.28,ease:'power2.out'},.24)
+ .to(q('.gD1,.gD2,.gD3'),{strokeDashoffset:0,duration:.24,ease:'power2.out',stagger:.025},.08)
+ .to(q('.gH1,.gH2,.gH3,.gH4'),{strokeDashoffset:0,duration:.22,ease:'power2.out',stagger:.02},.10)
+ .to(q('.gVa,.gVb,.gVc'),{strokeDashoffset:0,duration:.22,ease:'power2.out',stagger:.02},.12)
+ .to(q('.il-ro,.il-ro2,.il-rdo,.il-rdi'),{strokeDashoffset:0,duration:.26,ease:'power2.inOut',stagger:.02},.10)
+ .to(arc,{opacity:1,duration:.1,ease:'power1.out'},.14)
+ .to(arc,{rotation:0,duration:.5,ease:'power1.inOut'},.14)
+ .set(beam,{y:64*vmax,opacity:0},.26)
+ .to(beam,{opacity:1,duration:.1,ease:'power1.out'},.26)
+ .to(beam,{y:-64*vmax,duration:.34,ease:'power1.inOut'},.26)
+ .to(beam,{opacity:0,duration:.12,ease:'power1.in'},.56)
+ .to(ma,{p:0,duration:.28,ease:'power2.inOut',onUpdate:()=>mask(imgA,ma.p)},.30)
+ .to(mb,{p:0,duration:.28,ease:'power2.inOut',onUpdate:()=>mask(imgB,mb.p)},.40)
+ .fromTo(imgDot,{scale:.18,opacity:0},{scale:1,opacity:1,duration:.2,ease:'back.out(2.4)'},.46)
+ .to(glow,{opacity:1,duration:.24,ease:'power2.out'},.46)
+ .to(imgDot,{filter:'brightness(1.35)',duration:.1,ease:'power1.out'},.62)
+ .to(imgDot,{filter:'brightness(1)',duration:.1,ease:'power1.in'},.68)
+ .to(glow,{scale:1.32,duration:.32,ease:'power2.in'},EX)
+ .to(logo,{scale:1.05,duration:.32,ease:'power2.in'},EX)
+ .to(disc,{opacity:1,duration:.04},EX)
+ .to(disc,{scale:discOut,duration:.30,ease:'power3.inOut'},EX);
 /* tremors (from the film): decaying jolts of the stage, larger vertically; the light ones hit while the white beam
    writes ICT / RTV, the strong one (with a tiny wobble) hits as the dot fills. Amplitudes are in % of viewport height. */
 const addJolt=(t0:number,ys:number[],xs:number[],rots:number[],step:number)=>{
@@ -143,9 +132,9 @@ const addJolt=(t0:number,ys:number[],xs:number[],rots:number[],step:number)=>{
   tl.to(jolt,{y:+(y*vh1).toFixed(2),x:+(xs[i]*vh1).toFixed(2),rotation:rots[i],duration:step,ease:last?'power2.out':'none'},+t.toFixed(3));
   t+=step;});
 };
-addJolt(2.10,[.58,-.93,.52,-.34,.18,0],[.10,-.16,.09,-.05,.02,0],[0,0,0,0,0,0],.04);
-addJolt(2.52,[.50,-.82,.46,-.30,.15,0],[.09,-.14,.08,-.05,.02,0],[0,0,0,0,0,0],.04);
-addJolt(EX-.28,[1.85,-1.12,.65,-.37,.19,.05,0],[-.56,.74,-.37,.28,-.09,.03,0],[.34,-.24,.12,-.10,.04,0,0],.038);
+addJolt(.32,[.58,-.93,.52,-.34,.18,0],[.10,-.16,.09,-.05,.02,0],[0,0,0,0,0,0],.022);
+addJolt(.46,[.50,-.82,.46,-.30,.15,0],[.09,-.14,.08,-.05,.02,0],[0,0,0,0,0,0],.022);
+addJolt(EX-.16,[1.85,-1.12,.65,-.37,.19,.05,0],[-.56,.74,-.37,.28,-.09,.03,0],[.34,-.24,.12,-.10,.04,0,0],.024);
 addEventListener('pointerdown',skip);addEventListener('keydown',skip);
-/* start once the logo is decoded (it is tiny), at most 1s later */
-const first=el.querySelector('img')!;Promise.race([first.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{if(!skipped&&!lifted)tl.play()})}
+/* start once the logo is decoded (it is tiny), at most 250ms later */
+const first=el.querySelector('img')!;Promise.race([first.decode().catch(()=>{}),new Promise(r=>setTimeout(r,250))]).then(()=>{if(!skipped&&!lifted)tl.play()})}

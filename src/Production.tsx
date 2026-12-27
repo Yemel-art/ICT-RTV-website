@@ -9,13 +9,13 @@ import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 
 import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';
 import L from './components/L';import {useSlots,type Slot,Pic} from './slots';import {useReveal} from './reveal';
-import {CATS,DEFAULTS,fcfaFull} from './data/services';
+import {CATS,DEFAULTS,fcfaFull} from './data/services';import {usePrices} from './data/prices';
 import {P_EVENT_TYPES,P_WORK,pick,type ProdService,type EventOpt,type Pack} from './data/production';
 import {useProdContent,type LocalUI,type ProdContent} from './data/prodContent';
 import {Other} from './Sides';
 gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 type UI=LocalUI;
-const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pad=(n:number)=>String(n).padStart(2,'0');
 const HERO_FALLBACK='/production/svc-audiovisual.webp';
 const ABOUT_FALLBACK='/production/about.webp';
@@ -111,8 +111,7 @@ function Services({lang,ui,slots,services,webContent}:{lang:Lang;ui:UI;slots:Rec
 
 /* ---------- 3 — EVENT COVERAGE (under Audiovisual Production) ---------- */
 function EventCoverage({lang,ui,slots,eventOptions,embedded=false}:{lang:Lang;ui:UI;slots:Record<string,Slot>;eventOptions:EventOpt[];embedded?:boolean}){
- const [pr,setPr]=useState<Record<string,number[]>>({});
- useEffect(()=>{fetch('/api/prices').then(r=>r.json()).then(setPr).catch(()=>setPr({}))},[]);
+ const pr=usePrices();
  const price=(id:string,i:number)=>fcfaFull(pr[id]?.[i]??DEFAULTS[id][i],lang);
  const ev=pic(slots,'production.event',EVENT_FALLBACK);
  const coverage=eventOptions.slice(0,5);

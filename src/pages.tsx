@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n/routes';import {path} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';
-import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {MediaPage} from './Sides';import {ProductionPage} from './Production';
+import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {usePrices} from './data/prices';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {MediaPage} from './Sides';import {ProductionPage} from './Production';
 const X={en:{tag:'We capture your moments. We preserve your memories.',// official wording
  tagFr:'Nous capturons vos moments. Nous préservons vos souvenirs.',/* DRAFT translation, to review */
  note:'All prices are starting prices and may vary depending on the nature, duration and specific requirements of the event. Additional services or special requests may attract additional charges. Clients are encouraged to contact ICT.RTV for a personalised quotation.',
@@ -9,8 +9,7 @@ fr:{tag:'We capture your moments. We preserve your memories.',tagFr:'Nous captur
  note:'Tous les prix sont des prix de départ et peuvent varier selon la nature, la durée et les besoins spécifiques de l’événement. Les services supplémentaires ou demandes spéciales peuvent entraîner des frais additionnels. Contactez ICT.RTV pour un devis personnalisé.',
  from:'À partir de',nego:'Prix à négocier',quote:'Demander un devis',more:'Autres services',svc:'Services médias',cn:'Nous contacter',
  cinfo:'L’e-mail officiel, les numéros et les réseaux sociaux s’afficheront ici une fois saisis dans l’administration.'}};
-function ServicesPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),[pr,setPr]=useState<Record<string,number[]>>({});
-useEffect(()=>{fetch('/api/prices').then(r=>r.json()).then(setPr).catch(()=>setPr({}))},[]);
+function ServicesPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),pr=usePrices();
 const price=(id:string,i:number)=>fcfaFull((pr[id]?.[i]??DEFAULTS[id][i]),lang);
 return(<main id="main" className="page"><p className="label">ICT.RTV</p><h1>{NAV[lang].services}</h1>
 <p className="lead">{lang==='fr'?x.tagFr:x.tag}</p><Split lang={lang} slots={sl} cls="split-page"/><h2 className="sub svc-all">{lang==='fr'?'Toute la grille tarifaire':'Full price list'}</h2><p className="note">{x.note}</p>

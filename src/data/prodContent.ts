@@ -3,7 +3,7 @@
    The admin « Créatifs » tab saves only the texts that differ from the defaults under settings.production_content;
    the public page and the quote form read them from /api/production-content and fall back to the defaults in
    src/data/production.ts. Photos stay in « Photos et vidéos du site », event prices in « Tarifs ». */
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';import {bootHere} from '../boot';
 import type {Lang} from '../i18n/routes';
 import {P_SERVICES,P_WEB,P_EVENT_OPTIONS,P_PACKS,P_CUSTOM,P_CM_ONE,P_CM_LEVELS,P_WORK_CATS,P_WHY,PROD_UI} from './production';
 import type {Bi} from './production';
@@ -70,8 +70,8 @@ export function prodOverridesFrom(db:any):ProdOverrides{
 
 let cache:Promise<ProdOverrides>|null=null;
 export function useProdOverrides(){
- const [ov,setOv]=useState<ProdOverrides>({});
- useEffect(()=>{let live=true;
+ const [ov,setOv]=useState<ProdOverrides>(()=>bootHere()?.prod||{});
+ useEffect(()=>{if(bootHere()?.prod)return;let live=true;
   (cache??=fetch('/api/production-content').then(r=>r.ok?r.json():{}).catch(()=>({}))).then((j:unknown)=>{
    if(live&&j&&typeof j==='object'&&!Array.isArray(j))setOv(j as ProdOverrides)});
   return()=>{live=false}},[]);
