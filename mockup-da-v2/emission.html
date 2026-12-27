@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Angle Mort · ICT.RTV — mockup DA v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css">
+<style>
+.show-page{padding:clamp(110px,14vw,170px) var(--gut) clamp(70px,10vw,120px);max-width:1320px;margin:0 auto}
+.show-page .back{display:inline-block;margin-bottom:26px;transition:.3s var(--ease)}
+.show-page .back:hover{color:var(--chalk)}
+.show-head{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:10px}
+.show-n{color:var(--smoke)}
+.show-n b{color:var(--angle)}
+.show-kicker{margin-bottom:0}
+.show-name{font-family:'Archivo';font-stretch:125%;font-weight:900;font-size:clamp(3.2rem,10vw,8rem);line-height:.86;letter-spacing:-.03em;text-transform:uppercase;margin:10px 0 26px}
+.show-rule{height:4px;background:var(--angle);border-radius:2px;margin-bottom:0}
+.show-hero{border-radius:0 0 var(--r-photo) var(--r-photo);overflow:hidden;margin-bottom:clamp(36px,5vw,56px)}
+.show-hero img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.show-cols{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,5vw,80px);margin-bottom:56px}
+.show-cols p{font:500 1.12rem/1.7 var(--f-main);color:var(--chalk-soft);margin:0 0 1.3em}
+.show-facts{border-radius:var(--r-card);background:var(--night-2);box-shadow:var(--sh-card);padding:28px 30px;align-self:start;display:grid;gap:20px}
+.fact{display:grid;gap:5px}
+.fact .label{color:var(--smoke)}
+.fact b{font:700 1.05rem/1.3 var(--f-main);color:var(--chalk)}
+.show-trailer{border-radius:var(--r-card);overflow:hidden;background:var(--night-2);box-shadow:var(--sh-card);position:relative}
+.show-trailer .label{position:absolute;top:18px;left:20px;z-index:2}
+.show-trailer img{width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.55;transition:.5s var(--ease-long)}
+.show-trailer:hover img{opacity:.7;transform:scale(1.02)}
+.show-trailer .playbtn{position:absolute;inset:0;display:grid;place-items:center}
+.show-trailer button{width:74px;height:74px;border-radius:50%;background:var(--violet);color:var(--chalk);font-size:1.5rem;display:grid;place-items:center;box-shadow:0 4px 16px rgba(120,51,216,.5);transition:.3s var(--ease)}
+.show-trailer button:hover{background:var(--violet-bright);transform:scale(1.06)}
+.show-next{margin-top:clamp(56px,8vw,100px);display:block;border-radius:var(--r-card);overflow:hidden;background:var(--night-2);box-shadow:var(--sh-card);transition:.5s var(--ease-long)}
+.show-next:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,.6)}
+.show-next-img{aspect-ratio:21/8;overflow:hidden;position:relative}
+.show-next-img img{width:100%;height:100%;object-fit:cover;opacity:.65;transition:.6s var(--ease-long)}
+.show-next:hover .show-next-img img{opacity:.85;transform:scale(1.03)}
+.show-next-body{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 30px;border-top:4px solid var(--yahbad)}
+.show-next-body h3{font-family:'Archivo';font-stretch:125%;font-weight:900;font-size:clamp(1.4rem,3vw,2.4rem);text-transform:uppercase;margin:0;letter-spacing:-.02em}
+.show-next-body .go{font-size:1.6rem;color:var(--lilac)}
+@media (max-width:880px){.show-cols{grid-template-columns:1fr}.show-next-body{padding:20px 22px}}
+</style>
+</head>
+<body>
+<div class="fx"></div>
+<header class="hud">
+  <a class="hud-logo" href="accueil.html" aria-label="ICT.RTV"><img src="img/logo-block.png" alt="ICT.RTV"></a>
+  <div class="hud-actions">
+    <a class="hud-cta" href="accueil.html"><span class="hud-cta-l">Actualités</span><span class="hud-cta-s">Actus</span></a>
+    <div class="hud-pill">
+      <a class="hud-contact" href="accueil.html#end">Contact</a>
+      <a class="hud-lang" href="#" lang="en">EN</a>
+      <button class="hud-menu" type="button" aria-controls="menu"><i class="dot"></i><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="show-page">
+  <a class="back label smoke" href="accueil.html">← Émissions</a>
+  <div class="show-head">
+    <p class="label show-n"><b>01</b> / 06 · Mardi 19h · avec Aline &amp; Paul</p>
+  </div>
+  <h1 class="show-name">Angle Mort</h1>
+  <div class="show-rule"></div>
+  <figure class="show-hero"><img src="img/work-9.webp" alt=""></figure>
+
+  <div class="show-cols">
+    <div>
+      <p>Le magazine qui explore les angles morts de l'actualité. Chaque semaine, une enquête sur le campus : ce que l'on ne dit pas, ce que l'on n'ose pas dire, ce qui se passe juste derrière la porte.</p>
+      <p>Chaque épisode part d'un terrain, d'un document ou d'un témoignage. L'équipe recoupe, vérifie, puis raconte — sans jargon et sans langue de bois.</p>
+    </div>
+    <aside class="show-facts">
+      <div class="fact"><span class="label">Diffusion</span><b>Mardi 19h — en direct</b></div>
+      <div class="fact"><span class="label">Présentation</span><b>Aline &amp; Paul</b></div>
+      <div class="fact"><span class="label">Format</span><b>Magazine d'enquête · 26 min</b></div>
+      <div class="fact"><span class="label">Voir</span><b><a href="#" style="color:var(--lilac)">Toutes les émissions →</a></b></div>
+    </aside>
+  </div>
+
+  <section class="show-trailer">
+    <span class="label">Bande-annonce</span>
+    <img src="img/work-13.webp" alt="">
+    <div class="playbtn"><button aria-label="Lire la bande-annonce">▶</button></div>
+  </section>
+
+  <a class="show-next" href="#">
+    <div class="show-next-img"><img src="img/work-5.webp" alt=""></div>
+    <div class="show-next-body"><div><p class="label" style="margin:0 0 8px">Émission suivante · 02 / 06</p><h3>YAHBAD</h3></div><span class="go" aria-hidden="true">→</span></div>
+  </a>
+</main>
+
+<script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.r').forEach(el=>io.observe(el));</script>
+</body>
+</html>

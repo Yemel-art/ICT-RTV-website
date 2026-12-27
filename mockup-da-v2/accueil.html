@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accueil · ICT.RTV — mockup DA v2 (base opérationnelle)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css">
+<style>
+/* ===== Accueil DA v2 — structure de la version opérationnelle (header classique, split, en bref, fin) ===== */
+/* Nav actuelle : logo à gauche ; Actualités violet + pilule craie Contact | EN | ● Menu */
+.hud{position:fixed;top:0;left:0;right:0;z-index:100;padding:18px var(--gut);display:flex;align-items:center;justify-content:space-between;gap:1rem;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud-logo img{height:44px;width:auto;display:block}
+.hud-actions{display:flex;align-items:center;gap:.5rem}
+.hud-cta{display:inline-flex;align-items:center;padding:.85rem 1.25rem;border-radius:var(--r-pill);background:var(--violet);color:var(--chalk);font:700 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.3s var(--ease);box-shadow:0 4px 16px rgba(120,51,216,.35)}
+.hud-cta:hover{background:var(--chalk);color:var(--night)}
+.hud-cta-s{display:none}
+.hud-pill{display:flex;align-items:stretch;background:var(--chalk);color:var(--night);border-radius:var(--r-pill);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.hud-contact,.hud-lang{display:flex;align-items:center;padding:0 1rem;color:var(--night);font:500 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.25s var(--ease)}
+.hud-contact{border-radius:var(--r-pill) 0 0 var(--r-pill)}
+.hud-lang{border-left:1px solid rgba(12,12,14,.18)}
+.hud-menu{display:flex;align-items:center;gap:.6rem;border-left:1px solid rgba(12,12,14,.18);color:var(--night);padding:.85rem 1.1rem .85rem 1rem;border-radius:0 var(--r-pill) var(--r-pill) 0;font:500 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.25s var(--ease)}
+.hud-contact:hover,.hud-lang:hover,.hud-menu:hover{background:rgba(12,12,14,.07)}
+.hud-menu .dot{width:10px;height:10px;background:var(--violet)}
+
+/* === 01 Hero : slogan + split Media 85 / Production 15 (plein écran, comme la version opérationnelle) === */
+.split-hero{position:relative;min-height:100svh}
+.sp-top{position:absolute;top:98px;left:var(--gut);right:var(--gut);z-index:6;display:flex;align-items:center;gap:1.2rem;pointer-events:none}
+.sp-top-k{display:flex;align-items:center;gap:.6rem;margin:0;min-width:0;overflow:hidden;font:800 clamp(.95rem,1.6vw,1.15rem)/1.2 var(--f-main);white-space:nowrap;color:var(--chalk);text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.sp-top-k .dot{width:12px;height:12px;flex:none}
+.sp-top-sub{font:500 .72rem/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lilac);white-space:nowrap}
+.sp-top-cue{margin:0 0 0 auto;color:var(--chalk);white-space:nowrap}
+.sp-row{position:relative;height:100svh;min-height:620px;overflow:hidden;background:var(--night);--x:85%}
+.sp-half{position:absolute;inset:0;overflow:hidden;color:var(--chalk)}
+.sp-media{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.sp-production{clip-path:inset(0 0 0 var(--x))}
+.sp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-media .sp-img{object-position:center 35%}
+.sp-production .sp-img{filter:grayscale(.55) brightness(.5);object-position:70% center}
+.sp-veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(12,12,14,.86),rgba(12,12,14,.22) 58%,rgba(12,12,14,.12))}
+.sp-in{position:absolute;left:var(--gut);bottom:clamp(48px,10vh,110px);z-index:4;max-width:560px;padding:0}
+.sp-k{margin:0 0 14px;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.sp-t{font:900 clamp(2.8rem,6vw,5.4rem)/0.92 var(--f-main);letter-spacing:-.03em;margin:0 0 16px;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.sp-d{font:500 1.05rem/1.55 var(--f-main);color:var(--chalk);margin:0 0 28px;max-width:38ch;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.sp-open{display:inline-flex;align-items:center;gap:.5em;border:1px solid rgba(245,243,238,.5);background:rgba(12,12,14,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:.85em 1.5em;border-radius:var(--r-pill);font:700 .95rem/1 var(--f-main);color:var(--chalk);transition:.3s var(--ease)}
+.sp-open:hover{background:var(--violet);border-color:var(--violet)}
+.sp-edge{position:absolute;top:0;bottom:0;right:0;width:calc(100% - var(--x));margin:0;padding:clamp(150px,18vh,190px) 0 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;z-index:5}
+.sp-edge .label{text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.sp-edge strong{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font:900 clamp(2rem,min(9.6cqh,6.5vw),7.4rem)/1 var(--f-main);letter-spacing:-.02em;text-transform:uppercase;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+.sp-div{position:absolute;top:0;bottom:0;left:var(--x);width:1px;background:rgba(245,243,238,.28);z-index:7}
+.sp-toggle{position:absolute;top:50%;left:var(--x);transform:translate(-50%,-50%);z-index:8;width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,243,238,.55);background:rgba(12,12,14,.45);backdrop-filter:blur(12px);color:var(--chalk);display:grid;place-items:center;font-size:1.05rem;transition:.3s var(--ease)}
+.sp-toggle:hover{background:var(--violet);border-color:var(--violet)}
+
+/* === 02 ICT.RTV en bref === */
+.ha{padding:clamp(80px,11vw,140px) var(--gut);border-top:1px solid var(--line);position:relative}
+.ha-in{max-width:1320px;margin:0 auto}
+.ha-partners{margin-bottom:clamp(44px,6vw,72px)}
+.ha-partners>.label{display:block;margin-bottom:16px}
+.ha-mq{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;background:rgba(19,19,26,.55);border-radius:var(--r-photo)}
+.ha-mq-t{display:flex;gap:52px;width:max-content;animation:marq 30s linear infinite;white-space:nowrap}
+.ha-mq-t span{font:700 1.05rem/1 var(--f-main);color:var(--smoke);letter-spacing:-.01em}
+.ha-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(32px,5vw,80px);align-items:start}
+.ha-copy h3{font:800 clamp(2rem,4vw,3.4rem)/.98 var(--f-main);letter-spacing:-.025em;margin:16px 0 24px}
+.ha-copy h3 .block{margin:0 .04em}
+.ha-copy .lead{font:500 1.1rem/1.6 var(--f-main);color:var(--chalk-soft);margin:0 0 26px;max-width:48ch}
+.ha-vals{list-style:none;display:flex;gap:22px;flex-wrap:wrap;padding:0;margin:0 0 32px}
+.ha-vals li{display:flex;align-items:center;gap:.5em}
+.ha-vals .dot{width:8px;height:8px}
+.ha-cta{display:flex;gap:12px;flex-wrap:wrap;margin:0}
+.ha-cta .b-block{display:inline-flex;align-items:center;padding:.85em 1.5em;border-radius:var(--r-pill);background:var(--violet);color:var(--chalk);font:700 .95rem/1 var(--f-main);transition:.3s var(--ease)}
+.ha-cta .b-block:hover{background:var(--violet-bright)}
+.ha-cta .b-line{display:inline-flex;align-items:center;padding:.85em 1.5em;border-radius:var(--r-pill);border:1px solid var(--line);color:var(--chalk-soft);font:500 .95rem/1 var(--f-main);transition:.3s var(--ease)}
+.ha-cta .b-line:hover{border-color:var(--smoke);color:var(--chalk)}
+.ha-side{display:grid;gap:20px}
+.ha-card{background:var(--night-2);border-radius:var(--r-card);padding:26px 28px;box-shadow:var(--sh-card)}
+.ha-card>.label{display:block;margin-bottom:14px}
+.ha-soc{list-style:none;margin:0;padding:0;display:grid}
+.ha-soc li{border-top:1px solid var(--line)}
+.ha-soc li:first-child{border-top:0}
+.ha-soc a{display:flex;align-items:center;gap:12px;padding:11px 0;color:var(--chalk);transition:.25s var(--ease)}
+.ha-soc a:hover{padding-left:6px;color:var(--lilac)}
+.ha-soc-n{font:700 .98rem/1 var(--f-main);min-width:92px}
+.ha-soc-h{font-size:.68rem;color:var(--smoke)}
+.ha-soc-a{margin-left:auto;color:var(--lilac)}
+.ha-info{margin:0 0 22px;display:grid;gap:14px}
+.ha-info div{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:baseline}
+.ha-info dt{font-size:.66rem;color:var(--smoke);margin:0}
+.ha-info dd{margin:0;font:500 .96rem/1.4 var(--f-main);color:var(--chalk)}
+.ha-card .b-line{display:inline-flex;align-items:center;padding:.8em 1.35em;border-radius:var(--r-pill);border:1px solid var(--line);color:var(--chalk-soft);font:500 .9rem/1 var(--f-main);transition:.3s var(--ease)}
+.ha-card .b-line:hover{border-color:var(--smoke);color:var(--chalk)}
+
+/* === 03 Fin (footer opérationnel) === */
+.ch-end{background:var(--ink);padding:clamp(70px,10vw,120px) var(--gut) 32px}
+.ch-end-in{max-width:1320px;margin:0 auto}
+.ch-end h2{font:800 clamp(2.2rem,5vw,4rem)/.96 var(--f-main);letter-spacing:-.025em;margin:16px 0 44px}
+.ch-end h2 .block{margin:0 .04em}
+.end-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(36px,6vw,96px);align-items:start}
+.cinfo{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:10px}
+.cinfo a{font:500 1rem/1.4 var(--f-main);color:var(--chalk-soft);transition:.25s var(--ease)}
+.cinfo a:hover{color:var(--lilac)}
+.end-pages{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px}
+.end-pages a{font:700 1rem/1.3 var(--f-main);color:var(--chalk);transition:.25s var(--ease)}
+.end-pages a:hover{color:var(--lilac)}
+.end-f{max-width:1320px;margin:clamp(48px,7vw,80px) auto 0;padding-top:24px;border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.end-f img{height:44px;width:auto}
+.end-f .label{margin-right:auto}
+.end-top{display:inline-flex;align-items:center;gap:.4em;padding:.75em 1.25em;border:1px solid var(--line);border-radius:var(--r-pill);font:500 .85rem/1 var(--f-main);color:var(--chalk-soft);transition:.3s var(--ease)}
+.end-top:hover{border-color:var(--smoke);color:var(--chalk)}
+.b-btn{display:inline-flex;align-items:center;padding:.85em 1.5em;border-radius:var(--r-pill);background:var(--violet);color:var(--chalk);font:700 .95rem/1 var(--f-main);transition:.3s var(--ease)}
+.b-btn:hover{background:var(--violet-bright)}
+
+@media (max-width:880px){
+  .hud{padding:14px var(--gut)}
+  .hud-cta{padding:.72rem .9rem}
+  .hud-cta-l{display:none}.hud-cta-s{display:inline}
+  .hud-contact{display:none}.hud-lang{border-left:0;border-radius:var(--r-pill) 0 0 var(--r-pill)}
+  .hud-menu{padding:.72rem .85rem .72rem .75rem}
+  .sp-top{top:78px;left:var(--gut);right:var(--gut)}
+  .sp-top-sub,.sp-top-cue{display:none}
+  .sp-row{--x:84%;height:100svh;min-height:600px}
+  .sp-in{left:var(--gut);right:calc(100% - var(--x) + 16px);bottom:56px}
+  .sp-t{font-size:clamp(2.6rem,11vw,3.4rem)}
+  .sp-d{font-size:.98rem;margin-bottom:22px}
+  .sp-edge{width:calc(100% - var(--x));padding:120px 0 30px;justify-content:flex-end}
+  .sp-edge strong{flex:0 1 auto;justify-content:center;gap:.08em;font-size:clamp(1.05rem,4.4vw,1.4rem)}
+  .ha-grid,.end-grid{grid-template-columns:1fr}
+  .ha-info div{grid-template-columns:80px 1fr}
+  .end-pages{grid-template-columns:1fr 1fr;gap:10px 18px}
+  .ha-copy h3{font-size:clamp(1.9rem,8vw,2.6rem)}
+}
+</style>
+</head>
+<body>
+<div class="fx"></div>
+
+<header class="hud">
+  <a class="hud-logo" href="accueil.html" aria-label="ICT.RTV"><img src="img/logo-block.png" alt="ICT.RTV"></a>
+  <div class="hud-actions">
+    <a class="hud-cta" href="article.html"><span class="hud-cta-l">Actualités</span><span class="hud-cta-s">Actus</span></a>
+    <div class="hud-pill">
+      <a class="hud-contact" href="#end">Contact</a>
+      <a class="hud-lang" href="#" lang="en">EN</a>
+      <button class="hud-menu" type="button" aria-controls="menu"><i class="dot"></i><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="home">
+  <!-- 01 Slogan + split Créatifs / Média (structure opérationnelle) -->
+  <section class="split-hero">
+    <div class="sp-top">
+      <p class="sp-top-k"><i class="dot"></i><strong>Un Média, Plusieurs Possibilités.</strong><span class="sp-top-sub">Let's make it known</span></p>
+      <p class="label sp-top-cue">Survolez une face</p>
+    </div>
+    <div class="sp-row">
+      <div class="sp-half sp-media">
+        <img class="sp-img" src="img/media.webp" alt="">
+        <i class="sp-veil"></i>
+        <div class="sp-in">
+          <p class="label sp-k">02 — Programmes · Émissions · Podcasts</p>
+          <h2 class="sp-t">Média</h2>
+          <p class="sp-d">Le web média d'ICT University : programmes, émissions, podcasts, actualité, événements et musique.</p>
+          <a class="sp-open" href="#media">Ouvrir Média <span aria-hidden="true">←</span></a>
+        </div>
+      </div>
+      <a class="sp-half sp-production" href="creatifs.html" aria-label="Ouvrir Créatifs">
+        <img class="sp-img" src="img/production.webp" alt="">
+        <i class="sp-veil"></i>
+        <p class="sp-edge"><span class="label">01</span><strong><span>C</span><span>R</span><span>É</span><span>A</span><span>T</span><span>I</span><span>F</span><span>S</span></strong></p>
+      </a>
+      <i class="sp-div"></i>
+      <button class="sp-toggle" type="button" aria-label="Basculer vers Créatifs">→</button>
+    </div>
+  </section>
+
+  <!-- 02 ICT.RTV en bref (structure opérationnelle) -->
+  <section class="ha" id="media">
+    <div class="ha-in">
+      <div class="ha-partners">
+        <p class="label">Partenaires &amp; collaborations</p>
+        <div class="ha-mq" aria-hidden="true">
+          <div class="ha-mq-t">
+            <span>ONIES</span><span>Complexe sportif d'Olembé</span><span>V-Gaming / V-Groupe</span><span>Metrobonde</span><span>Miss Universe Cameroon</span><span>Tracon SARL</span><span>BaBal</span><span>Tchakala VIP</span>
+            <span>ONIES</span><span>Complexe sportif d'Olembé</span><span>V-Gaming / V-Groupe</span><span>Metrobonde</span><span>Miss Universe Cameroon</span><span>Tracon SARL</span><span>BaBal</span><span>Tchakala VIP</span>
+          </div>
+        </div>
+      </div>
+      <div class="ha-grid">
+        <div class="ha-copy">
+          <p class="label">Qui sommes-nous</p>
+          <h3>Le <span class="block">web média</span> d'ICT University</h3>
+          <p class="lead">ICT.RTV raconte l'actualité qui compte pour les jeunes Camerounais : vérifiée, sourcée et racontée avec leurs mots, en français et en anglais. 100 % numérique, sans antenne : nos contenus vivent sur le web et les réseaux sociaux.</p>
+          <ul class="ha-vals label"><li><i class="dot"></i>Direct</li><li><i class="dot"></i>Sourcé</li><li><i class="dot"></i>Proche</li></ul>
+          <p class="ha-cta"><a class="b-block" href="article.html">À propos d'ICT.RTV</a><a class="b-line" href="emission.html">Voir l'équipe</a></p>
+        </div>
+        <div class="ha-side">
+          <section class="ha-card">
+            <p class="label">Nos réseaux sociaux</p>
+            <ul class="ha-soc">
+              <li><a href="#"><span class="ha-soc-n">Instagram</span><span class="ha-soc-h label">@ict.rtv</span><span class="ha-soc-a" aria-hidden="true">↗</span></a></li>
+              <li><a href="#"><span class="ha-soc-n">TikTok</span><span class="ha-soc-h label">@ictrtv</span><span class="ha-soc-a" aria-hidden="true">↗</span></a></li>
+              <li><a href="#"><span class="ha-soc-n">YouTube</span><span class="ha-soc-h label">@ICT-RTV</span><span class="ha-soc-a" aria-hidden="true">↗</span></a></li>
+              <li><a href="#"><span class="ha-soc-n">Facebook</span><span class="ha-soc-h label">@ICT.RTVWeb</span><span class="ha-soc-a" aria-hidden="true">↗</span></a></li>
+              <li><a href="#"><span class="ha-soc-n">X</span><span class="ha-soc-h label">@ICTRTV</span><span class="ha-soc-a" aria-hidden="true">↗</span></a></li>
+            </ul>
+          </section>
+          <section class="ha-card">
+            <p class="label">Infos sur nous</p>
+            <dl class="ha-info">
+              <div><dt class="label">Statut</dt><dd>Web média étudiant d'ICT University</dd></div>
+              <div><dt class="label">Formats</dt><dd>Articles, programmes, émissions, podcasts, événements</dd></div>
+              <div><dt class="label">Langues</dt><dd>Français et anglais</dd></div>
+              <div><dt class="label">Basé à</dt><dd>Yaoundé, Cameroun</dd></div>
+            </dl>
+            <a class="b-line" href="#end">Nous contacter</a>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 Fin (footer opérationnel) -->
+  <footer class="ch-end" id="end">
+    <div class="ch-end-in">
+      <p class="label">Contact</p>
+      <h2>Faisons-le <span class="block">savoir</span></h2>
+      <div class="end-grid">
+        <div>
+          <ul class="cinfo">
+            <li><a href="mailto:contact@ictuniversity.tv">contact@ictuniversity.tv</a></li>
+            <li><a href="tel:+237600000000">Appeler +237 600 00 00 00</a></li>
+            <li><a href="#">WhatsApp ↗</a></li>
+            <li><a href="#">Instagram ↗</a></li>
+            <li><a href="#">TikTok ↗</a></li>
+            <li><a href="#">YouTube ↗</a></li>
+          </ul>
+          <a class="b-btn" href="#">Contact</a>
+        </div>
+        <nav aria-label="Toutes les pages">
+          <p class="label">Toutes les pages</p>
+          <ul class="end-pages">
+            <li><a href="#">À propos</a></li><li><a href="#">Notre équipe</a></li>
+            <li><a href="#">Programmes</a></li><li><a href="#">Services médias</a></li>
+            <li><a href="emission.html">Émissions</a></li><li><a href="creatifs.html">Créatifs</a></li>
+            <li><a href="article.html">Actualités</a></li><li><a href="#media">Média</a></li>
+            <li><a href="#">Événements</a></li><li><a href="#end">Contact</a></li>
+            <li><a href="#">Podcasts</a></li><li><a href="#">Demander un devis</a></li>
+            <li><a href="#">Musique</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <div class="end-f">
+      <img src="img/logo-block.png" alt="ICT.RTV">
+      <p class="label">© 2026 ICT.RTV · ICT University</p>
+      <a class="end-top" href="#main">Retour en haut ↑</a>
+    </div>
+  </footer>
+</main>
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.r').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
