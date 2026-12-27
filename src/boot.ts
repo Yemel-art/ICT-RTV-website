@@ -24,7 +24,10 @@ export function setServerBoot(b:Boot|null){serverBoot=b}
 export function getBoot():Boot|null{
  if(typeof document==='undefined')return serverBoot;
  if(clientBoot===undefined){try{const el=document.getElementById('ict-init');const j=el?JSON.parse(el.textContent||'{}'):null;
-  clientBoot=j&&typeof j==='object'&&!Array.isArray(j)?j as Boot:null}catch{clientBoot=null}}
+  clientBoot=j&&typeof j==='object'&&!Array.isArray(j)?j as Boot:null;
+  /* Public contact e-mail is kept out of #ict-init: home/contact carry it in a meta tag (server and client agree). */
+  const meta=document.querySelector('meta[name="ict-contact-email"]')?.getAttribute('content');
+  if(clientBoot&&meta)clientBoot.settings={...(clientBoot.settings||{}),email:meta}}catch{clientBoot=null}}
  return clientBoot}
 /** The boot data for the page being rendered (same pathname), else null (e.g. after a client-side navigation). */
 export function bootHere():Boot|null{const b=getBoot();if(!b)return null;const p=typeof location!=='undefined'?location.pathname:b.path;return b.path&&b.path===p?b:null}
