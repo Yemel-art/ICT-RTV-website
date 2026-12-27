@@ -5,7 +5,7 @@
    admin > Photos du site > Menu). Choosing a page hands over to the violet curtain (src/transition.ts),
    which covers the menu as it closes. Reduced motion: the index simply appears and disappears. */
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';import {useLocation,useNavigate} from 'react-router-dom';import gsap from 'gsap';
-import {PAGES,path,resolve,Lang,PageKey} from '../i18n/routes';import {NAV,UI} from '../i18n/messages';import {go} from '../transition';import {lockScroll} from '../scroll';import type {Slot} from '../slots';
+import {PAGES,path,resolve,Lang,PageKey} from '../i18n/routes';import {NAV,UI} from '../i18n/messages';import {go} from '../transition';import {lockScroll} from '../scroll';import {initSlots,type Slot} from '../slots';
 export {go} from '../transition';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -29,7 +29,7 @@ fr:{menu:'Menu',close:'Fermer',index:'Sommaire',pages:'pages',quote:'Demander un
 /* Preview photo: its own slot menu.<page> first, then a photo the site already has for that page. */
 const FALLBACK:Partial<Record<PageKey,string>>={about:'about.main',tv:'home.shows.1',services:'services.weddings.photo',home:'home.moments.1',media:'split.media',production:'split.production'};
 let slotCache:Promise<Record<string,Slot>>|null=null;
-const loadSlots=()=>slotCache??=fetch('/api/slots').then(r=>r.ok?r.json():{}).catch(()=>({}));
+const loadSlots=()=>slotCache??=(initSlots()?Promise.resolve(initSlots()!):fetch('/api/slots').then(r=>r.ok?r.json():{}).catch(()=>({})));
 
 export default function Nav({lang}:{lang:Lang}){
 const loc=useLocation(),nav=useNavigate(),cur=resolve(loc.pathname),other:Lang=lang==='en'?'fr':'en',t=T[lang];

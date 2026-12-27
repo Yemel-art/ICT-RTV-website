@@ -20,8 +20,11 @@ export function stopFilm(){io?.disconnect();mo?.disconnect();io=mo=null}
 
 /* Tones. GUESS: deep violets mixed from ICT Violet #7833D8 into Night (roughly 8-14%), flat, no gradients. */
 export const TONE={night:'#0C0C0E',violet:'#150D22',violetDeep:'#1A0F2C',plum:'#120C1B',red:'#1E0B0C',rose:'#200C18'};
-/** Ease the page background to a tone (1.2s). */
-export function setTone(c:string,dur=1.2){const r=document.documentElement;if(reduced()){r.style.setProperty('--tone',TONE.night);return}
+/** Ease the page background to a tone (1.2s). Skipped when the page already targets that tone
+    (the initial Night tint is in CSS): avoids a GSAP tween and a full style read on first paint. */
+let toneTarget:string=TONE.night;
+export function setTone(c:string,dur=1.2){const r=document.documentElement;if(reduced()){toneTarget=c;r.style.setProperty('--tone',TONE.night);return}
+if(c===toneTarget)return;toneTarget=c;
 gsap.to(r,{'--tone':c,duration:dur,ease:'power2.out',overwrite:'auto'})}
 /** The tone that goes with a show's accent colour (Angle Mort red, YAHBAD rose, otherwise violet). */
 export const showTone=(accent:string)=>/E10600/i.test(accent)?TONE.red:/FF3D8B/i.test(accent)?TONE.rose:TONE.violetDeep;

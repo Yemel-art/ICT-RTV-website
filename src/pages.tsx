@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n/routes';import {path} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';
-import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import Home from './Home';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {MediaPage} from './Sides';import {ProductionPage} from './Production';
+import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {MediaPage} from './Sides';import {ProductionPage} from './Production';
 const X={en:{tag:'We capture your moments. We preserve your memories.',// official wording
  tagFr:'Nous capturons vos moments. Nous préservons vos souvenirs.',/* DRAFT translation, to review */
  note:'All prices are starting prices and may vary depending on the nature, duration and specific requirements of the event. Additional services or special requests may attract additional charges. Clients are encouraged to contact ICT.RTV for a personalised quotation.',
@@ -18,7 +18,7 @@ return(<main id="main" className="page"><p className="label">ICT.RTV</p><h1>{NAV
 <L to={`${path('quote',lang)}?cat=${c.id}`} className="block btn">{x.quote} · {c[lang]}</L></section>))}
 <section className="cat"><h2>{x.more}</h2><dl>{EXTRA[lang].map((n,i)=><div key={i}><dt>{n}</dt><dd className="price">{x.nego}</dd></div>)}</dl></section></main>)}
 export default function Page({k,lang}:{k:PageKey;lang:Lang}){const x=X[lang];
-if(k==='home')return <Home lang={lang}/>;
+if(k==='home')return null;
 if(k==='services')return <ServicesPage lang={lang}/>;
 if(k==='production')return <ProductionPage lang={lang}/>;if(k==='media')return <MediaPage lang={lang}/>;
 if(k==='news')return <NewsList lang={lang}/>;
