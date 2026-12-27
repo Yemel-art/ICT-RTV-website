@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Créatifs · ICT.RTV — mockup DA v2 (base opérationnelle)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Chivo+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2.css">
+<style>
+/* ===== Créatifs — DA v2 sur la structure opérationnelle de Production.tsx ===== */
+.pr-hero{position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden}
+.pr-hero-bg{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.pr-hero-bg img{width:100%;height:100%;object-fit:cover;filter:grayscale(.35) brightness(.52);object-position:center 30%;animation:kb 24s ease-in-out infinite alternate}
+.pr-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to left,rgba(12,12,14,.9) 0%,rgba(12,12,14,.55) 45%,rgba(12,12,14,.3) 100%)}
+.pr-hero-in{width:100%;max-width:1320px;margin:0 auto;padding:140px var(--gut) 80px;display:flex;justify-content:flex-end}
+.pr-hero-copy{max-width:760px;text-align:right}
+.pr-hero-k{margin:0 0 20px}
+.pr-hero-h{font:900 clamp(3.2rem,9vw,7.6rem)/.88 var(--f-main);letter-spacing:-.035em;margin:0 0 20px;text-shadow:0 2px 28px rgba(0,0,0,.4)}
+.pr-hero-tag{font:800 clamp(1.15rem,2vw,1.6rem)/1.25 var(--f-main);letter-spacing:-.01em;margin:0 0 18px;max-width:26ch;margin-left:auto}
+.pr-hero-lead{font:500 1.05rem/1.65 var(--f-main);color:var(--chalk-soft);margin:0 0 30px;max-width:50ch;margin-left:auto}
+.pr-hero-cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:26px}
+.b-line{display:inline-flex;align-items:center;gap:.5em;padding:.85em 1.5em;border-radius:var(--r-pill);border:1px solid rgba(245,243,238,.45);background:rgba(12,12,14,.25);backdrop-filter:blur(12px);color:var(--chalk);font:500 .95rem/1 var(--f-main);transition:.3s var(--ease)}
+.b-line:hover{border-color:var(--chalk);background:rgba(245,243,238,.08)}
+
+.pr-sec{padding:clamp(70px,10vw,128px) var(--gut);border-top:1px solid var(--line)}
+.pr-sec:first-of-type{border-top:0}
+.pr-wrap{max-width:1320px;margin:0 auto}
+.pr-head{margin-bottom:clamp(32px,5vw,56px);max-width:820px}
+.pr-head .label{display:block;margin-bottom:14px}
+.pr-h2{font:800 clamp(2rem,4.6vw,3.8rem)/.98 var(--f-main);letter-spacing:-.025em;margin:0 0 16px}
+.pr-h2 .block{margin:0 .04em}
+.pr-sub{font:500 1.05rem/1.6 var(--f-main);color:var(--chalk-soft);margin:0;max-width:56ch}
+
+/* About */
+.pr-about-g{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(32px,5vw,80px);align-items:center}
+.pr-about-lead{font:500 1.08rem/1.65 var(--f-main);color:var(--chalk-soft);margin:0 0 18px;max-width:52ch}
+.pr-about-brand{font:500 1rem/1.65 var(--f-main);color:var(--smoke);margin:0 0 28px;max-width:54ch}
+.pr-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.pr-tags li{display:inline-flex;align-items:center;gap:.55em;padding:.55em .9em;border:1px solid var(--line);border-radius:var(--r-pill);font:500 .88rem/1 var(--f-main);color:var(--chalk)}
+.pr-tags li .label{color:var(--violet-bright);font-size:.68rem}
+.pr-about-ph{border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);aspect-ratio:4/3;background:var(--night-2)}
+.pr-about-ph img{width:100%;height:100%;object-fit:cover}
+
+/* Services */
+.pr-svc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(20px,3vw,32px)}
+.pr-svc{background:var(--night-2);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);display:flex;flex-direction:column;transition:.5s var(--ease-long)}
+.pr-svc:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,.6)}
+.pr-svc-feat{grid-column:1/-1;flex-direction:row}
+.pr-svc-ph{position:relative;overflow:hidden;flex:none}
+.pr-svc-ph img{width:100%;height:100%;object-fit:cover;transition:.6s var(--ease-long)}
+.pr-svc:hover .pr-svc-ph img{transform:scale(1.04)}
+.pr-svc-feat .pr-svc-ph{width:48%;aspect-ratio:auto;min-height:360px}
+.pr-svc:not(.pr-svc-feat) .pr-svc-ph{aspect-ratio:16/10}
+.pr-svc-n{position:absolute;top:14px;left:14px;background:rgba(12,12,14,.65);backdrop-filter:blur(10px);padding:.4em .7em;border-radius:var(--r-pill);color:var(--chalk)}
+.pr-svc-body{padding:26px 28px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+.pr-svc-feat .pr-svc-body{width:52%;justify-content:center;padding:36px 40px}
+.pr-svc-t{font:800 clamp(1.25rem,2vw,1.7rem)/1.1 var(--f-main);letter-spacing:-.015em;margin:0;text-transform:uppercase}
+.pr-svc-d{font:500 .98rem/1.55 var(--f-main);color:var(--chalk-soft);margin:0}
+.pr-svc-list{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:7px}
+.pr-svc-list li{font:500 .78rem/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--smoke);padding:.35em .6em;border:1px solid var(--line);border-radius:var(--r-pill)}
+.pr-svc-foot{margin-top:auto;padding-top:14px}
+.pr-more{display:inline-flex;align-items:center;gap:.45em;font:700 .92rem/1 var(--f-main);color:var(--lilac);border-bottom:1px solid var(--line);padding-bottom:.22em;transition:.3s var(--ease)}
+.pr-more:hover{color:var(--chalk);border-color:var(--chalk)}
+
+/* Event coverage */
+.pr-event-top{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,4vw,56px);align-items:center;margin-bottom:44px}
+.pr-event-ph{border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);aspect-ratio:16/10}
+.pr-event-ph img{width:100%;height:100%;object-fit:cover}
+.pr-event-lead{font:500 1.05rem/1.65 var(--f-main);color:var(--chalk-soft);margin:12px 0 22px}
+.pr-event-opts{list-style:none;margin:0 0 40px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pr-event-opts li{background:var(--night-2);border-radius:var(--r-card);padding:22px 24px;box-shadow:var(--sh-card);display:flex;flex-direction:column;gap:8px}
+.pr-event-opts .pr-en{color:var(--violet-bright)}
+.pr-event-opts h3{font:800 1rem/1.2 var(--f-main);letter-spacing:-.01em;margin:0;text-transform:uppercase}
+.pr-event-opts p{font:500 .9rem/1.5 var(--f-main);color:var(--chalk-soft);margin:0}
+.pr-pricing{border:1px solid var(--line);border-radius:var(--r-card);background:var(--night-2);overflow:hidden}
+.pr-pricing summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 28px}
+.pr-pricing summary::-webkit-details-marker{display:none}
+.pr-pricing summary .label{display:block;margin-bottom:8px}
+.pr-pricing-t{display:block;font:800 1.25rem/1.2 var(--f-main);margin-bottom:6px}
+.pr-pricing-n{display:block;font:500 .9rem/1.5 var(--f-main);color:var(--smoke)}
+.pr-pricing-ic{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);flex:none;position:relative}
+.pr-pricing-ic::before,.pr-pricing-ic::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.5px;background:var(--chalk);transform:translate(-50%,-50%)}
+.pr-pricing-ic::after{transform:translate(-50%,-50%) rotate(90deg);transition:.3s var(--ease)}
+.pr-pricing[open] .pr-pricing-ic::after{transform:translate(-50%,-50%) rotate(0)}
+.pr-pricing-body{padding:0 28px 28px}
+.pr-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-photo);margin-bottom:22px}
+.pr-table{width:100%;border-collapse:collapse;font:500 .9rem/1.3 var(--f-main);min-width:640px}
+.pr-table th,.pr-table td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.pr-table thead th{font:500 .68rem/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--lilac)}
+.pr-table tbody tr:last-child th,.pr-table tbody tr:last-child td{border-bottom:0}
+.pr-table tbody th{font-weight:700}
+.pr-pricing-cta{margin:20px 0 0}
+
+/* Packs */
+.pr-pack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.pr-pack{background:var(--night-2);border-radius:var(--r-card);padding:26px 24px;box-shadow:var(--sh-card);display:flex;flex-direction:column;gap:10px;transition:.4s var(--ease)}
+.pr-pack:hover{transform:translateY(-3px);background:var(--night-3)}
+.pr-pack-n{color:var(--violet-bright)}
+.pr-pack-t{font:800 1.15rem/1.15 var(--f-main);letter-spacing:-.01em;margin:0;text-transform:uppercase}
+.pr-pack-tg{font:500 .9rem/1.45 var(--f-main);color:var(--chalk-soft);margin:0}
+.pr-pack-tg .label{display:block;margin-bottom:3px;color:var(--smoke)}
+.pr-pack-list{list-style:none;margin:8px 0 16px;padding:0;display:grid;gap:7px}
+.pr-pack-list li{position:relative;padding-left:16px;font:500 .9rem/1.4 var(--f-main);color:var(--chalk-soft)}
+.pr-pack-list li::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--violet)}
+.pr-pack-cta{margin-top:auto;display:inline-flex;align-items:center;justify-content:space-between;gap:.5em;padding:.8em 1em;border:1px solid var(--line);border-radius:var(--r-pill);font:700 .86rem/1 var(--f-main);color:var(--chalk);transition:.3s var(--ease)}
+.pr-pack-cta:hover{border-color:var(--violet);background:var(--violet)}
+.pr-custom{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:linear-gradient(100deg,var(--night-2),var(--night-3));border:1px solid var(--line);border-radius:var(--r-card);padding:28px 32px}
+.pr-custom h3{font:800 1.35rem/1.2 var(--f-main);margin:8px 0 6px;text-transform:uppercase;letter-spacing:-.01em}
+.pr-custom p{margin:0;color:var(--chalk-soft);font:500 .95rem/1.5 var(--f-main);max-width:58ch}
+
+/* Community */
+.pr-cm-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,32px)}
+.pr-cm-card{background:var(--night-2);border-radius:var(--r-card);padding:30px 32px;box-shadow:var(--sh-card)}
+.pr-cm-card h3{font:800 1.15rem/1.2 var(--f-main);text-transform:uppercase;letter-spacing:-.01em;margin:0 0 18px}
+.pr-cm-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pr-cm-list li{display:flex;gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);font:500 .96rem/1.45 var(--f-main);color:var(--chalk-soft)}
+.pr-cm-list li:first-child{border-top:0}
+.pr-cm-list .label{color:var(--violet-bright);min-width:22px}
+.pr-levels{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.pr-levels li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-photo)}
+.pr-levels .label{color:var(--smoke);font-size:.66rem}
+.pr-levels strong{font:700 1rem/1 var(--f-main)}
+.pr-cm-note{font:500 .9rem/1.5 var(--f-main);color:var(--smoke);margin:0 0 20px}
+
+/* Portfolio */
+.pr-work-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.pr-filters{display:flex;gap:8px;flex-wrap:wrap}
+.pr-filters button{padding:.55em .9em;border:1px solid var(--line);border-radius:var(--r-pill);font:500 .82rem/1 var(--f-main);color:var(--chalk-soft);transition:.25s var(--ease)}
+.pr-filters button[aria-pressed="true"],.pr-filters button:hover{background:var(--chalk);color:var(--night);border-color:var(--chalk)}
+.pr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:0;padding:0;list-style:none}
+.pr-work-it{position:relative;border-radius:var(--r-photo);overflow:hidden;background:var(--night-2);box-shadow:var(--sh-card)}
+.pr-work-it img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:.6s var(--ease-long)}
+.pr-work-it:hover img{transform:scale(1.04)}
+.pr-work-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}
+.pr-work-cap .label{color:var(--lilac)}
+.pr-work-cap .sample{color:var(--smoke);font-size:.64rem}
+.pr-work-note{font:500 .82rem/1.5 var(--f-mono);color:var(--smoke);margin:20px 0 0}
+
+/* Why */
+.pr-why{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(32px,5vw,80px);align-items:start}
+.pr-why-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pr-why-list li{background:var(--night-2);border-radius:var(--r-card);padding:22px 24px;box-shadow:var(--sh-card)}
+.pr-why-n{color:var(--violet-bright);display:block;margin-bottom:10px}
+.pr-why-list h3{font:800 1.05rem/1.2 var(--f-main);margin:0 0 8px}
+.pr-why-list p{font:500 .9rem/1.55 var(--f-main);color:var(--chalk-soft);margin:0}
+
+/* Final CTA */
+.pr-cta{background:var(--ink);border-top:1px solid var(--line);padding:clamp(80px,12vw,150px) var(--gut)}
+.pr-cta-in{background:var(--night-2);border:1px solid var(--line);border-radius:var(--r-card);padding:clamp(34px,6vw,70px);box-shadow:var(--sh-soft);max-width:1320px;margin:0 auto}
+.pr-cta-h{font:800 clamp(2.2rem,5.5vw,4.6rem)/.95 var(--f-main);letter-spacing:-.03em;margin:14px 0 18px}
+.pr-cta-h .block{margin:0 .04em}
+.pr-cta-d{font:500 1.08rem/1.6 var(--f-main);color:var(--chalk-soft);max-width:52ch;margin:0 0 30px}
+.pr-cta-btns{display:flex;gap:12px;flex-wrap:wrap}
+
+/* Other side */
+.pr-other{position:relative;display:block;overflow:hidden;min-height:400px}
+.pr-other img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.5) brightness(.45);transition:.6s var(--ease-long)}
+.pr-other:hover img{transform:scale(1.03);filter:grayscale(.3) brightness(.55)}
+.pr-other-in{position:relative;z-index:2;max-width:1320px;margin:0 auto;padding:clamp(70px,10vw,120px) var(--gut);display:flex;flex-direction:column;justify-content:flex-end;min-height:400px}
+.pr-other-in h2{font:900 clamp(2.4rem,6vw,4.8rem)/.94 var(--f-main);letter-spacing:-.03em;margin:10px 0 18px}
+.pr-other-in .go{display:inline-flex;align-items:center;gap:.5em;align-self:flex-start;padding:.85em 1.5em;border-radius:var(--r-pill);background:var(--violet);color:var(--chalk);font:700 .95rem/1 var(--f-main);transition:.3s var(--ease)}
+.pr-other-in .go:hover{background:var(--violet-bright)}
+
+@media (max-width:980px){
+  .pr-hero-in{padding-top:110px}
+  .pr-hero-copy{text-align:left;margin-left:0}
+  .pr-hero-tag,.pr-hero-lead{margin-left:0}
+  .pr-hero-cta{justify-content:flex-start}
+  .pr-about-g,.pr-svc-grid,.pr-event-top,.pr-cm-grid,.pr-why{grid-template-columns:1fr}
+  .pr-svc-feat{flex-direction:column}
+  .pr-svc-feat .pr-svc-ph,.pr-svc-feat .pr-svc-body{width:100%;min-height:0}
+  .pr-svc-feat .pr-svc-body{padding:26px 28px 28px}
+  .pr-event-opts{grid-template-columns:1fr 1fr}
+  .pr-pack-grid{grid-template-columns:1fr 1fr}
+  .pr-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:620px){
+  .pr-event-opts,.pr-pack-grid,.pr-why-list,.pr-grid{grid-template-columns:1fr}
+  .pr-event-ph{aspect-ratio:16/10}
+}
+</style>
+</head>
+<body>
+<div class="fx"></div>
+
+<header class="hud">
+  <a class="hud-logo" href="accueil.html" aria-label="ICT.RTV"><img src="img/logo-block.png" alt="ICT.RTV"></a>
+  <div class="hud-actions">
+    <a class="hud-cta" href="article.html"><span class="hud-cta-l">Actualités</span><span class="hud-cta-s">Actus</span></a>
+    <div class="hud-pill">
+      <a class="hud-contact" href="#cta">Contact</a>
+      <a class="hud-lang" href="#" lang="en">EN</a>
+      <button class="hud-menu" type="button" aria-controls="menu"><i class="dot"></i><span>Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="pr-page">
+  <!-- A — HERO (même structure : plein écran, texte à droite, « Créatifs ») -->
+  <header class="pr-hero">
+    <div class="pr-hero-bg"><img src="img/production.webp" alt=""></div>
+    <div class="pr-hero-in">
+      <div class="pr-hero-copy">
+        <p class="label pr-hero-k">01 — ICT.RTV · Studio de production créative &amp; de communication</p>
+        <h1 class="pr-hero-h">Créatifs</h1>
+        <p class="pr-hero-tag">Une créativité qui rassemble. Des contenus qui inspirent.</p>
+        <p class="pr-hero-lead">Nous transformons les idées en expériences visuelles fortes et en solutions de communication pertinentes. De la production audiovisuelle à la stratégie digitale, nous aidons les marques à raconter leur histoire et à se démarquer.</p>
+        <div class="pr-hero-cta">
+          <a class="b-line" href="#services">Explorer nos services</a>
+          <a class="b-btn" href="#cta">Lancer un projet <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="label" style="color:var(--smoke)">Visuel d'exemple · Nappy.co</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 01 - ABOUT -->
+  <section class="pr-sec" id="about">
+    <div class="pr-wrap pr-about-g">
+      <div>
+        <p class="label">01 — À propos de notre studio</p>
+        <h2 class="pr-h2">Des esprits créatifs.<br>Des <span class="block">histoires</span> fortes.</h2>
+        <p class="pr-about-lead">Chez ICT.RTV, la créativité rencontre la stratégie. Nous associons narration visuelle, expertise digitale et réflexion innovante pour aider les particuliers et les organisations à communiquer avec impact.</p>
+        <p class="pr-about-brand">ICT.RTV est un studio créatif spécialisé en production audiovisuelle, communication digitale, développement web et solutions créatives. Nous aidons les entreprises, les marques, les organisations et les particuliers à construire leur identité, renforcer leur présence digitale et raconter leur histoire.</p>
+        <ul class="pr-tags">
+          <li><span class="label">01</span> Audiovisuel</li>
+          <li><span class="label">02</span> Communication digitale</li>
+          <li><span class="label">03</span> Design graphique &amp; branding</li>
+          <li><span class="label">04</span> Conception &amp; développement web</li>
+          <li><span class="label">05</span> Solutions créatives</li>
+        </ul>
+      </div>
+      <figure class="pr-about-ph"><img src="img/about.webp" alt=""></figure>
+    </div>
+  </section>
+
+  <!-- 02 - SERVICES -->
+  <section class="pr-sec" id="services">
+    <div class="pr-wrap">
+      <header class="pr-head">
+        <p class="label">02 — Nos services</p>
+        <h2 class="pr-h2">Nos <span class="block">services.</span></h2>
+        <p class="pr-sub">Cinq expertises complémentaires, une seule équipe. Chaque service a sa page dédiée.</p>
+      </header>
+      <div class="pr-svc-grid">
+        <article class="pr-svc pr-svc-feat">
+          <div class="pr-svc-ph"><img src="img/svc-audiovisual.webp" alt=""><span class="label pr-svc-n">01</span></div>
+          <div class="pr-svc-body">
+            <h3 class="pr-svc-t">Production audiovisuelle</h3>
+            <p class="pr-svc-d">Vidéos, reportages, spots publicitaires, captation d'événements et post-production : une image qui raconte et qui reste.</p>
+            <ul class="pr-svc-list"><li>Réalisation vidéo</li><li>Montage &amp; étalonnage</li><li>Motion design</li><li>Captation multi-caméras</li></ul>
+            <div class="pr-svc-foot"><a class="pr-more" href="#work">Découvrir <span aria-hidden="true">→</span></a></div>
+          </div>
+        </article>
+        <article class="pr-svc">
+          <div class="pr-svc-ph"><img src="img/svc-digital.webp" alt=""><span class="label pr-svc-n">02</span></div>
+          <div class="pr-svc-body">
+            <h3 class="pr-svc-t">Communication digitale</h3>
+            <p class="pr-svc-d">Stratégie de contenu, réseaux sociaux et gestion de communauté pour exister là où votre public passe son temps.</p>
+            <ul class="pr-svc-list"><li>Réseaux sociaux</li><li>Gestion de communauté</li><li>Campagnes</li></ul>
+            <div class="pr-svc-foot"><a class="pr-more" href="#community">Découvrir <span aria-hidden="true">→</span></a></div>
+          </div>
+        </article>
+        <article class="pr-svc">
+          <div class="pr-svc-ph"><img src="img/svc-graphic.webp" alt=""><span class="label pr-svc-n">03</span></div>
+          <div class="pr-svc-body">
+            <h3 class="pr-svc-t">Design graphique &amp; branding</h3>
+            <p class="pr-svc-d">Logo, identité visuelle, charte graphique et supports de communication : un système cohérent, reconnaissable au premier regard.</p>
+            <ul class="pr-svc-list"><li>Logo &amp; identité</li><li>Charte graphique</li><li>Print &amp; digital</li></ul>
+            <div class="pr-svc-foot"><a class="pr-more" href="#packages">Découvrir <span aria-hidden="true">→</span></a></div>
+          </div>
+        </article>
+        <article class="pr-svc">
+          <div class="pr-svc-ph"><img src="img/svc-web.webp" alt=""><span class="label pr-svc-n">04</span></div>
+          <div class="pr-svc-body">
+            <h3 class="pr-svc-t">Conception &amp; développement web</h3>
+            <p class="pr-svc-d">Sites vitrines, plateformes et expériences sur mesure : rapides, clairs et pensés pour être utilisés au téléphone.</p>
+            <ul class="pr-svc-list"><li>Sites vitrines</li><li>UX / UI</li><li>Intégration</li></ul>
+            <div class="pr-svc-foot"><a class="pr-more" href="#work">Découvrir <span aria-hidden="true">→</span></a></div>
+          </div>
+        </article>
+        <article class="pr-svc">
+          <div class="pr-svc-ph"><img src="img/svc-creative.webp" alt=""><span class="label pr-svc-n">05</span></div>
+          <div class="pr-svc-body">
+            <h3 class="pr-svc-t">Solutions créatives</h3>
+            <p class="pr-svc-d">Concept, direction artistique et campagnes sur mesure : une idée forte, pensée pour vos objectifs et votre budget.</p>
+            <ul class="pr-svc-list"><li>Concept créatif</li><li>Direction artistique</li><li>Sur mesure</li></ul>
+            <div class="pr-svc-foot"><a class="pr-more" href="#cta">Découvrir <span aria-hidden="true">→</span></a></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 - COUVERTURE D'ÉVÉNEMENTS -->
+  <section class="pr-sec" id="event-coverage">
+    <div class="pr-wrap">
+      <header class="pr-head">
+        <p class="label">03 — Couverture d'événements</p>
+        <h2 class="pr-h2">Couverture <span class="block">d'événements</span></h2>
+        <p class="pr-sub">Photos, vidéos, diffusion en direct : nous capturons vos moments et préservons vos souvenirs.</p>
+      </header>
+      <div class="pr-event-top">
+        <figure class="pr-event-ph"><img src="img/event-coverage.webp" alt=""></figure>
+        <div>
+          <p class="label">Options</p>
+          <p class="pr-event-lead">Un dispositif adaptable à chaque format : mariages, anniversaires, réunions, conférences, concerts et événements de campus.</p>
+          <a class="b-line" href="#cta">Demander un devis événement →</a>
+        </div>
+      </div>
+      <ol class="pr-event-opts">
+        <li><span class="label pr-en">01</span><h3>Photos seules</h3><p>Reportage photo complet, retouche et galerie livrée.</p></li>
+        <li><span class="label pr-en">02</span><h3>Vidéos seules</h3><p>Captation vidéo, montage et livraison des formats réseaux.</p></li>
+        <li><span class="label pr-en">03</span><h3>Photos &amp; vidéos</h3><p>Le duo complet pour couvrir chaque moment de la journée.</p></li>
+        <li><span class="label pr-en">04</span><h3>Photos, vidéos &amp; live</h3><p>Le dispositif complet, avec diffusion en direct.</p></li>
+        <li><span class="label pr-en">05</span><h3>Couverture mobile</h3><p>Une équipe légère qui suit l'événement au plus près.</p></li>
+        <li><span class="label pr-en">06</span><h3>Albums &amp; agrandissements</h3><p>Conception et impression d'albums photo et tirages.</p></li>
+      </ol>
+      <details class="pr-pricing">
+        <summary>
+          <span>
+            <span class="label">Grille tarifaire</span>
+            <span class="pr-pricing-t">Photos, vidéos &amp; diffusion en direct</span>
+            <span class="pr-pricing-n">Tarifs de départ par formule et par type d'événement — personnalisables selon vos besoins.</span>
+          </span>
+          <span class="pr-pricing-ic" aria-hidden="true"></span>
+        </summary>
+        <div class="pr-pricing-body">
+          <div class="pr-table-wrap">
+            <table class="pr-table">
+              <thead><tr><th>Formule</th><th>Mariages</th><th>Anniversaires</th><th>Réunions</th><th>Conférences</th><th>Concerts</th></tr></thead>
+              <tbody>
+                <tr><th>Photos seules</th><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td></tr>
+                <tr><th>Photos &amp; vidéos</th><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td></tr>
+                <tr><th>Photos, vidéos &amp; live</th><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td><td>Sur devis</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="pr-pricing-cta"><a class="b-btn" href="#cta">Demander un devis →</a></p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 04 - PACKS CRÉATIFS -->
+  <section class="pr-sec" id="packages">
+    <div class="pr-wrap">
+      <header class="pr-head">
+        <p class="label">04 — Packs créatifs</p>
+        <h2 class="pr-h2">Nos <span class="block">packs créatifs</span></h2>
+        <p class="pr-sub">Des solutions créatives complètes, pensées autour de vos ambitions.</p>
+      </header>
+      <div class="pr-pack-grid">
+        <article class="pr-pack">
+          <span class="label pr-pack-n">Pack 01</span>
+          <h3 class="pr-pack-t">Pack Identité de marque</h3>
+          <p class="pr-pack-tg"><span class="label">Pour</span>Startups et entrepreneurs.</p>
+          <span class="label">Inclus</span>
+          <ul class="pr-pack-list"><li>Création de logo</li><li>Palette &amp; typographie</li><li>Identité visuelle de base</li><li>Cartes de visite</li></ul>
+          <a class="pr-pack-cta" href="#cta">Demander ce pack <span>→</span></a>
+        </article>
+        <article class="pr-pack">
+          <span class="label pr-pack-n">Pack 02</span>
+          <h3 class="pr-pack-t">Pack Démarrage digital</h3>
+          <p class="pr-pack-tg"><span class="label">Pour</span>Nouvelles entreprises.</p>
+          <span class="label">Inclus</span>
+          <ul class="pr-pack-list"><li>Site web d'entreprise de base</li><li>Comptes réseaux sociaux</li><li>Créations graphiques de base</li><li>Consultation digitale</li></ul>
+          <a class="pr-pack-cta" href="#cta">Demander ce pack <span>→</span></a>
+        </article>
+        <article class="pr-pack">
+          <span class="label pr-pack-n">Pack 03</span>
+          <h3 class="pr-pack-t">Pack Création de contenu</h3>
+          <p class="pr-pack-tg"><span class="label">Pour</span>Marques et organisations.</p>
+          <span class="label">Inclus</span>
+          <ul class="pr-pack-list"><li>Photographie professionnelle</li><li>Vidéos courtes</li><li>Contenus promotionnels</li><li>Visuels réseaux sociaux</li></ul>
+          <a class="pr-pack-cta" href="#cta">Demander ce pack <span>→</span></a>
+        </article>
+        <article class="pr-pack">
+          <span class="label pr-pack-n">Pack 04</span>
+          <h3 class="pr-pack-t">Pack Communication digitale</h3>
+          <p class="pr-pack-tg"><span class="label">Pour</span>Entreprises en croissance.</p>
+          <span class="label">Inclus</span>
+          <ul class="pr-pack-list"><li>Gestion de communauté</li><li>Gestion des réseaux sociaux</li><li>Planification mensuelle</li><li>Suivi &amp; rapports mensuels</li></ul>
+          <a class="pr-pack-cta" href="#cta">Demander ce pack <span>→</span></a>
+        </article>
+      </div>
+      <div class="pr-custom">
+        <div>
+          <p class="label">Option 05</p>
+          <h3>Solutions créatives sur mesure</h3>
+          <p>Vous avez un projet qui ne rentre dans aucune case ? Parlons-en : nous construisons l'offre autour de vos objectifs.</p>
+        </div>
+        <a class="b-btn" href="#cta">Demander un devis →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 - COMMUNITY MANAGEMENT -->
+  <section class="pr-sec" id="community">
+    <div class="pr-wrap">
+      <header class="pr-head">
+        <p class="label">05 — Communication digitale · Community management</p>
+        <h2 class="pr-h2">Gestion de <span class="block">communauté.</span></h2>
+        <p class="pr-sub">Un accompagnement ponctuel ou mensuel, adapté à votre rythme et à vos objectifs.</p>
+      </header>
+      <div class="pr-cm-grid">
+        <div class="pr-cm-card">
+          <h3>Services ponctuels</h3>
+          <ol class="pr-cm-list">
+            <li><span class="label">01</span><span>Audit de votre présence en ligne</span></li>
+            <li><span class="label">02</span><span>Stratégie éditoriale et ligne de contenu</span></li>
+            <li><span class="label">03</span><span>Création de contenus pour les réseaux</span></li>
+            <li><span class="label">04</span><span>Campagnes de communication ponctuelles</span></li>
+            <li><span class="label">05</span><span>Formation de vos équipes aux bons réflexes</span></li>
+          </ol>
+        </div>
+        <div class="pr-cm-card">
+          <h3>Gestion mensuelle</h3>
+          <ul class="pr-levels">
+            <li><span class="label">Niveau 01</span><strong>Essentiel</strong></li>
+            <li><span class="label">Niveau 02</span><strong>Professionnel</strong></li>
+            <li><span class="label">Niveau 03</span><strong>Premium</strong></li>
+          </ul>
+          <p class="pr-cm-note">Le périmètre de chaque niveau est défini avec vous selon vos besoins.</p>
+          <a class="b-line" href="#cta">Parler de votre communauté →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 - PORTFOLIO -->
+  <section class="pr-sec" id="work">
+    <div class="pr-wrap">
+      <header class="pr-head">
+        <p class="label">06 — Portfolio</p>
+        <h2 class="pr-h2">Nos <span class="block">réalisations.</span></h2>
+        <p class="pr-sub">Des images, des identités et des campagnes qui racontent des histoires — les nôtres et les vôtres.</p>
+      </header>
+      <div class="pr-work-bar">
+        <div class="pr-filters" role="group" aria-label="Filtrer les réalisations">
+          <button type="button" aria-pressed="true">Tout</button>
+          <button type="button" aria-pressed="false">Photographie</button>
+          <button type="button" aria-pressed="false">Vidéographie</button>
+          <button type="button" aria-pressed="false">Design graphique</button>
+          <button type="button" aria-pressed="false">Branding</button>
+          <button type="button" aria-pressed="false">Sites web</button>
+        </div>
+        <p class="label" style="margin:0">6 réalisations</p>
+      </div>
+      <ul class="pr-grid">
+        <li class="pr-work-it"><img src="img/work-12.webp" alt=""><div class="pr-work-cap"><span class="label">Photographie</span><span class="label sample">Visuel d'exemple</span></div></li>
+        <li class="pr-work-it"><img src="img/work-1.webp" alt=""><div class="pr-work-cap"><span class="label">Vidéographie</span><span class="label sample">Visuel d'exemple</span></div></li>
+        <li class="pr-work-it"><img src="img/work-10.webp" alt=""><div class="pr-work-cap"><span class="label">Design graphique</span><span class="label sample">Visuel d'exemple</span></div></li>
+        <li class="pr-work-it"><img src="img/work-13.webp" alt=""><div class="pr-work-cap"><span class="label">Vidéographie</span><span class="label sample">Visuel d'exemple</span></div></li>
+        <li class="pr-work-it"><img src="img/work-3.webp" alt=""><div class="pr-work-cap"><span class="label">Communication digitale</span><span class="label sample">Visuel d'exemple</span></div></li>
+        <li class="pr-work-it"><img src="img/work-2.webp" alt=""><div class="pr-work-cap"><span class="label">Couverture d'événements</span><span class="label sample">Visuel d'exemple</span></div></li>
+      </ul>
+      <p class="pr-work-note">Visuels d'exemple (Nappy.co) — remplacés par vos photos dans l'administration.</p>
+    </div>
+  </section>
+
+  <!-- 07 - POURQUOI ICT.RTV -->
+  <section class="pr-sec">
+    <div class="pr-wrap pr-why">
+      <div>
+        <p class="label">07 — Pourquoi choisir ICT.RTV ?</p>
+        <h2 class="pr-h2">Plus qu'un studio créatif.<br>Votre <span class="block">partenaire</span> en communication.</h2>
+      </div>
+      <ul class="pr-why-list">
+        <li><span class="label pr-why-n">01</span><h3>Excellence créative</h3><p>Chaque projet est abordé avec une exigence artistique et une attention particulière aux détails.</p></li>
+        <li><span class="label pr-why-n">02</span><h3>Production professionnelle</h3><p>Des outils, des méthodes et des standards de qualité professionnels à chaque étape.</p></li>
+        <li><span class="label pr-why-n">03</span><h3>Solutions intégrées</h3><p>Audiovisuel, design, web et communication réunis dans une réponse cohérente.</p></li>
+        <li><span class="label pr-why-n">04</span><h3>Services sur mesure</h3><p>Chaque solution est pensée autour de vos objectifs, de votre identité et de votre budget.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 08 - CTA FINAL -->
+  <section class="pr-cta" id="cta">
+    <div class="pr-cta-in">
+      <p class="label">08 — Démarrer un projet</p>
+      <h2 class="pr-cta-h">Un projet en tête ?<br><span class="block">Donnons-lui vie.</span></h2>
+      <p class="pr-cta-d">Besoin de contenus visuels professionnels, d'une présence digitale forte ou d'une solution créative complète ? ICT.RTV est prêt à vous aider.</p>
+      <div class="pr-cta-btns">
+        <a class="b-btn" href="accueil.html#end">Lancer un projet →</a>
+        <a class="b-line" href="accueil.html#end">Nous contacter</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- L'AUTRE FACE — MÉDIA -->
+  <a class="pr-other" href="accueil.html#media">
+    <img src="img/media.webp" alt="">
+    <div class="pr-other-in">
+      <p class="label">L'autre face · 02</p>
+      <h2>Média</h2>
+      <span class="go">Voir le Média <span aria-hidden="true">→</span></span>
+    </div>
+  </a>
+</main>
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.r').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
