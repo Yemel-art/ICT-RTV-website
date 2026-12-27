@@ -256,3 +256,26 @@ body::after{content:"";position:fixed;inset:0;z-index:200;pointer-events:none;op
   .r{opacity:1;transform:none}
 }
 
+/* ===== En-tête opérationnel (version actuelle) : logo + Actualités violet + pilule craie Contact | EN | ● Menu ===== */
+.hud{position:fixed;top:0;left:0;right:0;z-index:100;padding:18px var(--gut);display:flex;align-items:center;justify-content:space-between;gap:1rem;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud-logo img{height:44px;width:auto;display:block}
+.hud-actions{display:flex;align-items:center;gap:.5rem}
+.hud-cta{display:inline-flex;align-items:center;padding:.85rem 1.25rem;border-radius:var(--r-pill);background:var(--violet);color:var(--chalk);font:700 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.3s var(--ease);box-shadow:0 4px 16px rgba(120,51,216,.35)}
+.hud-cta:hover{background:var(--chalk);color:var(--night)}
+.hud-cta-s{display:none}
+.hud-pill{display:flex;align-items:stretch;background:var(--chalk);color:var(--night);border-radius:var(--r-pill);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.hud-contact,.hud-lang{display:flex;align-items:center;padding:0 1rem;color:var(--night);font:500 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.25s var(--ease)}
+.hud-contact{border-radius:var(--r-pill) 0 0 var(--r-pill)}
+.hud-lang{border-left:1px solid rgba(12,12,14,.18)}
+.hud-menu{display:flex;align-items:center;gap:.6rem;border-left:1px solid rgba(12,12,14,.18);color:var(--night);padding:.85rem 1.1rem .85rem 1rem;border-radius:0 var(--r-pill) var(--r-pill) 0;font:500 .78rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;transition:.25s var(--ease)}
+.hud-contact:hover,.hud-lang:hover,.hud-menu:hover{background:rgba(12,12,14,.07)}
+.hud-menu .dot{width:10px;height:10px;background:var(--violet)}
+@media (max-width:639px){
+  .hud{padding:14px var(--gut)}
+  .hud-cta{padding:.72rem .9rem}
+  .hud-cta-l{display:none}.hud-cta-s{display:inline}
+  .hud-contact{display:none}.hud-lang{border-left:0;border-radius:var(--r-pill) 0 0 var(--r-pill)}
+  .hud-menu{padding:.72rem .85rem .72rem .75rem}
+}
+

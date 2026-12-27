@@ -40,17 +40,22 @@
 </head>
 <body>
 <div class="fx"></div>
-<header class="top"><div class="top-bar">
-  <a class="logo" href="accueil.html"><img src="../public/brand/logo-block.png" alt="ICT.RTV" style="height:34px"></a>
-  <span class="top-spacer"></span>
-  <a class="lang" href="#" lang="en">EN</a>
-</div></header>
-<a class="menu-pill" href="#"><span class="dot"></span> Menu <span class="sep"></span> <span class="lang-mini">FR</span></a>
+<header class="hud">
+  <a class="hud-logo" href="accueil.html" aria-label="ICT.RTV"><img src="img/logo-block.png" alt="ICT.RTV"></a>
+  <div class="hud-actions">
+    <a class="hud-cta" href="accueil.html"><span class="hud-cta-l">Actualités</span><span class="hud-cta-s">Actus</span></a>
+    <div class="hud-pill">
+      <a class="hud-contact" href="accueil.html#end">Contact</a>
+      <a class="hud-lang" href="#" lang="en">EN</a>
+      <button class="hud-menu" type="button" aria-controls="menu"><i class="dot"></i><span>Menu</span></button>
+    </div>
+  </div>
+</header>
 
 <main class="art">
   <div class="art-in">
     <div class="art-top">
-      <p class="crumb label smoke"><a href="accueil.html">Accueil</a> / <a href="#">Actualités</a> / <span style="color:var(--lilac)">Culture</span></p>
+      <p class="crumb label"><a href="accueil.html">← Retour aux actualités</a></p>
       <h1 class="art-title">Une nouvelle <span class="block">vague</span> de stars au Cameroun</h1>
       <p class="art-meta label smoke"><span>Culture</span><span>27 décembre 2026</span><span>Par Aline Nkolo</span></p>
     </div>
@@ -87,17 +92,6 @@
   </div>
 </main>
 
-<footer class="foot">
-  <div class="foot-grid">
-    <div>
-      <h2 class="foot-h">Fait par la <span class="block">Gen Z</span><br>pour les jeunes Camerounais.</h2>
-      <p>Le web média étudiant d'ICT University. En français et en anglais, parce que nos voix parlent les deux.</p>
-    </div>
-    <div><p class="label">Nous joindre</p><ul><li><a href="#">contact@ictuniversity.tv</a></li><li><a href="#">+237 600 00 00 00</a></li></ul></div>
-    <div><p class="label">Le média</p><ul><li><a href="accueil.html">Accueil</a></li><li><a href="#">Actualités</a></li><li><a href="#">Créatifs</a></li></ul></div>
-  </div>
-  <div class="foot-bot"><span>© 2026 ICT.RTV · ICT University</span><span>Douala · Cameroun — <a href="#" style="color:var(--lilac)">English</a></span></div>
-</footer>
 <script>const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.r').forEach(el=>io.observe(el));</script>
 </body>
 </html>
