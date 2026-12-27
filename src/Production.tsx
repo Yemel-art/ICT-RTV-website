@@ -6,14 +6,14 @@
    labelled as sample visuals). Prices: /api/prices (editable in the admin), falling back to DEFAULTS.
    prefers-reduced-motion: no parallax, no reveals; the video intro and the dot-grid wave are handled elsewhere. */
 import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 'react-router-dom';
-import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';
-import L from './components/L';import {useSlots,type Slot} from './slots';import {useReveal} from './reveal';
+import L from './components/L';import {useSlots,type Slot,Pic} from './slots';import {useReveal} from './reveal';
 import {CATS,DEFAULTS,fcfaFull} from './data/services';
 import {P_EVENT_TYPES,P_WORK,pick,type ProdService,type EventOpt,type Pack} from './data/production';
 import {useProdContent,type LocalUI,type ProdContent} from './data/prodContent';
 import {Other} from './Sides';
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 type UI=LocalUI;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -27,7 +27,7 @@ function pic(sl:Record<string,Slot>,id:string,fallback:string,large=false){
 }
 function useHeroParallax(root:React.RefObject<HTMLElement>){
  useEffect(()=>{const el=root.current;if(!el||reduced())return;
-  const ctx=gsap.context(()=>{gsap.to('.side-hero-bg>img',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'.side-hero',start:'top top',end:'bottom top',scrub:true}})},el);
+  const ctx=gsap.context(()=>{gsap.to('.side-hero-bg img',{yPercent:12,scale:1.06,ease:'none',scrollTrigger:{trigger:'.side-hero',start:'top top',end:'bottom top',scrub:true}})},el);
   requestAnimationFrame(()=>ScrollTrigger.refresh());return()=>ctx.revert()},[]);
 }
 
@@ -35,7 +35,7 @@ function useHeroParallax(root:React.RefObject<HTMLElement>){
 function Hero({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
  const h=pic(slots,'split.production',HERO_FALLBACK,true);
  return(<header className="side-hero sp-production pr-hero">
-  <div className="side-hero-bg" aria-hidden="true"><img src={h.src} alt="" data-hero/><i className="sp-veil"/></div>
+  <div className="side-hero-bg" aria-hidden="true"><Pic path={h.src} thumb={slots['split.production']?.thumb} dataHero fetchpriority="high"/><i className="sp-veil"/></div>
   <div className="side-hero-in">
    <p className="label"><span>01</span> — ICT.RTV · {ui.heroKicker}</p>
    <h1>{ui.heroTitle}</h1>

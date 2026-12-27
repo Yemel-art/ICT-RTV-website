@@ -1,6 +1,6 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync} from 'node:fs';import {resolve as rp,join} from 'node:path';
-import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
 const tp=process.env.TRUST_PROXY;
@@ -97,8 +97,13 @@ app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quot
 app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
 
 const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
+const DIST=rp('dist');
+/* Pixel dimensions of an image URL (uploads or public/dist files), for srcset/preload/width-height. */
+const imgDims=(u:string|null)=>{if(!u)return null;const f=u.startsWith('/uploads/')?join(UP,u.slice(9)):join(DIST,u);const d=fileDim(f);return d?{w:d.w,h:d.h}:null};
 await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:2}});
-await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,maxAge:'7d'});/* uploaded files get random names, so a week of caching is safe */
+/* Uploaded files and generated thumbs always get a new random name on upload, so their content never changes
+   under a given URL: they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache. */
+await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,cacheControl:false,setHeaders:(res)=>res.header('Cache-Control','public, max-age=31536000, immutable')});
 const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
 /* Images may arrive with an optional light preview copy ("thumb", made in the admin: max 800 px WebP) kept in
    media_assets.thumb_path. The admin and the site's small thumbnails use it; the original stays for full-size views. */
@@ -194,7 +199,9 @@ const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
 const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
 const slotRows=()=>(db.prepare("SELECT s.slot_id,m.id mid,m.path,m.thumb_path,m.credit,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id").all() as any[]).filter(r=>r.kind===kindOf(r.slot_id));
-app.get('/api/slots',async()=>Object.fromEntries(slotRows().map(r=>[r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind}])));
+const publicSlots=()=>Object.fromEntries(slotRows().map(r=>{const d=imgDims(r.path),t=imgDims(r.thumb_path);
+ return [r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind,...(d?{w:d.w,h:d.h}:{}),...(t?{tw:t.w,th:t.h}:{})}]}));
+app.get('/api/slots',async()=>publicSlots());
 app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,thumb:r.thumb_path||null,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
 app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});
  const mid=(req.body as any)?.mediaId;
@@ -258,5 +265,7 @@ app.setNotFoundHandler((req,reply)=>{const u=req.url.split('?')[0];
  if(u.startsWith('/api/')||u.startsWith('/uploads/'))return reply.code(404).send({error:'notfound'});
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
  if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
- const h=seo.head(req.url);return reply.code(h.status).type('text/html').send(index().replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`))});
+ const h=seo.head(req.url);/* JSON data block (not executable, allowed by the strict CSP): avoids a /api/slots round-trip */
+ const init=`<script id="ict-init" type="application/json">${JSON.stringify({slots:publicSlots()}).replace(/</g,'\\u003c')}</script>`;
+ return reply.code(h.status).header('Cache-Control','no-cache').type('text/html').send(index().replace('<title>ICT.RTV</title>',h.html).replace('<html lang="fr">',`<html lang="${h.lang}">`).replace('<div id="root"></div>',`<div id="root"></div>${init}`))});
 await app.listen({port:Number(process.env.PORT)||3001,host:process.env.HOST||'127.0.0.1'});

@@ -31,6 +31,14 @@ if(key==='production'&&rest){const s=buildProdContent(prodOverridesFrom(db)).ser
  if(!s)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  title=`${pick(s.title,lang)} · ICT.RTV`;desc=pick(s.desc,lang).replace(/\s+/g,' ').slice(0,200)||desc;
  extra=ld({'@context':'https://schema.org','@type':'Service',name:pick(s.title,lang),description:desc,serviceType:pick(s.title,lang),provider:{'@type':'Organization',name:'ICT.RTV',url:SITE},areaServed:'CM',inLanguage:lang})}
+/* LCP preload for the big hero pages (home split, Creatives, Media): the same photo the page renders,
+   with its light 800 px thumb on phones (<=700 px) and the original on larger screens. */
+if(!rest&&(key==='home'||key==='production'||key==='media')){
+ const slotId=key==='production'?'split.production':'split.media',r=db.prepare("SELECT m.path,m.thumb_path,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id WHERE s.slot_id=?").get(slotId) as any;
+ const path=r?.kind==='image'?r.path:(key==='production'?'/production/svc-audiovisual.webp':'/placeholders/split-media.jpg');
+ const thumb=r?.kind==='image'&&r.thumb_path?r.thumb_path:null;
+ extra=(thumb?`<link rel="preload" as="image" href="${esc(thumb)}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(path)}" media="(min-width: 701px)" fetchpriority="high">`:`<link rel="preload" as="image" href="${esc(path)}" fetchpriority="high">`)+extra;
+}
 if(key==='tv'&&rest){const e=db.prepare("SELECT i.data,m.path mp FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='shows' AND i.slug=? AND i.published=1").get(rest) as any;
  if(!e)return {lang,status:404,html:'<title>ICT.RTV</title><meta name="robots" content="noindex">'};
  const d=JSON.parse(e.data);title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/.test(e.mp))img=SITE+e.mp;

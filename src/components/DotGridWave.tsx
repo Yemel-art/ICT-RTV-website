@@ -62,10 +62,7 @@ const UNI=['u_res','u_time','u_spacing','u_dotsize','u_wavescale','u_wavespeed',
 export type DotGridWaveProps={colors?:string[];bg?:string;bgAlpha?:number;spacing?:number;dotSize?:number;waveScale?:number;waveSpeed?:number;angle?:number;falloff?:number;mouse?:number;className?:string};
 const hex=(s:string):[number,number,number]=>{let h=s.replace('#','');if(h.length===3||h.length===4)h=h.split('').map(c=>c+c).join('');if(h.length===8)h=h.slice(0,6);const n=parseInt(h,16)||0;return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
 
-export default function DotGridWave({colors=['#c29bff','#7833d8'],bg='#0c0c0e',bgAlpha=.11,spacing=.27,dotSize=.23,waveScale=.92,waveSpeed=.27,angle=41,falloff=1,mouse=.27,className}:DotGridWaveProps){
-const ref=useRef<HTMLCanvasElement>(null);
-useEffect(()=>{
- const cv=ref.current;if(!cv)return;
+function initWave(cv:HTMLCanvasElement,colors:string[],bg:string,bgAlpha:number,spacing:number,dotSize:number,waveScale:number,waveSpeed:number,angle:number,falloff:number,mouse:number):(()=>void)|undefined{
  const gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false}) as WebGLRenderingContext|null;
  if(!gl){cv.dataset.off='1';return}
  const compile=(type:number,src:string)=>{const s=gl.createShader(type);if(!s)return null;gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn('[dot-grid-wave]',gl.getShaderInfoLog(s));return null}return s};
@@ -113,6 +110,27 @@ useEffect(()=>{
  if(mq.matches)still();else start();
  return()=>{stop();window.removeEventListener('pointermove',onMove);mq.removeEventListener('change',onMq);
   cv.removeEventListener('webglcontextlost',onLost);cv.removeEventListener('webglcontextrestored',onRestored);ro?.disconnect()};
+}
+
+export default function DotGridWave({colors=['#c29bff','#7833d8'],bg='#0c0c0e',bgAlpha=.11,spacing=.27,dotSize=.23,waveScale=.92,waveSpeed=.27,angle=41,falloff=1,mouse=.27,className}:DotGridWaveProps){
+const ref=useRef<HTMLCanvasElement>(null);
+useEffect(()=>{
+ const cv=ref.current;if(!cv)return;
+ const html=document.documentElement;
+ let cleanup:(()=>void)|undefined,mo:MutationObserver|null=null,to=0,raf1=0,raf2=0,idleId:number|undefined,dead=false;
+ const wave=()=>{if(!dead)cleanup=initWave(cv,colors,bg,bgAlpha,spacing,dotSize,waveScale,waveSpeed,angle,falloff,mouse)};
+ /* The WebGL wave is decorative and sits behind the content: its shader setup runs when the browser is idle
+    (after the first paint, and after the loading intro stops covering the page) instead of competing with it. */
+ const idleRun=()=>{if(dead)return;
+  const ric=(window as any).requestIdleCallback as ((f:()=>void,o?:{timeout:number})=>number)|undefined;
+  if(ric)idleId=ric(wave,{timeout:1800});else to=window.setTimeout(wave,400)};
+ if(html.classList.contains('intro-on')){
+  mo=new MutationObserver(()=>{if(html.classList.contains('intro-on'))return;mo?.disconnect();mo=null;
+   to=window.setTimeout(idleRun,550);/* let the intro panel finish lifting */});
+  mo.observe(html,{attributes:true,attributeFilter:['class']});
+ }else raf1=requestAnimationFrame(()=>{raf2=requestAnimationFrame(idleRun)});
+ return ()=>{dead=true;mo?.disconnect();window.clearTimeout(to);cancelAnimationFrame(raf1);cancelAnimationFrame(raf2);
+  if(idleId!==undefined)(window as any).cancelIdleCallback?.(idleId);cleanup?.()};
 },[]);
 return <canvas ref={ref} className={className} aria-hidden="true"/>;
 }

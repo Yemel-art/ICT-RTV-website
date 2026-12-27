@@ -3,10 +3,10 @@
    Same animations as before: pinned steps, sideways show track that shifts the background tone, rising rows,
    opening podcast frame, lit-up tagline, team list with a floating photo, count-up figures, drifting marquees.
    The home page's endless loop is gone. prefers-reduced-motion: no pins, no scrubs, everything visible. */
-import {useEffect,useRef,useState} from 'react';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {useEffect,useRef,useState} from 'react';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
 import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 
 export type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
 export type ChapterData={shows:It[];radio:It[];news:It[];events:It[];podcasts:It[];team:It[];stats:It[];slots:Record<string,Slot>};

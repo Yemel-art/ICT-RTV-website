@@ -10,11 +10,12 @@
    Clicking opens the side's page via wipe() in src/transition.ts (Media leaves to the left, Production to the right).
    Photos: admin > Photos du site > Production / Média; placeholders until then. */
 import {useEffect,useRef,useState} from 'react';import {useNavigate} from 'react-router-dom';
-import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import type {Slot} from './slots';import {wipe} from './transition';import {ytId,ytEmbed} from './yt';
+import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import {Pic,type Slot} from './slots';import {wipe} from './transition';import {ytId,ytEmbed} from './yt';
 export type Side='production'|'media';
 export type HeroVids=Record<Side,string|null>;
 export const SIDE_IMG:Record<Side,string>={production:'/placeholders/split-production.jpg',media:'/placeholders/split-media.jpg'};
-export const sideImg=(s:Side,slots?:Record<string,Slot>)=>slots?.['split.'+s]?.path||SIDE_IMG[s];
+export const sideSlot=(s:Side,slots?:Record<string,Slot>)=>slots?.['split.'+s];
+export const sideImg=(s:Side,slots?:Record<string,Slot>)=>sideSlot(s,slots)?.path||SIDE_IMG[s];
 /* DRAFT copy (French to review) — ICT.RTV is a web media: no TV channel, no radio station. */
 export const SP={en:{
  production:{n:'01',t:'Creatives',k:'Audiovisual · Digital · Design · Web',d:'Creative production & communication studio: visual content, brand identity, websites and digital strategy.',
@@ -64,11 +65,11 @@ const click=(s:Side)=>(e:React.MouseEvent)=>{if((e.target as Element).closest('.
  if(touchy()){if(s!==wide)setHot(s);return}open(s)};
 const flip=()=>{setPeek('');setHot(w=>w==='production'?'media':'production')};
 const half=(s:Side)=>{const x=t[s];/* YouTube background on the home screen: muted autoplay + loop; off when paused or motion is reduced */
- const yt=ids[s],ready=!!yt&&loaded[s]===yt;
+ const yt=ids[s],ready=!!yt&&loaded[s]===yt,sl=sideSlot(s,slots);
  return(
 <div ref={refs[s]} className={'sp-half sp-'+s+(hot===s?' is-hot':'')} onPointerEnter={e=>{if(e.pointerType==='mouse')setHot(s)}}
  onPointerDown={down(s)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click(s)} data-cursor="open">
-<img className="sp-img on" src={sideImg(s,slots)} alt="" loading={s==='media'?undefined:'lazy'} draggable={false}/>
+<Pic path={sl?.path||SIDE_IMG[s]} thumb={sl?.thumb} cls="sp-img on" loading={s==='media'?undefined:'lazy'} fetchpriority={s==='media'?'high':undefined}/>
 {yt&&<div className={'sp-yt'+(ready?' on':'')} aria-hidden="true"><iframe key={yt} src={ytEmbed(yt)} title="" tabIndex={-1} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" onLoad={()=>setLoaded(l=>({...l,[s]:yt}))}/></div>}<i className="sp-veil"/>
 <p className="sp-edge" data-len={x.t.length} aria-hidden="true"><span className="label">{x.n}</span><strong>{[...x.t.toUpperCase()].map((c,k)=><span key={k}>{c}</span>)}</strong></p>
 <div className="sp-in"><p className="label sp-k"><span>{x.n}</span> — {x.k}</p>
