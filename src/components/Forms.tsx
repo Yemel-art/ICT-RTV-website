@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';import type {Lang} from '../i18n/routes';import {CATS} from '../data/services';import {pick} from '../data/production';import {useProdContent,type ProdContent} from '../data/prodContent';
+import {useRef,useState} from 'react';import {useLocation} from 'react-router-dom';import type {Lang} from '../i18n/routes';import {CATS} from '../data/services';import {pick} from '../data/production';import {useProdContent,type ProdContent} from '../data/prodContent';
 type Errs=Record<string,string>;type St='idle'|'busy'|'done'|'fail';
 const T={en:{name:'Full name',phone:'Phone or WhatsApp number',email:'Email address',type:'Event type',date:'Event date',loc:'Event location',service:'Service required',budget:'Budget range',contact:'Preferred contact method',msg:'Project description',intro:'Tell us about your project. We will reply with a personalised quotation.',
  send:'Send request',busy:'Sending…',req:'This field is required.',mail:'Enter a valid email address.',pick:'Choose a service.',ok:'Request received. We will contact you with a quotation.',fail:'Your request could not be sent. Check your connection and try again.',choose:'Choose…',
@@ -30,13 +30,13 @@ function serviceLabel(key:string,c:ProdContent){
 function F({id,label,err,children}:{id:string;label:string;err?:string;children:React.ReactNode}){
 return <div className="f"><label htmlFor={id}>{label}</label>{children}{err&&<p id={id+'-e'} className="err" role="alert">{err}</p>}</div>}
 const a=(id:string,e:Errs)=>({id,name:id,'aria-invalid':!!e[id],'aria-describedby':e[id]?id+'-e':undefined});
-function useSend(url:string){const [st,setSt]=useState<St>('idle'),key=useRef(crypto.randomUUID());
+function useSend(url:string){const [st,setSt]=useState<St>('idle'),key=useRef(typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Math.random()));
 const send=async(body:object)=>{if(st==='busy'||st==='done')return;setSt('busy');
 try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key.current},body:JSON.stringify(body)});setSt(r.ok?'done':'fail')}catch{setSt('fail')}};return {st,send}}
 export function QuoteForm({lang}:{lang:Lang}){const t=T[lang],[e,setE]=useState<Errs>({}),{st,send}=useSend('/api/quotes');
 const c=useProdContent(lang);
 /* Pre-fill from the Créatifs page links: ?cat=weddings (event coverage), ?service=… or ?pack=… */
-const sp=new URLSearchParams(location.search),cat=sp.get('cat')||'',catOk=CATS.some(x=>x.id===cat)?cat:'',qs=sp.get('service')||'',qp=sp.get('pack')||'';
+const sp=new URLSearchParams(useLocation().search),cat=sp.get('cat')||'',catOk=CATS.some(x=>x.id===cat)?cat:'',qs=sp.get('service')||'',qp=sp.get('pack')||'';
 const initSvc=()=>{if(catOk)return 'EV';if(qs==='event-coverage')return 'EV';if(qs==='community-management')return 'CM';if(qs==='custom')return 'CUSTOM';
  if(c.services.some(s=>s.id===qs))return 'SVC:'+qs;
  const p=c.packs.find(x=>x.id===qp||pick(x.title,'en')===qs||x.id===qs);if(p)return 'PACK:'+p.id;return ''};

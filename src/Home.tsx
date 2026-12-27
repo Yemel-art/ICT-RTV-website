@@ -4,7 +4,7 @@
    03 Footer: contact, every page, back to the top.
    The media chapters (programmes, shows, now, podcasts, moments, team) moved to the Media page (src/Chapters.tsx).
    Smooth inertia comes from Lenis (src/scroll.ts). prefers-reduced-motion: no slideshow, no leaning. */
-import {useEffect,useState} from 'react';
+import {useEffect,useState} from 'react';import {bootHere,type BootPartner} from './boot';
 import type {Lang,PageKey} from './i18n/routes';import {path,PAGES} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';import L from './components/L';
 import type {Slot} from './slots';import {useSlots} from './slots';import Split,{touchy,type HeroVids} from './Split';import {ContactInfo,SOCIALS} from './Info';import {scrollToY} from './scroll';import {ytId} from './yt';
 
@@ -23,36 +23,40 @@ fr:{
  vals:['Direct','Sourcé','Proche'],aboutAll:'À propos d’ICT.RTV',teamAll:'Voir l’équipe',
  socialK:'Nos réseaux sociaux',infoK:'Infos sur nous',info:[['Statut','Web média étudiant d’ICT University'],['Formats','Articles, programmes, émissions, podcasts, événements'],['Langues','Français et anglais'],['Basé à','Yaoundé, Cameroun']],
  contact:'Nous contacter',endK:'Contact',endH:['Faisons-le','savoir'],pages:'Toutes les pages',top:'Retour en haut'}};
-const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* Optional YouTube video per side of the home screen (admin > Photos et vidéos du site, card Production / Média). */
 const NOVIDS:HeroVids={media:null,production:null};
-function useHeroVids(){const [v,setV]=useState<HeroVids>(NOVIDS);
-useEffect(()=>{fetch('/api/hero').then(r=>r.json()).then((j:HeroVids)=>setV({media:j?.media||null,production:j?.production||null})).catch(()=>{})},[]);return v}
+function useHeroVids(){const [v,setV]=useState<HeroVids>(()=>{const h=bootHere()?.hero;return h?{media:h.media||null,production:h.production||null}:NOVIDS});
+useEffect(()=>{if(bootHere()?.hero)return;fetch('/api/hero').then(r=>r.json()).then((j:HeroVids)=>setV({media:j?.media||null,production:j?.production||null})).catch(()=>{})},[]);return v}
 
 /* 01 First screen: the Production / Media split under the slogan. One photo per side (admin > Photos du site);
    when a YouTube link is set for a side, the video plays there automatically instead (muted, looped). */
 function Hero({lang,slots,vids}:{lang:Lang;slots:Record<string,Slot>;vids:HeroVids}){const c=C[lang],[paused,setPaused]=useState(false);
+/* Touch wording is chosen after hydration so the server HTML and the first client render match. */
+const [tap,setTap]=useState(false);useEffect(()=>{if(touchy())setTap(true)},[]);
+/* Pause/play only appears once JS runs (and never under reduced motion), so the server HTML has no button. */
+const [motion,setMotion]=useState(false);useEffect(()=>{if(!reduced())setMotion(true)},[]);
 const hasVid=!!(ytId(vids.media||'')||ytId(vids.production||''));
 /* identity strip: slogan + cue (+ pause/play when a video plays) in one slim bar above the halves */
 const head=(<div className="sp-top">
  <p className="sp-top-k"><i className="dot" aria-hidden="true"/><strong>{SLOGAN[lang]}</strong><span className="sp-top-sub">{lang==='fr'?SLOGAN.en:SLOGAN.fr}</span></p>
- <p className="label sp-top-cue" aria-hidden="true">{touchy()?c.tap:c.hover}</p>
- {hasVid&&!reduced()&&<button type="button" className="hero-pp label" aria-pressed={paused} aria-label={paused?c.play:c.pause} onClick={()=>setPaused(p=>!p)}><i aria-hidden="true" className={paused?'is-play':'is-pause'}/><span className="hero-pp-t">{paused?c.play:c.pause}</span></button>}
+ <p className="label sp-top-cue" aria-hidden="true">{tap?c.tap:c.hover}</p>
+ {hasVid&&motion&&<button type="button" className="hero-pp label" aria-pressed={paused} aria-label={paused?c.play:c.pause} onClick={()=>setPaused(p=>!p)}><i aria-hidden="true" className={paused?'is-play':'is-pause'}/><span className="hero-pp-t">{paused?c.play:c.pause}</span></button>}
  </div>);
 return(<section className="ch ch-hero is-split"><h1 className="sr">{SLOGAN.fr} {SLOGAN.en}</h1>
 <Split lang={lang} slots={slots} cls="split-hero" vids={vids} paused={paused} head={head}/></section>)}
 
 /* Social accounts: link from the admin Settings when filled, else the official account URL. */
-function Socials(){const [s,setS]=useState<Record<string,string>>({});
-useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(setS).catch(()=>setS({}))},[]);
+function Socials(){const [s,setS]=useState<Record<string,string>>(()=>bootHere()?.settings||{});
+useEffect(()=>{if(bootHere()?.settings)return;fetch('/api/settings').then(r=>r.json()).then(setS).catch(()=>setS({}))},[]);
 return(<ul className="ha-soc">{SOCIALS.map(a=>(<li key={a.key}><a href={s[a.key]||a.url} target="_blank" rel="noopener noreferrer">
  <span className="ha-soc-n">{a.name}</span><span className="ha-soc-h label">{a.handle}</span><span className="ha-soc-a" aria-hidden="true">↗</span></a></li>))}</ul>)}
 
 /* Partners (admin > Partenaires): name + optional logo, in the admin's order. No list saved yet = the 8 default names. */
-type Partner={name:string;path:string|null;thumb?:string|null};
-function usePartners(){const [p,setP]=useState<Partner[]|null>(null);
-useEffect(()=>{fetch('/api/partners').then(r=>r.json()).then((a:Partner[])=>setP(Array.isArray(a)?a:[])).catch(()=>setP([]))},[]);return p}
+type Partner=BootPartner;
+function usePartners(){const [p,setP]=useState<Partner[]|null>(()=>{const b=bootHere();return b?.partners?b.partners:null});
+useEffect(()=>{if(bootHere()?.partners)return;fetch('/api/partners').then(r=>r.json()).then((a:Partner[])=>setP(Array.isArray(a)?a:[])).catch(()=>setP([]))},[]);return p}
 
 /* 02 ICT.RTV at a glance: partner logos in a horizontal marquee (uploaded logo, else the name as a wordmark),
    a short presentation, the social accounts and key facts. */
@@ -81,7 +85,7 @@ function End({lang}:{lang:Lang}){const c=C[lang],pages=PAGES.filter(k=>k!=='home
 return(<footer className="ch ch-end" aria-labelledby="h-end"><p className="label">{c.endK}</p><h2 id="h-end">{c.endH[0]} <span className="block">{c.endH[1]}</span></h2>
 <div className="end-grid"><div><ContactInfo lang={lang}/><L to={path('contact',lang)} className="block btn">{NAV[lang].contact}</L></div>
 <nav aria-label={c.pages}><p className="label">{c.pages}</p><ul className="end-pages">{pages.map(k=><li key={k}><L to={path(k,lang)}>{NAV[lang][k]}</L></li>)}</ul></nav></div>
-<div className="end-f"><img src="/brand/logo-block.png" alt="ICT.RTV" width="64" height="64"/><p className="label">© {new Date().getFullYear()} ICT.RTV · ICT University</p>
+<div className="end-f"><img src="/brand/logo-block.png" alt="ICT.RTV" width="64" height="64"/><p className="label">© {bootHere()?.year??new Date().getFullYear()} ICT.RTV · ICT University</p>
 <button className="btn line end-top" onClick={()=>scrollToY(0,false)}>{c.top} ↑</button></div></footer>)}
 
 export default function Home({lang}:{lang:Lang}){const slots=useSlots(),partners=usePartners(),vids=useHeroVids();

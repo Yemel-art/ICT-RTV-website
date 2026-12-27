@@ -4,7 +4,7 @@
    opening podcast frame, lit-up tagline, team list with a floating photo, count-up figures, drifting marquees.
    The home page's endless loop is gone. prefers-reduced-motion: no pins, no scrubs, everything visible. */
 import {useEffect,useRef,useState} from 'react';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
-import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
+import {bootHere} from './boot';import {dateParts,fmtDate,LOC} from './data/dates';import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
 import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';
 gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 
@@ -30,14 +30,14 @@ fr:{
  teamH:['Les visages derrière','ICT.RTV'],teamNone:'L’équipe sera présentée ici bientôt.',teamAll:'Voir l’équipe',src:'Source : '}};
 
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
-const loc=(l:Lang)=>l==='fr'?'fr-FR':'en-GB';
-const DP=(d:string,l:Lang)=>{const x=new Date(d);return {day:x.toLocaleDateString(loc(l),{day:'2-digit'}),mon:x.toLocaleDateString(loc(l),{month:'short'}).replace('.','').toUpperCase(),yr:x.getFullYear()}};
-const day=(d:string|null,l:Lang)=>d?new Date(d).toLocaleDateString(loc(l),{dateStyle:'long'}):'';
+const loc=LOC;
+const DP=(d:string,l:Lang)=>dateParts(d,l)!;
+const day=(d:string|null,l:Lang)=>fmtDate(d,l);
 const pad=(i:number)=>String(i).padStart(2,'0');
 /* Background tone per chapter (index 1 = chapter 02): deep flat violets on programmes, shows, podcasts, moments. GUESS on which chapters get colour. */
 const TONES=[TONE.night,TONE.violet,TONE.violet,TONE.night,TONE.violetDeep,TONE.plum,TONE.night,TONE.night];
 const isImg=(m:It['media'])=>!!m&&!/\.mp4$/i.test(m.path);
-const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export async function loadChapters():Promise<ChapterData>{const j=(u:string,d:any)=>fetch(u).then(r=>r.ok?r.json():d).catch(()=>d);
  const [radio,news,events,podcasts,team,stats,shows,slots]=await Promise.all(['radio','news','events','podcasts','team','stats','shows'].map(t=>j('/api/items/'+t,[])).concat([j('/api/slots',{})]));
@@ -70,7 +70,7 @@ const inner=<>{pic?<div className="sc-img"><img src={pic.thumb||pic.path} alt=""
 return(<figure key={n} className={'show-card'+(pic?' has':'')+(it?' is-link':'')} style={{borderTopColor:a}} data-card data-tone={showTone(a)}>{it?<L to={`${path('tv',lang)}/${it.slug}`} className="sc-link" morph>{inner}</L>:inner}</figure>)})}
 <div className="shows-end"><L to={path('tv',lang)} className="block btn">{c.showsAll} →</L></div></div></section>)}
 
-function Now({lang,news,events}:{lang:Lang;news:It[];events:It[]}){const c=C[lang],now=Date.now();
+function Now({lang,news,events}:{lang:Lang;news:It[];events:It[]}){const c=C[lang],now=bootHere()?.now??Date.now();
 const up=events.filter(e=>!e.date||new Date(e.date).getTime()>=now).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3),nw=news.slice(0,3);
 return(<section className="ch ch-now" data-ch={4} aria-labelledby="h-now">
 {!!news.length&&<div className="mq ticker" aria-hidden="true"><div className="mq-t js" data-drift="1"><div className="mq-g">{news.slice(0,6).map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div><div className="mq-g">{news.slice(0,6).map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div></div></div>}
