@@ -15,7 +15,7 @@ const VERT=`attribute vec2 a_pos;varying vec2 v_uv;void main(){v_uv=a_pos*0.5+0.
 const FRAG=`precision highp float;
 varying vec2 v_uv;
 uniform vec2 u_res;
-uniform float u_time,u_spacing,u_dotsize,u_wavescale,u_wavespeed,u_angle,u_falloff,u_bgalpha,u_colorCount;
+uniform float u_time,u_spacing,u_dotsize,u_wavescale,u_wavespeed,u_angle,u_falloff,u_bgalpha,u_colorCount,u_scroll;
 uniform vec2 u_mouse;
 uniform float u_mouseAct,u_mouseStr;
 uniform vec3 u_bg,u_c0,u_c1,u_c2,u_c3;
@@ -26,7 +26,8 @@ vec3 pick(float i){
 }
 void main(){
   float aspect=u_res.x/max(u_res.y,1.0);
-  vec2 uv=vec2(v_uv.x*aspect,v_uv.y);
+  /* The dot grid follows the page scroll (subtle parallax, updated by the frame loop). */
+  vec2 uv=vec2(v_uv.x*aspect,v_uv.y)+vec2(0.0,u_scroll);
   float cells=mix(48.0,16.0,u_spacing);
   vec2 g=uv*cells;
   vec2 cell=floor(g),f=fract(g);
@@ -57,7 +58,7 @@ void main(){
   float alpha=clamp(max(u_bgalpha,dot_*min(wave+lift,1.0)),0.0,1.0);
   gl_FragColor=vec4(col,alpha);
 }`;
-const UNI=['u_res','u_time','u_spacing','u_dotsize','u_wavescale','u_wavespeed','u_angle','u_falloff','u_bgalpha','u_colorCount','u_mouse','u_mouseAct','u_mouseStr','u_bg','u_c0','u_c1','u_c2','u_c3'];
+const UNI=['u_res','u_time','u_spacing','u_dotsize','u_wavescale','u_wavespeed','u_angle','u_falloff','u_bgalpha','u_colorCount','u_scroll','u_mouse','u_mouseAct','u_mouseStr','u_bg','u_c0','u_c1','u_c2','u_c3'];
 
 export type DotGridWaveProps={colors?:string[];bg?:string;bgAlpha?:number;spacing?:number;dotSize?:number;waveScale?:number;waveSpeed?:number;angle?:number;falloff?:number;mouse?:number;className?:string};
 const hex=(s:string):[number,number,number]=>{let h=s.replace('#','');if(h.length===3||h.length===4)h=h.split('').map(c=>c+c).join('');if(h.length===8)h=h.slice(0,6);const n=parseInt(h,16)||0;return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
@@ -82,7 +83,7 @@ function initWave(cv:HTMLCanvasElement,colors:string[],bg:string,bgAlpha:number,
   const b=hex(bg);gl.uniform3f(loc.u_bg,b[0],b[1],b[2]);
   gl.uniform1f(loc.u_bgalpha,bgAlpha);gl.uniform1f(loc.u_spacing,spacing);gl.uniform1f(loc.u_dotsize,dotSize);
   gl.uniform1f(loc.u_wavescale,waveScale);gl.uniform1f(loc.u_wavespeed,waveSpeed);gl.uniform1f(loc.u_angle,angle);
-  gl.uniform1f(loc.u_falloff,falloff);gl.uniform1f(loc.u_mouseStr,mouse);
+  gl.uniform1f(loc.u_falloff,falloff);gl.uniform1f(loc.u_mouseStr,mouse);gl.uniform1f(loc.u_scroll,0);
   return true;
  };
  let pw=1,ph=1;
@@ -91,12 +92,14 @@ function initWave(cv:HTMLCanvasElement,colors:string[],bg:string,bgAlpha:number,
  resize();
  let tx=.5,ty=.5,mx=.5,my=.5,act=0,lastMove=-1e9,time=0,prev=0,lastDraw=0,raf=0,running=false;
  const mq=matchMedia('(prefers-reduced-motion:reduce)'),cap=matchMedia('(pointer:coarse)').matches?30:60;
- const paint=(t:number,x:number,y:number,a:number)=>{const aspect=pw/Math.max(ph,1);gl.uniform1f(loc.u_time,t);gl.uniform2f(loc.u_mouse,x*aspect,1-y);gl.uniform1f(loc.u_mouseAct,a);gl.drawArrays(gl.TRIANGLES,0,3)};
- const still=()=>paint(2.2,.5,.5,0);
+ const paint=(t:number,x:number,y:number,a:number,scroll=0)=>{const aspect=pw/Math.max(ph,1);gl.uniform1f(loc.u_time,t);gl.uniform1f(loc.u_scroll,scroll);gl.uniform2f(loc.u_mouse,x*aspect,1-y);gl.uniform1f(loc.u_mouseAct,a);gl.drawArrays(gl.TRIANGLES,0,3)};
+ const still=()=>paint(2.2,.5,.5,0,0);
  const frame=(now:number)=>{if(!running)return;raf=requestAnimationFrame(frame);if(now-lastDraw<1000/cap-2)return;lastDraw=now;
   const dt=Math.min(Math.max((now-prev)/1000,0),.05);prev=now;time+=dt;
   mx+=(tx-mx)*.07;my+=(ty-my)*.07;act+=((now-lastMove<2500?1:0)-act)*.045;
-  paint(time,mx,my,act)};
+  /* Scroll parallax: the dot grid drifts with the page (one viewport ≈ 12 % of the grid height). */
+  const sy=(typeof window!=='undefined'?window.scrollY:0)/Math.max(ph,1)*.12;
+  paint(time,mx,my,act,sy)};
  const start=()=>{if(running||mq.matches||!prog)return;running=true;prev=performance.now();lastDraw=0;raf=requestAnimationFrame(frame)};
  const stop=()=>{running=false;cancelAnimationFrame(raf)};
  const onMove=(e:PointerEvent)=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();if(r.width<1||r.height<1)return;tx=(e.clientX-r.left)/r.width;ty=(e.clientY-r.top)/r.height;lastMove=performance.now()};

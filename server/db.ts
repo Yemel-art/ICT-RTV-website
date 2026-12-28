@@ -59,3 +59,22 @@ migrate('l4_workflow',()=>{
  db.prepare("UPDATE items SET updated_by=COALESCE(updated_by,created_by)").run();
 });
 /* Existing media files belong to no intern (only admin can edit their metadata until reassigned). */
+
+/* ---- Lot 2 (médiathèque unique) : dossiers, tags, usages, empreintes ---- */
+addCols('media_assets',[['folder_id','INTEGER'],['sha256_original','TEXT'],['original_name','TEXT']]);
+try{db.exec('CREATE INDEX IF NOT EXISTS i_media_assets_folder ON media_assets(folder_id)');db.exec('CREATE INDEX IF NOT EXISTS i_media_usages_asset ON media_usages(asset_id)')}catch{}
+migrate('l2_media',()=>{
+ const now=new Date().toISOString();
+ const insFolder=db.prepare('INSERT OR IGNORE INTO media_folders(name,slug,page_key,event_item_id,position,created_at) VALUES(?,?,?,?,?,?)');
+ const pages:[string,string][]=[['home','Accueil'],['production','Créatifs'],['services','Services médias'],['media','Média'],['about','À propos'],['news','Actualités'],['events','Événements'],['podcasts','Podcasts'],['team','Équipe'],['radio','Programmes'],['tv','Émissions'],['contact','Contact'],['quote','Devis'],['policy','Politique éditoriale'],['music','Musique'],['menu','Menu du site']];
+ pages.forEach(([k,n],i)=>insFolder.run(n,'page-'+k,k,null,i,now));
+ const types:[string,string][]=[['news','Articles'],['events','Événements'],['podcasts','Podcasts'],['team','Équipe'],['shows','Émissions'],['stats','Chiffres'],['radio','Programmes radio']];
+ types.forEach(([k,n],i)=>insFolder.run('Type · '+n,'type-'+k,null,null,100+i,now));
+ insFolder.run('Partenaires','partenaires',null,null,150,now);
+ /* One folder per existing event (event_item_id); new events get theirs from the API when created. */
+ for(const ev of db.prepare("SELECT id,data FROM items WHERE type='events' ORDER BY id").all() as any[]){
+  let d:any={};try{d=JSON.parse(ev.data)}catch{}
+  const n=String(typeof d?.title==='string'?d.title:(d?.title?.fr||d?.title?.en||('Événement '+ev.id))).slice(0,80);
+  insFolder.run('Événement · '+n,'event-'+ev.id,null,ev.id,200+Number(ev.id),now);
+ }
+});

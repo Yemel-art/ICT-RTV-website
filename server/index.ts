@@ -155,16 +155,16 @@ await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,cache
    The server no longer hosts videos or audios: they are refused with « Publiez sur YouTube et collez le lien. »
    The old optional client-made "thumb" part is ignored (the server makes its own thumbnails). Failure = upload refused. */
 app.post('/api/admin/media',async(req,reply)=>{
- let input:string|null=null,credit='';
+ let input:string|null=null,credit='',origName='';
  try{
   for await(const part of req.parts()){
    if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
-   if(part.fieldname==='file'&&!input){input=await receiveUploadPart(part);continue}
+   if(part.fieldname==='file'&&!input){origName=String(part.filename||'');input=await receiveUploadPart(part);continue}
    try{await part.toBuffer()}catch{/* ignored legacy part (e.g. "thumb") */}
   }
   if(!input)return reply.code(400).send({error:'nofile',message:'Aucun fichier reçu.'});
-  const res=await processUpload(input,credit,userOf(req)?.id??null);
-  logActivity(userOf(req),'media.uploaded','media',res.id,res.path,{kind:res.kind,bytes:res.bytes});
+  const res=await processUpload(input,credit,userOf(req)?.id??null,{originalName:origName});
+  logActivity(userOf(req),res.duplicate?'media.duplicate':'media.uploaded','media',res.id,res.path,{kind:res.kind,bytes:res.bytes,duplicate:res.duplicate});
   return res;
  }catch(e:any){
   if(e instanceof UploadError)return reply.code(e.status).send({error:e.code,message:e.message});
@@ -174,24 +174,79 @@ app.post('/api/admin/media',async(req,reply)=>{
   return reply.code(500).send({error:'upload_failed',message:'Envoi impossible. Réessayez.'});
  }finally{removeTemp(input)}
 });
-/* ---- Media metadata (lot 4): both roles list media; an intern edits only the metadata of files they uploaded;
-   deletion is reserved to the main administrator and never removes an existing video/audio. ---- */
-const MEDIA_ROW=(req:any,r:any)=>{const u=userOf(req)!;return {id:r.id,kind:r.kind,path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',title:r.title||'',altFr:r.alt_fr||'',altEn:r.alt_en||'',bytes:r.bytes||null,width:r.width||null,height:r.height||null,mime:r.mime||null,cleanVersion:r.clean_version||0,uploadedBy:r.uploaded_by||null,createdAt:r.created_at||null,canEdit:u.role==='admin'||(r.uploaded_by!=null&&r.uploaded_by===u.id),canDelete:u.role==='admin'}};
-app.get('/api/admin/media',async(req)=> (db.prepare('SELECT * FROM media_assets ORDER BY id DESC').all() as any[]).map(r=>MEDIA_ROW(req,r)));
+/* ---- Médiathèque unique (lot 2) : liste paginée/recherche/filtres, fiche, dossiers (admin), tags, doublons,
+   usages « Utilisé dans » et suppression protégée. Les droits du lot 4 restent appliqués (métadonnées : admin ou
+   propriétaire du fichier ; suppression : admin seulement ; vidéos/audios existants jamais supprimés). ---- */
 const META_TEXT=(v:unknown,max:number)=>String(v??'').trim().slice(0,max);
+const slugPart=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+const mediaFolderById=(id:number|null|undefined)=>{if(!id)return null;return db.prepare('SELECT * FROM media_folders WHERE id=?').get(Number(id)) as any||null};
+const folderDto=(f:any)=>({id:f.id,name:f.name,slug:f.slug,pageKey:f.page_key||null,eventItemId:f.event_item_id||null,position:f.position||0,createdAt:f.created_at||null});
+const foldersWithCounts=()=>{const counts:Record<string,number>={};for(const r of db.prepare('SELECT folder_id,COUNT(*) n FROM media_assets WHERE folder_id IS NOT NULL GROUP BY folder_id').all() as any[])counts[r.folder_id]=r.n;return (db.prepare('SELECT * FROM media_folders ORDER BY position,id').all() as any[]).map(f=>({...folderDto(f),count:counts[f.id]||0}))};
+const allTags=()=> (db.prepare('SELECT t.id,t.name,t.slug,COUNT(at.asset_id) n FROM media_tags t LEFT JOIN media_asset_tags at ON at.tag_id=t.id GROUP BY t.id ORDER BY t.name COLLATE NOCASE').all() as any[]).map(t=>({id:t.id,name:t.name,slug:t.slug,count:t.n||0}));
+const tagsOfAssets=()=>{const m:Record<number,{id:number;name:string;slug:string}[]>={};for(const r of db.prepare('SELECT at.asset_id,t.id,t.name,t.slug FROM media_asset_tags at JOIN media_tags t ON t.id=at.tag_id ORDER BY t.name COLLATE NOCASE').all() as any[]){(m[r.asset_id]??=[]).push({id:r.id,name:r.name,slug:r.slug})}return m};
+const setAssetTags=(assetId:number,raw:unknown)=>{db.prepare('DELETE FROM media_asset_tags WHERE asset_id=?').run(assetId);if(!Array.isArray(raw))return;
+ const seen=new Set<string>();let n=0;
+ for(const x of raw){const name=META_TEXT(x,40);if(!name)continue;const slug=slugPart(name);if(!slug||seen.has(slug))continue;seen.add(slug);if(++n>20)break;
+  db.prepare('INSERT OR IGNORE INTO media_tags(name,slug) VALUES(?,?)').run(name,slug);const t=db.prepare('SELECT id FROM media_tags WHERE slug=?').get(slug) as any;if(t)db.prepare('INSERT OR IGNORE INTO media_asset_tags(asset_id,tag_id) VALUES(?,?)').run(assetId,t.id)}};
+const usageFilterFor=(u:User,rows:any[])=>{if(u.role==='admin')return rows;const vis=new Set((db.prepare('SELECT id FROM items WHERE created_by=? OR live_at IS NOT NULL').all(u.id) as any[]).map(r=>r.id));return rows.filter(r=>r.ref_type!=='item'||vis.has(r.ref_id))};
+const mediaDto=(req:any,r:any,tagsMap:Record<number,any[]>,usageCounts:Record<number,number>,folderMap:Record<number,any>)=>{
+ const u=userOf(req)!,up=r.uploaded_by?userById(r.uploaded_by):null;
+ return {id:r.id,kind:r.kind,path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',title:r.title||'',altFr:r.alt_fr||'',altEn:r.alt_en||'',bytes:r.bytes||null,width:r.width||null,height:r.height||null,mime:r.mime||null,
+  cleanVersion:r.clean_version||0,cleanedAt:r.cleaned_at||null,sha256Stored:r.sha256_stored||null,sha256Original:r.sha256_original||null,originalName:r.original_name||null,
+  uploadedBy:r.uploaded_by||null,uploader:up?displayName(up):null,createdAt:r.created_at||null,
+  folderId:r.folder_id||null,folderName:r.folder_id&&folderMap[r.folder_id]?folderMap[r.folder_id].name:null,tags:tagsMap[r.id]||[],usageCount:usageCounts[r.id]||0,
+  canEdit:u.role==='admin'||(r.uploaded_by!=null&&r.uploaded_by===u.id),canDelete:u.role==='admin'}};
+const mediaDetail=(req:any,id:number)=>{const r=db.prepare('SELECT * FROM media_assets WHERE id=?').get(id) as any;if(!r)return null;
+ const tagsMap=tagsOfAssets(),usageCounts:Record<number,number>={[id]:Number((db.prepare('SELECT COUNT(*) n FROM media_usages WHERE asset_id=?').get(id) as any)?.n||0)};
+ const folderMap=Object.fromEntries((db.prepare('SELECT * FROM media_folders').all() as any[]).map(f=>[f.id,f]));
+ const u=userOf(req)!;const usages=usageFilterFor(u,db.prepare('SELECT ref_type,ref_id,ref_key,ref_field,label,url FROM media_usages WHERE asset_id=? ORDER BY ref_type,label').all(id) as any[]);
+ return {...mediaDto(req,r,tagsMap,usageCounts,folderMap),usages}};
+app.get('/api/admin/media/folders',async(req)=>foldersWithCounts());
+app.post('/api/admin/media/folders',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,name=META_TEXT(b.name,60);if(!name)return reply.code(400).send({error:'name'});
+ const base='folder-'+slugPart(name)||'folder';let slug=base,n=1;while(db.prepare('SELECT 1 FROM media_folders WHERE slug=?').get(slug))slug=base+'-'+(++n);
+ const maxPos=Number((db.prepare('SELECT COALESCE(MAX(position),0) m FROM media_folders').get() as any)?.m||0);
+ const evItem=b.eventItemId&&Number.isInteger(Number(b.eventItemId))?Number(b.eventItemId):null,pgKey=b.pageKey?META_TEXT(b.pageKey,40)||null:null;
+ const r=db.prepare('INSERT INTO media_folders(name,slug,page_key,event_item_id,position,created_at) VALUES(?,?,?,?,?,?)').run(name,slug,pgKey,evItem,maxPos+1,nowIso());
+ logActivity(userOf(req),'folder.created','media_folder',Number(r.lastInsertRowid),name,null);return folderDto(mediaFolderById(Number(r.lastInsertRowid)))});
+app.patch('/api/admin/media/folders/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),f=mediaFolderById(id);if(!f)return reply.code(404).send({error:'notfound'});
+ const b=(req.body??{}) as any,name='name' in b?META_TEXT(b.name,60):f.name;if(!name)return reply.code(400).send({error:'name'});
+ const pos=Number.isInteger(b.position)?Number(b.position):f.position,pgKey='pageKey' in b?(META_TEXT(b.pageKey,40)||null):f.page_key;
+ db.prepare('UPDATE media_folders SET name=?,position=?,page_key=? WHERE id=?').run(name,pos,pgKey,id);logActivity(userOf(req),'folder.updated','media_folder',id,name,null);return folderDto(mediaFolderById(id))});
+app.delete('/api/admin/media/folders/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),f=mediaFolderById(id);if(!f)return reply.code(404).send({error:'notfound'});
+ db.transaction(()=>{db.prepare('UPDATE media_assets SET folder_id=NULL WHERE folder_id=?').run(id);db.prepare('DELETE FROM media_folders WHERE id=?').run(id)})();logActivity(userOf(req),'folder.deleted','media_folder',id,f.name,null);return {ok:true}});
+app.get('/api/admin/media/tags',async()=>allTags());
+app.get('/api/admin/media',async(req,reply)=>{const q=(req.query??{}) as any;
+ const rows=db.prepare('SELECT * FROM media_assets ORDER BY id DESC').all() as any[];
+ const tagsMap=tagsOfAssets(),folderMap=Object.fromEntries((db.prepare('SELECT * FROM media_folders').all() as any[]).map(f=>[f.id,f])),usageCounts:Record<number,number>={};
+ for(const r of db.prepare('SELECT asset_id,COUNT(*) n FROM media_usages GROUP BY asset_id').all() as any[])usageCounts[r.asset_id]=r.n;
+ let list=rows.map(r=>mediaDto(req,r,tagsMap,usageCounts,folderMap));
+ const search=String(q.q??'').trim().toLowerCase();
+ if(search)list=list.filter(m=>[m.title,m.altFr,m.altEn,m.credit,m.path,m.originalName,...(m.tags||[]).map(t=>t.name)].some(v=>String(v||'').toLowerCase().includes(search)));
+ const type=String(q.type??q.kind??'').trim();if(type&&type!=='all')list=list.filter(m=>m.kind===type);
+ const folder=String(q.folder??'').trim();if(folder==='none')list=list.filter(m=>!m.folderId);else if(folder&&folder!=='all')list=list.filter(m=>String(m.folderId)===folder);
+ const tag=String(q.tag??'').trim();if(tag)list=list.filter(m=>(m.tags||[]).some(t=>t.slug===tag));
+ const sort=String(q.sort??'recent');if(sort==='oldest')list.sort((a,b)=>a.id-b.id);else if(sort==='title')list.sort((a,b)=>String(a.title||a.credit||a.path).localeCompare(String(b.title||b.credit||b.path),'fr'));else if(sort==='size')list.sort((a,b)=>(b.bytes||0)-(a.bytes||0));else list.sort((a,b)=>b.id-a.id);
+ const total=list.length,size=Math.min(100,Math.max(1,Number(q.pageSize)||24)),pages=Math.max(1,Math.ceil(total/size)),page=Math.min(pages,Math.max(1,Number(q.page)||1));
+ const items=list.slice((page-1)*size,page*size);
+ return {items,total,page,pageSize:size,pages,folders:foldersWithCounts(),tags:allTags(),counts:{total:rows.length,unclassified:rows.filter(r=>!r.folder_id).length}}});
+app.get('/api/admin/media/:id',async(req,reply)=>{const id=Number((req.params as any).id);const d=mediaDetail(req,id);return d||reply.code(404).send({error:'notfound'})});
 app.patch('/api/admin/media/:id',async(req,reply)=>{const id=Number((req.params as any).id),r=db.prepare('SELECT * FROM media_assets WHERE id=?').get(id) as any;if(!r)return reply.code(404).send({error:'notfound'});
  const u=userOf(req)!;if(u.role!=='admin'&&!(r.uploaded_by!=null&&r.uploaded_by===u.id))return reply.code(403).send({error:'forbidden'});
  const b=(req.body??{}) as any,credit='credit' in b?META_TEXT(b.credit,200):r.credit,title='title' in b?META_TEXT(b.title,200):r.title,altFr='altFr' in b?META_TEXT(b.altFr,300):r.alt_fr,altEn='altEn' in b?META_TEXT(b.altEn,300):r.alt_en;
- db.prepare('UPDATE media_assets SET credit=?,title=?,alt_fr=?,alt_en=? WHERE id=?').run(credit||null,title||null,altFr||null,altEn||null,id);
- logActivity(u,'media.updated','media',id,r.path,null);return MEDIA_ROW(req,db.prepare('SELECT * FROM media_assets WHERE id=?').get(id))});
+ let folderId=r.folder_id??null;
+ if('folderId' in b){if(b.folderId===null||b.folderId===''||b.folderId===undefined){folderId=null}else{const f=mediaFolderById(Number(b.folderId));if(!f)return reply.code(400).send({error:'folder'});folderId=f.id}}
+ db.prepare('UPDATE media_assets SET credit=?,title=?,alt_fr=?,alt_en=?,folder_id=? WHERE id=?').run(credit||null,title||null,altFr||null,altEn||null,folderId,id);
+ if('tags' in b)setAssetTags(id,b.tags);
+ logActivity(u,'media.updated','media',id,r.path,null);return mediaDetail(req,id)});
 app.delete('/api/admin/media/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),r=db.prepare('SELECT * FROM media_assets WHERE id=?').get(id) as any;if(!r)return reply.code(404).send({error:'notfound'});
  if(r.kind!=='image')return reply.code(409).send({error:'archived_media',message:'Les vidéos et audios existants sont conservés et restent lisibles.'});
- const usedSlots=db.prepare('SELECT 1 FROM media_slots WHERE asset_id=? LIMIT 1').get(id),usedItems=db.prepare('SELECT 1 FROM items WHERE media_id=? OR live_media_id=? LIMIT 1').get(id,id);
- const usedPartners=readPartners().some(p=>p.mediaId===id);
- if(usedSlots||usedItems||usedPartners)return reply.code(409).send({error:'in_use',message:'Ce fichier est utilisé sur le site : retirez-le d’abord de ses usages.'});
+ rebuildMediaUsages();
+ const usages=db.prepare('SELECT ref_type,ref_id,ref_key,ref_field,label,url FROM media_usages WHERE asset_id=? ORDER BY ref_type,label').all(id) as any[];
+ if(usages.length)return reply.code(409).send({error:'in_use',message:'Ce fichier est utilisé sur le site : retirez-le d’abord de ses usages.',usages});
  const {unlinkSync}=await import('node:fs');
  for(const p of [r.path,r.thumb_path]){if(p&&String(p).startsWith('/uploads/')){try{unlinkSync(join(UP,String(p).slice(9)))}catch{}}}
- db.prepare('DELETE FROM media_assets WHERE id=?').run(id);logActivity(userOf(req),'media.deleted','media',id,r.path,null);return {ok:true}});
+ db.transaction(()=>{db.prepare('DELETE FROM media_asset_tags WHERE asset_id=?').run(id);db.prepare('DELETE FROM media_usages WHERE asset_id=?').run(id);db.prepare('DELETE FROM media_assets WHERE id=?').run(id)})();
+ logActivity(userOf(req),'media.deleted','media',id,r.path,null);return {ok:true}});
 
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
 /* Content types that can carry a YouTube link (the only way to put a video on the site now). */
@@ -298,7 +353,7 @@ app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))retur
  const id=Number(r.lastInsertRowid),lab=itemLabel(type,b.d);
  logHistory(id,u.id,'created',null,'draft',null);logActivity(u,'item.created',type,id,lab,null);
  if(wantPub){logHistory(id,u.id,'published','draft','published',null);logActivity(u,'item.published',type,id,lab,null)}
- return {ok:true,id,slug,status:wantPub?'published':'draft',rev:0}});
+ rebuildMediaUsages();return {ok:true,id,slug,status:wantPub?'published':'draft',rev:0}});
 app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any,u=userOf(req)!;
  const old=db.prepare(SEL_ADMIN+' WHERE i.id=? AND i.type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
  if(!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
@@ -314,7 +369,7 @@ app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))re
  const r=db.prepare('UPDATE items SET date=?,media_id=?,data=?,updated_at=?,status=?,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?').run(b.date,b.m,b.j,now,status,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  if(revising&&old.status==='published'){logHistory(old.id,u.id,'revised','published','draft',null);logActivity(u,'item.revised',p.type,old.id,itemLabel(p.type,b.d),{onlineUnchanged:true})}
- return {ok:true,id:old.id,rev:old.rev+1,status,live:revising,live_at:old.live_at||null,hasRevision:revising&&status!=='published'}});
+ rebuildMediaUsages();return {ok:true,id:old.id,rev:old.rev+1,status,live:revising,live_at:old.live_at||null,hasRevision:revising&&status!=='published'}});
 app.post('/api/admin/items/:type/:id/submit',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
  if(!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
@@ -335,7 +390,7 @@ app.post('/api/admin/items/:type/:id/publish',async(req,reply)=>{if(!okType(req,
  const now=nowIso(),r=db.prepare("UPDATE items SET live_data=data,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,?),published=1,status='published',reviewed_by=?,reviewed_at=?,review_comment=NULL,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(now,u.id,now,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  logHistory(old.id,u.id,'published',old.status,'published',null);logActivity(u,'item.published',p.type,old.id,itemLabel(p.type,data),{revision:!!old.live_at});
- return {ok:true,id:old.id,status:'published',rev:old.rev+1}});
+ rebuildMediaUsages();return {ok:true,id:old.id,status:'published',rev:old.rev+1}});
 app.post('/api/admin/items/:type/:id/request-changes',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const b=(req.body??{}) as any,comment=S(b.comment,2000);if(!comment)return reply.code(400).send({error:'comment',message:'Un commentaire est obligatoire pour demander des corrections.'});
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
@@ -352,7 +407,7 @@ app.post('/api/admin/items/:type/:id/unpublish',async(req,reply)=>{if(!okType(re
  const now=nowIso(),r=db.prepare("UPDATE items SET live_data=NULL,live_media_id=NULL,live_date=NULL,live_at=NULL,published=0,status='draft',updated_at=?,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(now,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  logHistory(old.id,u.id,'unpublished',old.status,'draft',null);logActivity(u,'item.unpublished',p.type,old.id,itemLabel(p.type,safeParse(old.data)),null);
- return {ok:true,id:old.id,status:'draft',rev:old.rev+1}});
+ rebuildMediaUsages();return {ok:true,id:old.id,status:'draft',rev:old.rev+1}});
 app.get('/api/admin/items/:type/:id/history',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const old=db.prepare('SELECT id,created_by,live_at,status,type,slug FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old||!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
  if(!canHistoryItem(u,old))return reply.code(403).send({error:'forbidden'});
@@ -362,7 +417,7 @@ app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply)
  if(!canDeleteItem(u,old))return reply.code(403).send({error:'forbidden'});
  const lab=itemLabel(p.type,safeParse(old.data));
  db.transaction(()=>{db.prepare('DELETE FROM item_history WHERE item_id=?').run(old.id);db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type)})();
- logActivity(u,'item.deleted',p.type,old.id,lab,{wasLive:!!old.live_at,status:old.status});return {ok:true}});
+ logActivity(u,'item.deleted',p.type,old.id,lab,{wasLive:!!old.live_at,status:old.status});rebuildMediaUsages();return {ok:true}});
 
 const PUB=['site_name','email','phone','whatsapp','facebook','instagram','youtube','tiktok'],ALL=[...PUB,'notify_email'];
 const okVal=(k:string,v:string)=>!v||(k==='email'||k==='notify_email'?mailOk(v):['facebook','instagram','youtube','tiktok'].includes(k)?/^https?:\/\/\S+$/i.test(v):k==='phone'||k==='whatsapp'?/^[+\d\s().-]{6,30}$/.test(v):true);
@@ -372,7 +427,7 @@ app.get('/api/settings',async()=>getS(PUB));
 app.get('/api/admin/settings',async(req)=>isAdmin(req)?getS(ALL):getS(PUB));
 app.put('/api/admin/settings',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
  for(const k of ALL)if(k in b&&!okVal(k,S(b[k],200)))return reply.code(400).send({error:k});
- for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));return {ok:true}});
+ for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));rebuildMediaUsages();return {ok:true}});
 /* Editorial policy (admin > Politique éditoriale): draft text, not public until published AND non-empty. */
 app.get('/api/editorial-policy',async()=>{const p=readPolicy();return p.published?{published:true,fr:p.fr,en:p.en}:{published:false,fr:'',en:''}});
 app.get('/api/admin/editorial-policy',async()=>readPolicy());
@@ -402,7 +457,7 @@ app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
   if(!/^[a-zA-Z0-9_.-]{1,80}$/.test(k)||typeof v!=='string'||v.length>4000)return reply.code(400).send({error:'invalid'});
   if(!v.trim())continue;if(++n>1200)return reply.code(400).send({error:'invalid'});out[k]=v;
  }
- db.prepare("INSERT INTO settings(key,value) VALUES('production_content',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true,count:n};
+ db.prepare("INSERT INTO settings(key,value) VALUES('production_content',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));rebuildMediaUsages();return {ok:true,count:n};
 });
 
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
@@ -440,7 +495,7 @@ app.put('/api/admin/slots/:id',async(req,reply)=>{if(!requireAdmin(req,reply))re
  if(mid===null)db.prepare('DELETE FROM media_slots WHERE slot_id=?').run(def.id);
  else{if(!db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind=?").get(Number(mid),def.kind||'image'))return reply.code(400).send({error:'media'});
   db.prepare('INSERT INTO media_slots(slot_id,page,aspect,asset_id) VALUES(?,?,NULL,?) ON CONFLICT(slot_id) DO UPDATE SET asset_id=excluded.asset_id').run(def.id,def.page,Number(mid))}
- return {ok:true}});
+ rebuildMediaUsages();return {ok:true}});
 /* ---- Partners (admin « Partenaires »): names + optional logo, in display order, stored as JSON under settings.partners.
    No saved list yet: the 8 partner names from the business plan, picking up any logo uploaded in the old home.partners.N slots. ---- */
 type Partner={name:string;mediaId:number|null};
@@ -458,7 +513,7 @@ app.put('/api/admin/partners',async(req,reply)=>{if(!requireAdmin(req,reply))ret
  for(const p of a){const name=S(p?.name,80);if(!name)return reply.code(400).send({error:'name'});
   const mid=p?.mediaId==null?null:Number(p.mediaId);if(mid!==null&&!(Number.isInteger(mid)&&db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind='image'").get(mid)))return reply.code(400).send({error:'media'});
   out.push({name,mediaId:mid})}
- db.prepare("INSERT INTO settings(key,value) VALUES('partners',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
+ db.prepare("INSERT INTO settings(key,value) VALUES('partners',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));rebuildMediaUsages();return {ok:true}});
 /* ---- Home hero video (admin « Photos et vidéos du site », split.production / split.media cards): an optional YouTube
    link per side, played automatically (muted, looped) on the home screen instead of the photo. Stored in settings. ---- */
 const YT_RE=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/;
@@ -469,6 +524,36 @@ app.get('/api/admin/hero',async()=>readHero());
 app.put('/api/admin/hero',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,side=b.side==='media'?'media':b.side==='production'?'production':null;if(!side)return reply.code(400).send({error:'side'});
  const url=S(b.url,300);if(url&&!ytOk(url))return reply.code(400).send({error:'url'});
  db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(`hero.${side}.youtube`,url);return {ok:true,...readHero()}});
+/* ---- Index des usages des médias (lot 2) : emplacements, contenus (couverture + corps HTML), réglages et partenaires.
+   Reconstruit après chaque écriture d'administration et au démarrage ; sert la fiche fichier (« Utilisé dans ») et
+   la suppression protégée. ---- */
+function rebuildMediaUsages(){
+ const now=nowIso(),rows=new Map<string,any>();
+ const add=(assetId:number|null|undefined,refType:string,refId:number|null,refKey:string,refField:string,label:string|null,url:string|null)=>{
+  if(!assetId)return;const k=[assetId,refType,refKey,refField].join('|');if(!rows.has(k))rows.set(k,{assetId,refType,refId,refKey,refField,label,url})};
+ const byPath=new Map((db.prepare('SELECT id,path FROM media_assets').all() as any[]).map(r=>[r.path,Number(r.id)]));
+ const slotDefs=new Map(SLOTS.map(s=>[s.id,s]));
+ for(const s of db.prepare('SELECT slot_id,asset_id,page FROM media_slots').all() as any[]){
+  const d=slotDefs.get(s.slot_id);add(s.asset_id,'slot',null,s.slot_id,'slot_id',d?.label||s.slot_id,'/admin#pages/'+slotPageOf(s.page||(d?.page||'')))}
+ for(const it of db.prepare('SELECT id,type,slug,media_id,live_media_id,data,live_data FROM items').all() as any[]){
+  const label=itemLabel(it.type,safeParse(it.data));
+  if(it.media_id)add(it.media_id,'item',it.id,String(it.id),'media_id',label,'/admin#item/'+it.type+'/'+it.id);
+  if(it.live_media_id&&it.live_media_id!==it.media_id)add(it.live_media_id,'item',it.id,String(it.id),'live_media_id',label,'/admin#item/'+it.type+'/'+it.id);
+  for(const json of [it.data,it.live_data]){if(!json)continue;const txt=String(json);
+   for(const m of txt.matchAll(/data-media-id[^0-9]{0,4}(\d+)/g))add(Number(m[1]),'item',it.id,String(it.id),'body',label,'/admin#item/'+it.type+'/'+it.id);
+   for(const m of txt.matchAll(/\/uploads\/[A-Za-z0-9._-]+/g)){const aid=byPath.get(m[0]);if(aid)add(aid,'item',it.id,String(it.id),'body',label,'/admin#item/'+it.type+'/'+it.id)}
+  }
+ }
+ for(const s of db.prepare('SELECT key,value FROM settings').all() as any[]){
+  if(!s.value)continue;
+  if(s.key==='partners'){try{for(const p of JSON.parse(s.value)){if(p?.mediaId)add(Number(p.mediaId),'setting',null,'partners','mediaId','Partenaire · '+(p.name||''),'/admin#settings/pt')}}catch{}}
+  for(const m of String(s.value).matchAll(/\/uploads\/[A-Za-z0-9._-]+/g)){const aid=byPath.get(m[0]);if(aid)add(aid,'setting',null,s.key,'value','Réglage · '+s.key,'/admin#settings/'+(s.key==='production_content'?'cr':s.key==='partners'?'pt':'s'))}
+ }
+ db.transaction(()=>{db.prepare('DELETE FROM media_usages').run();const ins=db.prepare('INSERT OR REPLACE INTO media_usages(asset_id,ref_type,ref_id,ref_key,ref_field,label,url,updated_at) VALUES(?,?,?,?,?,?,?,?)');for(const r of rows.values())ins.run(r.assetId,r.refType,r.refId,r.refKey,r.refField,r.label,r.url,now)})();
+}
+/* Rebuild the usage index after every administration write (content, slots, settings, partners, media, accounts). */
+app.addHook('onResponse',async(req)=>{const p=pathname(req.url);if(req.method==='GET'||req.method==='HEAD'||!p.startsWith('/api/admin/')||p==='/api/admin/login'||p==='/api/admin/recover')return;try{rebuildMediaUsages()}catch(e){req.log.error(e,'rebuild media usages failed')}});
+
 /* ---- Pages du site (lot 1): the 15 public pages + « Menu du site », their slots, editable texts and related contents. ---- */
 const PAGE_META:[string,string,string][]=[
  ['home','Accueil','Home'],['production','Créatifs','Creatives'],['services','Services médias','Media services'],['media','Média','Media'],['about','À propos','About'],
@@ -654,4 +739,5 @@ app.setNotFoundHandler(async(req,reply)=>{const u=req.url.split('?')[0];
    return sendEntry(req,reply,entryOf(buildPage(index(),h,'<div id="root"></div>',init)),h.status)}
  }
  return sendEntry(req,reply,entry,h.status)});
+try{rebuildMediaUsages()}catch(e){app.log.error(e,'initial media usages rebuild failed')}
 await app.listen({port:Number(process.env.PORT)||3001,host:process.env.HOST||'127.0.0.1'});

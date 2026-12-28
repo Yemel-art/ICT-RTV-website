@@ -105,7 +105,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
     {err&&<p className="err" role="alert">{err}</p>}
     {tab==='dashboard'&&<Dashboard me={me} onTab={go}/>}
     {tab==='redaction'&&<Redaction role={role} uid={me?.id??null} target={redTarget}/>}
-    {tab==='media'&&<Media role={role} target={mediaTarget}/>}
+    {tab==='media'&&<Media role={role} target={mediaTarget} onOpen={o=>{if(o.kind==='item'){setRedTarget({type:o.type,q:'',stamp:Date.now()});setTab('redaction')}else if(o.kind==='slot'){setPageTarget({key:o.page,stamp:Date.now()});setTab('pages')}else{setSettingsSub(o.tab);setTab('settings')}}}/>}
     {isAdminRole&&tab==='pages'&&<Pages onTab={go} target={pageTarget}/>}
     {isAdminRole&&tab==='slots'&&<div className="pages-adm"><p><button type="button" className="btn line" onClick={()=>{setPageTarget(null);setTab('pages')}}>← Retour aux pages du site</button></p><Slots/></div>}
     {isAdminRole&&tab==='requests'&&<Requests onOut={onOut} sub={requestsSub} target={reqTarget}/>}

@@ -1,0 +1,20 @@
+  ok  Accueil : bouton dÔÇÖaction du p├┤le en violet plein (Ouvrir M├®dia)
+  ok  Accueil : bouton dÔÇÖaction avec halo (box-shadow)
+  ok  Accueil : l├®g├¿re animation dÔÇÖattention sur le bouton (ctaPulse)
+  ok  Accueil : bouton dÔÇÖaction visible sans survol sur le p├┤le large
+  ok  Accueil : fond canvas de points pr├®sent
+  ok  Accueil : fond WebGL actif (pas de repli statique)
+  ok  Accueil : d├®filement effectu├® (500 px)
+  ok  Contact : fond en points statique (hors 3 grandes pages)
+  ok  Contact : variable --scroll-y (px) mise ├á jour au d├®filement
+  ok  Contact : position du fond en points d├®cal├®e au d├®filement (parallaxe)
+  ok  M├®dia : boutons dÔÇÖaction du p├┤le pr├®sents
+  ok  M├®dia : bouton dÔÇÖaction en violet + halo + animation
+  ok  Cr├®atifs : boutons dÔÇÖaction du p├┤le pr├®sents
+  ok  Cr├®atifs : bouton dÔÇÖaction en halo + animation
+  ok  Mobile Accueil : bouton dÔÇÖaction visible
+  ok  Mobile Accueil : aucun d├®bordement horizontal
+  ok  Mouvement r├®duit : animation du bouton d├®sactiv├®e
+logs: [[]]
+
+R├ëSULTAT: 17 r├®ussis, 0 ├®chou├®s

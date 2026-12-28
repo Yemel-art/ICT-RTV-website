@@ -1,0 +1,10 @@
+DRY-RUN (aucune modification) ÔÇö 7 fichier(s) sans dossier
+  #  1 /uploads/3a91d8ee1df70f1d9912c0ce.webp ÔåÆ Non class├®s (Non class├® (aucun usage))
+  #  2 /uploads/6adaf2097a6669e67a2de650.webp ÔåÆ Non class├®s (Non class├® (aucun usage))
+  #  3 /uploads/f5dc874344508c611839d606.jpg ÔåÆ Accueil (Emplacement ┬À split.production)
+  #  4 /uploads/d212a626e1244565618117dd.png ÔåÆ Non class├®s (Non class├® (aucun usage))
+  #  5 /uploads/9d339d663c47e6a3a021c77d.jpg ÔåÆ Non class├®s (Non class├® (aucun usage))
+  #  6 /uploads/da75378139201d29b6697dde.webp ÔåÆ Accueil (Emplacement ┬À split.media)
+  #  7 /uploads/834ad1347b0717830c49856d.webp ÔåÆ Type ┬À Articles (Contenu ┬À news)
+
+R├®sum├® : 7 fichier(s) examin├®(s), 3 classable(s), 4 laiss├®(s) non class├®(s), 2 dossier(s) cible(s).

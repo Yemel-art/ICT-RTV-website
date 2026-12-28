@@ -32,8 +32,9 @@ async function api(cookie,method,path,body,{noCsrf}={}){
  const r=await fetch(BASE+path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined});let j=null;try{j=await r.json()}catch{}
  return {status:r.status,json:j,headers:r.headers};
 }
+let uploadSeq=0;
 async function upload(cookie,buf=null,credit='',name='photo.jpg'){
- if(!buf)buf=await sharp({create:{width:1280,height:720,channels:3,background:{r:120,g:60,b:200}}}).jpeg({quality:90}).toBuffer();
+ if(!buf){uploadSeq++;const c=uploadSeq*37%255;buf=await sharp({create:{width:1280,height:720,channels:3,background:{r:80+c,g:40+c*2%200,b:200-c}}}).jpeg({quality:90}).toBuffer()}
  const fd=new FormData();fd.append('credit',credit);fd.append('file',new Blob([buf],{type:'image/jpeg'}),name);
  const r=await fetch(BASE+'/api/admin/media',{method:'POST',headers:{Cookie:cookie,'X-Requested-With':'ict-admin'},body:fd});let j=null;try{j=await r.json()}catch{};return {status:r.status,json:j};
 }
@@ -83,7 +84,7 @@ try{
  {const r1=await api(intern,'PATCH','/api/admin/media/'+imgI.id,{credit:'Crédit stagiaire',title:'Titre image',altFr:'Alt FR',altEn:'Alt EN'});ok(r1.status===200&&r1.json?.credit==='Crédit stagiaire'&&r1.json?.title==='Titre image'&&r1.json?.altFr==='Alt FR'&&r1.json?.altEn==='Alt EN','stagiaire modifie les métadonnées de son propre fichier',r1.json);
   const r2=await api(intern,'PATCH','/api/admin/media/'+imgA.id,{credit:'Hack'});ok(r2.status===403,'stagiaire ne modifie pas les métadonnées du fichier d’un autre => 403',r2.json);
   const r3=await api(admin,'PATCH','/api/admin/media/'+imgI.id,{credit:'Corrigé admin'});ok(r3.status===200&&r3.json?.credit==='Corrigé admin','admin modifie les métadonnées de n’importe quel fichier',r3.json);
-  const listI=await api(intern,'GET','/api/admin/media');ok(listI.status===200&&listI.json.every(m=>m.canEdit===(m.uploadedBy===internId)&&m.canDelete===false),'liste médias stagiaire : canEdit seulement ses fichiers, canDelete false',listI.json.map(m=>[m.id,m.canEdit,m.canDelete]));
+  const listI=await api(intern,'GET','/api/admin/media');ok(listI.status===200&&Array.isArray(listI.json.items)&&listI.json.items.every(m=>m.canEdit===(m.uploadedBy===internId)&&m.canDelete===false),'liste médias stagiaire : canEdit seulement ses fichiers, canDelete false',(listI.json.items||[]).map(m=>[m.id,m.canEdit,m.canDelete]));
   const delI=await api(intern,'DELETE','/api/admin/media/'+imgI.id);ok(delI.status===403,'stagiaire ne supprime pas un média => 403',delI.status);
   // used image cannot be deleted by admin
   const draftUsed=await api(admin,'POST','/api/admin/items/news',{published:false,date:'2026-12-01',mediaId:imgA.id,data:newsData('Brouillon admin')});

@@ -34,7 +34,8 @@ export const YOUTUBE_ONLY='Publiez sur YouTube et collez le lien.';
 const UNSUPPORTED='Format non reconnu ou non accepté. Envoyez une image JPEG, PNG ou WebP.';
 const CORRUPT='Fichier illisible ou corrompu : l’envoi a été refusé.';
 
-export type UploadResult={id:number;kind:MediaKind;path:string;thumb:string|null;credit:string;width:number|null;height:number|null;durationMs:null;bytes:number;mime:string};
+export type UploadResult={id:number;kind:MediaKind;path:string;thumb:string|null;credit:string;width:number|null;height:number|null;durationMs:number|null;bytes:number;mime:string;duplicate:boolean};
+const rowResult=(r:any,duplicate:boolean):UploadResult=>({id:r.id,kind:'image',path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',width:r.width??null,height:r.height??null,durationMs:r.duration_ms??null,bytes:r.bytes??0,mime:r.mime||'image/webp',duplicate});
 
 type Sig={type:'image';format:'jpeg'|'png'|'webp'}|{type:'av'};
 type Cleaned={kind:MediaKind;mime:string;tmpMain:string;tmpThumb:string|null;thumbReuseMain:boolean;width:number;height:number};
@@ -144,12 +145,17 @@ async function sha256File(p:string):Promise<string>{
 }
 const baseOf=(p:string)=>p.split(/[\\/]/).pop() as string;
 
-export async function processUpload(inputPath:string,creditRaw:string,userId:number|null=null):Promise<UploadResult>{
+export async function processUpload(inputPath:string,creditRaw:string,userId:number|null=null,meta?:{originalName?:string}):Promise<UploadResult>{
  const credit=String(creditRaw??'').trim().slice(0,200);
  const sig=sniff(head(inputPath,4096));
  if(!sig)throw new UploadError(415,'type',UNSUPPORTED);
  /* The server no longer hosts videos or audios: refuse them with the exact message (no file kept). */
  if(sig.type==='av')throw new UploadError(415,'youtube',YOUTUBE_ONLY);
+ /* Duplicates (lot 2): same original (sha256_original) or same cleaned file (sha256_stored) → reuse the existing
+    asset instead of creating a second one; no new file is written. */
+ const origSha=await sha256File(inputPath);
+ const dupOrig=db.prepare("SELECT * FROM media_assets WHERE kind='image' AND (sha256_original=? OR sha256_stored=?) ORDER BY id LIMIT 1").get(origSha,origSha) as any;
+ if(dupOrig)return rowResult(dupOrig,true);
  let c:Cleaned;
  try{
   c=await cleanImage(inputPath);
@@ -160,6 +166,9 @@ export async function processUpload(inputPath:string,creditRaw:string,userId:num
  const finalMain=join(UP,mainName);
  const moved:string[]=[];
  try{
+  const cleanSha=await sha256File(c.tmpMain);
+  const dupClean=db.prepare("SELECT * FROM media_assets WHERE kind='image' AND (sha256_stored=? OR sha256_original=?) ORDER BY id LIMIT 1").get(cleanSha,cleanSha) as any;
+  if(dupClean){for(const f of [c.tmpMain,c.tmpThumb])if(f)try{unlinkSync(f)}catch{};return rowResult(dupClean,true)}
   await moveFile(c.tmpMain,finalMain);moved.push(finalMain);
   let finalThumb:string|null=null;
   if(c.tmpThumb){finalThumb=join(UP,baseOf(c.tmpThumb));await moveFile(c.tmpThumb,finalThumb);moved.push(finalThumb)}
@@ -167,9 +176,9 @@ export async function processUpload(inputPath:string,creditRaw:string,userId:num
   const sha=await sha256File(finalMain);
   const path='/uploads/'+mainName;
   const thumb=finalThumb?'/uploads/'+baseOf(finalThumb):(c.thumbReuseMain?path:null);
-  const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder,bytes,width,height,duration_ms,mime,sha256_stored,clean_version,cleaned_at,uploaded_by,created_at) VALUES(?,?,?,?,0,?,?,?,NULL,?,?,?,?,?,?)')
-   .run('image',path,credit||null,thumb,st.size,c.width,c.height,c.mime,sha,CLEAN_VERSION,new Date().toISOString(),userId,new Date().toISOString());
-  return {id:Number(r.lastInsertRowid),kind:'image',path,thumb,credit,width:c.width,height:c.height,durationMs:null,bytes:st.size,mime:c.mime};
+  const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder,bytes,width,height,duration_ms,mime,sha256_stored,clean_version,cleaned_at,uploaded_by,created_at,sha256_original,original_name) VALUES(?,?,?,?,0,?,?,?,NULL,?,?,?,?,?,?,?,?)')
+   .run('image',path,credit||null,thumb,st.size,c.width,c.height,c.mime,sha,CLEAN_VERSION,new Date().toISOString(),userId,new Date().toISOString(),origSha,String(meta?.originalName||'').trim().slice(0,200)||null);
+  return {id:Number(r.lastInsertRowid),kind:'image',path,thumb,credit,width:c.width,height:c.height,durationMs:null,bytes:st.size,mime:c.mime,duplicate:false};
  }catch(e){
   for(const f of moved)try{unlinkSync(f)}catch{}
   throw e;

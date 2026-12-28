@@ -1,0 +1,96 @@
+  ok  4 images distinctes envoy├®es (ids distincts)
+  ok  empreinte originale, empreinte stock├®e et nom dÔÇÖorigine enregistr├®s (non class├®)
+
+== Doublons : m├¬me fichier r├®utilis├®, aucun nouvel envoi ==
+  ok  m├¬me fichier (octets identiques) => doublon r├®utilis├®, m├¬me id
+  ok  aucune ligne ni fichier cr├®├®s pour le doublon
+  ok  le cr├®dit du fichier existant nÔÇÖest pas ├®cras├® par lÔÇÖenvoi en doublon
+  ok  admin : m├¬me comportement de doublon
+  ok  fichier diff├®rent => nouvel envoi normal
+  ok  dossier temporaire vide apr├¿s les doublons
+
+== Dossiers, tags : migration et API ==
+  ok  dossiers cr├®├®s ├á la migration (pages + types + partenaires)
+  ok  dossiers page-home/media/menu, type-news/events, partenaires pr├®sents
+  ok  stagiaire : lecture des dossiers autoris├®e
+  ok  stagiaire POST /api/admin/media/folders => 403
+  ok  stagiaire PATCH /api/admin/media/folders/24 => 403
+  ok  stagiaire DELETE /api/admin/media/folders/24 => 403
+  ok  admin cr├®e un dossier libre
+  ok  admin renomme un dossier
+  ok  stagiaire classe son propre fichier dans un dossier existant
+  ok  compteur du dossier = 1 fichier
+  ok  admin supprime le dossier
+  ok  les fichiers du dossier supprim├® redeviennent ┬½ Non class├®s ┬╗ (fichier conserv├®)
+  ok  dossier inexistant refus├® (400 folder)
+
+== Liste pagin├®e, recherche, filtres, tri ==
+  ok  liste pagin├®e : 5 fichiers, 2 par page, 3 pages
+  ok  r├®ponse : items + folders + tags + counts
+  ok  page 2 distincte
+  ok  page hors limite ramen├®e ├á la derni├¿re
+  ok  recherche q sur le nom dÔÇÖorigine (equipe)
+  ok  recherche q sur le cr├®dit (libre)
+  ok  m├®tadonn├®es et tags enregistr├®s (doublons de tags fusionn├®s)
+  ok  filtre par tag (campus)
+  ok  recherche dans le texte alternatif EN
+  ok  liste des tags avec compteurs
+  ok  tri titre AÔåÆZ (titre, sinon cr├®dit, sinon chemin)
+  ok  tri par poids d├®croissant
+  ok  filtre type=image : 5 fichiers
+  ok  filtre type=video : 0 fichier
+  ok  stagiaire : liste compl├¿te, canEdit seulement sur ses fichiers
+
+== Usages ┬½ Utilis├® dans ┬╗ et suppression prot├®g├®e ==
+  ok  image A associ├®e ├á lÔÇÖemplacement about.main
+  ok  article publi├® avec couverture image A
+  ok  partenaire associ├® ├á lÔÇÖimage D
+  ok  contenu Cr├®atifs r├®f├®ren├ºant lÔÇÖimage B
+  ok  fiche image A : usages emplacement about.main + contenu publi├®
+  ok  compteur usageCount image A = 2
+  ok  fiche image B : couverture brouillon + r├®glage production_content
+  ok  stagiaire : usage brouillon dÔÇÖautrui masqu├® sur la fiche image B
+  ok  fiche image C : usage dans le corps HTML (data-media-id) du brouillon
+  ok  stagiaire : brouillon corps dÔÇÖautrui masqu├® sur la fiche image C
+  ok  fiche image D : usage partenaire (r├®glage partners)
+  ok  suppression image A utilis├®e bloqu├®e (409 in_use + liste des usages)
+  ok  fichier A toujours pr├®sent apr├¿s refus
+  ok  stagiaire ne supprime aucun fichier => 403
+  ok  image D utilis├®e par un partenaire : suppression bloqu├®e
+  ok  fichier libre E pr├®sent avant suppression
+  ok  image libre supprim├®e par lÔÇÖadmin
+  ok  fichier et miniature supprim├®s du disque
+  ok  ligne supprim├®e de media_assets
+  ok  ancienne vid├®o : suppression refus├®e (archived_media)
+
+== R├®utilisation : r├®glage dÔÇÖun emplacement avec une image existante ==
+  ok  stagiaire propri├®taire : fiche accessible avec canEdit
+  ok  remplacement de about.main par un fichier existant sans nouvel envoi
+  ok  image A nÔÇÖest plus li├®e ├á about.main (autres usages conserv├®s)
+  ok  nouvelle image f li├®e ├á about.main
+
+== Migration de copies + classement des fichiers existants ==
+  ok  locale : m├®dias inchang├®s par la migration (chemins et cr├®dits)
+  ok  locale : emplacements inchang├®s
+  ok  locale : colonnes et tables m├®diath├¿que cr├®├®es
+  ok  locale : migration l2_media enregistr├®e, dossiers initialis├®s
+  ok  locale : int├®grit├® et cl├®s ├®trang├¿res ok
+  ok  locale : classement dry-run produit un rapport
+  ok  locale : dry-run ne modifie rien
+  ok  locale : fichier dÔÇÖemplacement #3 class├® dans la page (Accueil)
+  ok  locale : --apply ne change aucun chemin de fichier
+  ok  locale : --apply classe au moins un fichier existant
+  ok  locale : script idempotent (nouveau dry-run sans r├®├®criture)
+  ok  prod : m├®dias inchang├®s par la migration (chemins et cr├®dits)
+  ok  prod : emplacements inchang├®s
+  ok  prod : colonnes et tables m├®diath├¿que cr├®├®es
+  ok  prod : migration l2_media enregistr├®e, dossiers initialis├®s
+  ok  prod : int├®grit├® et cl├®s ├®trang├¿res ok
+  ok  prod : classement dry-run produit un rapport
+  ok  prod : dry-run ne modifie rien
+  ok  prod : fichier dÔÇÖemplacement #1 class├® dans la page (Accueil)
+  ok  prod : --apply ne change aucun chemin de fichier
+  ok  prod : --apply classe au moins un fichier existant
+  ok  prod : script idempotent (nouveau dry-run sans r├®├®criture)
+
+R├ëSULTAT: 82 r├®ussis, 0 ├®chou├®s

@@ -19,6 +19,9 @@ useEffect(()=>{const r=resolve(pathname);if(!(r?.key==='tv'&&r.rest))setTone(TON
 useEffect(()=>{if(!ownNav())requestAnimationFrame(riseTitle)},[pathname]);/* back/forward: title rise only */
 useEffect(()=>{const r=resolve(pathname);if(r&&!r.rest)document.title=pageTitle(r.lang,r.key)+' · ICT.RTV'},[pathname]);
 useEffect(()=>{document.documentElement.lang=lang},[lang]);
+/* The static dotted backdrop also follows the page scroll (CSS --scroll-y, subtle parallax). */
+useEffect(()=>{let raf=0;const upd=()=>{raf=0;document.documentElement.style.setProperty('--scroll-y',String(window.scrollY||0)+'px')};const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+ upd();window.addEventListener('scroll',on,{passive:true});return()=>{window.removeEventListener('scroll',on);cancelAnimationFrame(raf)}},[]);
 return null}
 export default function AppShell({C}:{C:AppComps}){const {pathname}=useLocation();const adm=pathname.startsWith('/admin');
 const lang=(pathname.split('/')[1]==='fr'?'fr':'en') as Lang;
