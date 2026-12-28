@@ -52,6 +52,46 @@ Full guide (hosts, Docker, env vars, first admin): see [DEPLOYMENT.md](DEPLOYMEN
 
 The Google Search Console verification meta tag is in `index.html` (`<head>`, before `<body>`) and is kept on every served page (home SSR FR/EN, `/admin`, 404).
 
+## The public site and how it works
+
+The site is a bilingual **web media** (ICT University, Yaoundé) served from one Fastify server, with **French and English URLs** (`/fr/...`, `/en/...`; switching language keeps the same page and article slug).
+
+### Pages
+| Page | FR / EN address | What it shows |
+|---|---|---|
+| Accueil / Home | `/fr`, `/en` | Full-screen split **Créatifs / Média** (hover or tap to widen a side, arrow to switch, optional YouTube background loaded on click), then "ICT.RTV at a glance" (partner marquee, short presentation, social networks, key facts) and the footer with contact and all pages |
+| Créatifs / Creatives | `/fr/production`, `/en/production` (+ service detail pages `/<service>`) | Creative studio page: hero, five services (audiovisual, digital, graphic design & branding, web design & development, creative solutions), portfolio, event coverage, packs and pricing, quote calls to action |
+| Services médias / Media services | `/fr/services-medias`, `/en/media-services` | Event photo/video/live-streaming packages with starting prices in FCFA and quote links per category |
+| Média / Media | `/fr/media`, `/en/media` | Hero + six scroll chapters: Programmes, Émissions, Ce qui se passe maintenant (events + news ticker), Podcasts (featured player + list), Moments (photo marquee), Équipe + figures |
+| À propos / About | `/fr/a-propos`, `/en/about` | Presentation of ICT.RTV, photos, values and contacts |
+| Actualités / News | `/fr/actualites`, `/en/news` (+ `/<slug>`) | Published article list and article page (rich body, cover image and credit, author link, sources, date; EN page only when the English version is complete) |
+| Auteurs / Authors | `/fr/auteurs/<slug>`, `/en/authors/<slug>` | Author profile and their published articles (Rédaction ICT.RTV or team members) |
+| Événements / Events | `/fr/evenements`, `/en/events` (+ `/<slug>`) | Upcoming and past events (date, place, description, link, optional YouTube trailer) |
+| Podcasts | `/fr/podcasts`, `/en/podcasts` | Episodes with cover image and YouTube player (loaded on click) or legacy hosted MP4 |
+| Équipe / Team | `/fr/equipe`, `/en/team` | Team members (photo, role, biography, link) |
+| Programmes / Radio | `/fr/radio`, `/en/radio` | Radio programmes (title, description, presenters, schedule, photo); no audio player |
+| Émissions / Shows | `/fr/tv-emissions`, `/en/tv-shows` (+ `/<slug>`) | Show cards and show pages (description, photo, optional YouTube trailer, next show card) |
+| Contact | `/fr/contact`, `/en/contact` | Official contact details, social links and contact form |
+| Devis / Quote | `/fr/demande-de-devis`, `/en/quote-request` | Quote request form (service, event date, place, budget, preferred contact method, message) |
+| Politique éditoriale / Editorial policy | `/fr/politique-editoriale`, `/en/editorial-policy` | Editorial policy text, served only when published and non-empty |
+| Musique / Music | `/fr/musique`, `/en/music` | Reserved "coming soon" page (future phase) |
+
+Visual content (hero photos, page photos, menu previews, home "Moments", etc.) comes from **photo slots** edited in the admin; until a slot is filled, an example photo, a borrowed photo or a numbered tile is shown. The site's black/chalk/violet design (Archivo, Chivo Mono, pure black `#000000`, violet `#7833D8`, lilac `#C29BFF`) is defined by the CSS tokens.
+
+### Rendering and data flow
+- **Server-side rendering (SSR)**: Fastify renders each public page to HTML using the same React components as the browser (`src/entry-server.tsx`), injects the critical CSS inline and a non-executable JSON block (`#ict-init`) with the data needed for the first render (slots, settings, items, chapters…). React then hydrates; route chunks are loaded lazily (`src/App.tsx`) and further navigation fetches the public API when needed.
+- **Public API** (read-only, published snapshot only): `GET /api/items/:type`, `/api/items/:type/:slug`, `/api/authors/:slug`, `/api/slots`, `/api/settings`, `/api/editorial-policy`, `/api/prices`, `/api/production-content`, `/api/partners`, `/api/hero`. Forms: `POST /api/quotes` (idempotency key, 10/min) and `POST /api/contact` (10/min) store requests in SQLite for the admin; no external e-mail service is used.
+- **Only published content is public**: the admin works on a draft copy; publishing writes a live snapshot (`live_data / live_media_id / live_date / live_at`) which is the only thing read by the public API, SSR, sitemaps and RSS. Editing an online article never changes the public page until the revision is published.
+- **Media**: images are served from `/uploads/` with a one-year immutable cache (new random name per upload, cleaned WebP + thumbnail); YouTube players use `youtube-nocookie.com` and are only created after a click; legacy hosted videos/audios remain readable if any exist.
+- **Caching**: server-rendered pages are cached in memory with ETag/304 and brotli/gzip; the cache is dropped on every admin write; HTML is `no-cache`, hashed assets `/assets/` are immutable.
+
+### Behaviour and accessibility
+- **Animations** (GSAP/ScrollTrigger, Lenis smooth scroll, custom cursor, page wipes and thumbnail-to-hero morphs, Ken Burns on photos, reveal lines) are decorative; `prefers-reduced-motion` disables animations, autoplay and the scroll-linked dot background.
+- The **dot-grid background** moves with the page scroll: WebGL wave on Accueil, Créatifs and Média; subtle lilac dotted layer with CSS parallax on other pages. Pole action buttons (Ouvrir Média / Ouvrir Créatifs and page hero actions) are violet with a glow and a slight attention animation.
+- Keyboard-accessible navigation (Skip link, focus-visible outlines), semantic headings (one `h1` per page), alt text on images, `aria-current` on active links, reduced-motion support, and AA contrast (chalk on night 18.9:1, lilac on night 9.4:1, chalk on violet 5.8:1).
+- **SEO**: per-page `<title>`, meta description, canonical, Open Graph/Twitter cards, JSON-LD (`Organization`, `WebSite`, `NewsArticle`, `VideoObject` with youtube-nocookie embed, `Event`, `TVSeries`, `BreadcrumbList`), `hreflang` FR/EN only when the translation is complete, sitemaps (`/sitemap.xml`, `/news-sitemap.xml`), RSS feeds (`/fr/rss.xml`, `/en/rss.xml`), `robots.txt`, Google Search Console verification tag in `index.html`. Analytics (GA4) loads only after explicit consent.
+- **Analytics consent banner** (`src/components/Consent.tsx`): no Google tag before acceptance.
+
 ## Administration (`/admin`, in French)
 
 Six entries in the sidebar: **Tableau de bord**, **Rédaction**, **Médiathèque**, **Pages du site**, **Demandes**, **Réglages**, plus **Mon compte / Voir le site / Se déconnecter** at the bottom. Global search with **Ctrl/Cmd+K**. Mobile layout: top bar + bottom bar (Tableau, Rédaction, Médias, Pages/Compte, Plus).
