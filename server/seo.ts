@@ -1,6 +1,7 @@
 import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';
 import {resolve,path,PAGES,LANGS,Lang,PageKey,authorPath} from '../src/i18n/routes';import {NAV,pageTitle} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,authorsList,authorArticles,cleanSources,doualaIso,hasTranslation,policyFor,mediaInfo} from './editorial';
+import {CATS,PKGS,DEFAULTS} from '../src/data/services';
 export const SITE=(process.env.SITE_URL||'http://localhost:3001').replace(/\/$/,'');
 export const hasDist=existsSync(rp('dist','index.html'));
 /* Descriptions use only facts supplied by the owner (brand guidelines, price list). FR = draft to review. */
@@ -15,14 +16,16 @@ const ld=(o:object)=>`<script type="application/ld+json">${JSON.stringify(o).rep
 const OFFICIAL_SOCIAL:Record<string,string>={facebook:'https://www.facebook.com/ICT.RTVWeb',instagram:'https://www.instagram.com/ict.rtv/',youtube:'https://www.youtube.com/@ICT-RTV',tiktok:'https://www.tiktok.com/@ictrtv',x:'https://x.com/ICTRTV',threads:'https://www.threads.net/@ict.rtv',snapchat:'https://www.snapchat.com/add/ictrtv'};
 function socialUrls(){const map={...OFFICIAL_SOCIAL};try{for(const r of db.prepare("SELECT key,value FROM settings WHERE key IN ('facebook','instagram','youtube','tiktok')").all() as any[]){if(r.value&&/^https?:\/\/\S+$/i.test(r.value))map[r.key]=r.value}}catch{}return Object.values(map)}
 const ORG:Record<string,unknown>={'@type':'NewsMediaOrganization',name:'ICT.RTV',url:SITE,logo:{'@type':'ImageObject',url:SITE+'/brand/logo-avatar.png',width:800,height:800}};
-const PUBLISHER:Record<string,unknown>={...ORG,'@id':SITE+'/#organization',sameAs:socialUrls()};
+/* Official contact details from the admin (Réglages) are added to the Organization only when entered. */
+function contactLd():Record<string,unknown>{try{const rows=db.prepare("SELECT key,value FROM settings WHERE key IN ('email','phone')").all() as any[];const o:Record<string,unknown>={};for(const r of rows){if(r.value&&r.key==='email'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.value))o.email=r.value;if(r.value&&r.key==='phone')o.telephone=r.value}return o}catch{return {}}}
+function publisherLd():Record<string,unknown>{return {...ORG,...contactLd(),'@id':SITE+'/#organization',sameAs:socialUrls()}}
 const PUBLISHER_REF={'@id':SITE+'/#organization'};
 const logoImg=SITE+'/brand/logo-avatar.png';
 const ytRe=/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/;
 const ytOf=(u:unknown)=>{const s=String(u||'');return s.match(ytRe)?.[1]||(/^[A-Za-z0-9_-]{11}$/.test(s)?s:undefined)};
 function videoLd(o:{name:string;description:string;thumbnailUrl:string;uploadDate?:string|null;url:string;inLanguage:Lang;yt?:string;mp4?:string}){
  const v:Record<string,unknown>={'@context':'https://schema.org','@type':'VideoObject',name:o.name,description:o.description,thumbnailUrl:[o.thumbnailUrl],
-  uploadDate:doualaIso(o.uploadDate),inLanguage:o.inLanguage,publisher:PUBLISHER,url:o.url};
+  uploadDate:doualaIso(o.uploadDate),inLanguage:o.inLanguage,publisher:publisherLd(),url:o.url};
  if(o.yt)v.embedUrl=`https://www.youtube-nocookie.com/embed/${o.yt}`;
  if(o.mp4)v.contentUrl=SITE+o.mp4;
  return v
@@ -74,7 +77,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
  const jsonLd:object[]=[];let headExtra=LCP_PRELOAD(key);
  const baseFr=SITE+path(key,'fr')+(rest?'/'+rest:''),baseEn=SITE+path(key,'en')+(rest?'/'+rest:'');
  if(key==='home'){
-  headExtra=`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[{...PUBLISHER,'@id':SITE+'/#organization'},{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE,inLanguage:['fr','en'],publisher:PUBLISHER_REF}]}).replace(/</g,'\\u003c')}</script>`+headExtra;
+  headExtra=`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[publisherLd(),{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE,inLanguage:['fr','en'],publisher:PUBLISHER_REF}]}).replace(/</g,'\\u003c')}</script>`+headExtra;
   customHreflang={fr:SITE+'/fr',en:SITE+'/en'};
  } else if(key==='news'&&rest&&key==='news'){
   const a=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,i.slug,m.id mid,m.path mp,m.thumb_path mt,m.credit mc FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='news' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
@@ -89,7 +92,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const authorLd:{[k:string]:unknown}={['@type']:author.slug===DEFAULT_AUTHOR?'Organization':'Person',name:author.name,url:authorUrl};
   const cs=cleanSources(d.sources).sources;
   const imgObj:Record<string,unknown>={'@type':'ImageObject',url:img};if(imgW){imgObj.width=imgW;imgObj.height=imgH}
-  const na:Record<string,unknown>={'@context':'https://schema.org','@type':'NewsArticle',mainEntityOfPage:{'@type':'WebPage','@id':SITE+path('news',lang)+'/'+rest},headline:tr(d.title,lang),description:desc,image:[imgObj],datePublished:pub,dateModified:mod,author:authorLd,publisher:PUBLISHER,inLanguage:lang,articleSection:tr(d.category,lang)||undefined,url:SITE+path('news',lang)+'/'+rest};
+  const na:Record<string,unknown>={'@context':'https://schema.org','@type':'NewsArticle',mainEntityOfPage:{'@type':'WebPage','@id':SITE+path('news',lang)+'/'+rest},headline:tr(d.title,lang),description:desc,image:[imgObj],datePublished:pub,dateModified:mod,author:authorLd,publisher:publisherLd(),inLanguage:lang,articleSection:tr(d.category,lang)||undefined,url:SITE+path('news',lang)+'/'+rest};
   if(cs.length)na.citation=cs.map(s=>{const c:Record<string,unknown>={'@type':'CreativeWork',name:s.title||s.name};if(s.name)c.author={'@type':'Organization',name:s.name};if(s.url)c.url=s.url;if(s.date)c.datePublished=s.date;return c});
   jsonLd.push(na,crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang].news,url:SITE+path('news',lang)},{name:tr(d.title,lang),url:SITE+path('news',lang)+'/'+rest}]));
   const hasFr=hasTranslation(d,NEWS_FIELDS,'fr'),hasEn=hasTranslation(d,NEWS_FIELDS,'en');customHreflang=hasFr&&hasEn?{fr:baseFr,en:baseEn}:{};
@@ -132,9 +135,18 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
    return videoLd({name:tr(d.title,lang),description:tr(d.description,lang).replace(/\s+/g,' ').slice(0,300),thumbnailUrl:thumb,uploadDate:r.date,url:SITE+path('podcasts',lang),inLanguage:lang,yt:vid,mp4:mp4v||undefined})}).filter(Boolean);
   if(vids.length)jsonLd.push(...vids as object[]);
  }
+ if(key==='services'&&!rest){
+  /* Offer catalog with the real starting prices (admin > Tarifs, FCFA defaults otherwise). */
+  const saved=(()=>{try{const r=db.prepare("SELECT value FROM settings WHERE key='prices'").get() as any;return r?JSON.parse(r.value):{}}catch{return {}}})();
+  const offers:Record<string,unknown>[]=[];
+  for(const c of CATS){const vals=Array.isArray(saved[c.id])?saved[c.id]:DEFAULTS[c.id];PKGS[lang].forEach((name,i)=>{const price=Number(vals?.[i]);if(price>0)offers.push({'@type':'Offer',name:`${name} — ${pick(c,lang)}`,category:pick(c,lang),price,priceCurrency:'XAF',availability:'https://schema.org/InStock',url:SITE+path(key,lang)})})}
+  if(offers.length)jsonLd.push({'@context':'https://schema.org','@type':'Service',name:NAV[lang][key],description:desc,serviceType:NAV[lang][key],provider:publisherLd(),areaServed:'CM',inLanguage:lang,url:SITE+path(key,lang),hasOfferCatalog:{'@type':'OfferCatalog',name:NAV[lang][key],itemListElement:offers}});
+ }
+ if(key==='production'&&!rest)jsonLd.push({'@context':'https://schema.org','@type':'WebPage',name:pageTitle(lang,key),description:desc,url:SITE+path(key,lang),inLanguage:lang,isPartOf:{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE}});
+ if(key==='media'&&!rest)jsonLd.push({'@context':'https://schema.org','@type':'CollectionPage',name:pageTitle(lang,key),description:desc,url:SITE+path(key,lang),inLanguage:lang,isPartOf:{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE}});
  if(!customHreflang)customHreflang={fr:baseFr,en:baseEn};
  const canonical=SITE+path(key,lang)+(rest?'/'+rest:'');
- if(key!=='home'&&key!=='production'&&key!=='media'&&!jsonLd.some(x=>(x as any)['@type']==='BreadcrumbList'))
+ if(key!=='home'&&!jsonLd.some(x=>(x as any)['@type']==='BreadcrumbList'))
   jsonLd.push(crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang][key],url:canonical}]));
  return page({lang,title,desc,canonical,img,imgAlt,imgW:imgW||undefined,imgH:imgH||undefined,type,article,hreflang:customHreflang,jsonLd,headExtra});
 }

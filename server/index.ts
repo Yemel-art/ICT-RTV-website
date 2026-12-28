@@ -45,6 +45,14 @@ app.addHook('onSend',async(req,reply,payload)=>{
   }
  }
  return payload;});
+/* One canonical host in Google: www.<site> is permanently redirected (301) to SITE_URL (apex domain). */
+const CANON_SITE=(()=>{const s=String(process.env.SITE_URL||'').replace(/\/$/,'');try{return new URL(s).hostname.startsWith('www.')?'':s}catch{return ''}})();
+const CANON_HOST=(()=>{try{return new URL(CANON_SITE).hostname.toLowerCase()}catch{return ''}})();
+app.addHook('onRequest',async(req,reply)=>{
+ if(!CANON_HOST||(req.method!=='GET'&&req.method!=='HEAD'))return;
+ const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().toLowerCase().replace(/:\d+$/,'');
+ if(host==='www.'+CANON_HOST)return reply.redirect(CANON_SITE+(req.raw.url||req.url),301);
+});
 const S=(v:unknown,max=500)=>String(v??'').trim().slice(0,max),mailOk=(s:string)=>/^\S+@\S+\.\S+$/.test(s);
 const lim=(max:number)=>({config:{rateLimit:{max,timeWindow:'1 minute'}}}),H=(t:string)=>createHash('sha256').update(t).digest('hex');
 /* Normalised pathname (query removed, dot-segments resolved) used for access checks so that e.g.
