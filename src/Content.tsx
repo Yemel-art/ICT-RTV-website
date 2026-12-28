@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {bootHere} from './boot';import {dateParts,fmtDate} from './data/dates';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';import Breadcrumb,{PageCrumbs,crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';
+import {useEffect,useState} from 'react';import {bootHere} from './boot';import {dateParts,fmtDate} from './data/dates';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';import Breadcrumb,{PageCrumbs,crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import {completeIn} from './i18n/translation';
 type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{up:'Upcoming',past:'Past',noev:'No events yet.',nopod:'No podcasts yet.',noteam:'The team will be introduced here soon.',notv:'Shows will appear here soon.',noradio:'Programmes will be presented here.',with:'With',play:'Play',load:'Loading…',err:'This video could not be loaded.',more:'More information',photo:'Photo',next:'Next show',nfShow:'Show not found.',trailer:'Watch'},
@@ -42,7 +42,7 @@ useEffect(()=>{if(s)document.title=s.data.name+' · ICT.RTV'},[s]);
 useEffect(()=>{if(s)setTone(showTone(accent(s)),1.6)},[s]);/* the page settles into the show's deep tone */
 const back=<L to={path('tv',lang)}>← {NAV[lang].tv}</L>;
 if(l===null)return <main className="page"><p>{z.load}</p></main>;
-if(!s)return <NotFound lang={lang}/>;
+if(!s||(lang==='en'&&!completeIn(s.data,['name','description'],'en')))return <NotFound lang={lang}/>;
 const meta=[tr(s.data.schedule,lang),s.data.presenters?`${z.with} ${s.data.presenters}`:''].filter(Boolean).join(' · '),yt=!!ytId(s.data.video_url);
 return(<main id="main" key={s.slug} className="page show-page" style={{['--acc' as any]:accent(s)}}><Breadcrumb label={crumbLabel(lang)} items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].tv,to:path('tv',lang)},{name:s.data.name}]}/>{back}
 <p className="label show-n"><span>{pad(i+1)}</span> / {pad(l.length)}{meta?' · '+meta:''}</p><h1>{s.data.name}</h1>
@@ -58,7 +58,7 @@ useEffect(()=>{if(initE())return;fetch('/api/items/events/'+slug).then(r=>r.ok?r
 useEffect(()=>{if(e)document.title=tr(e.data.title,lang)+' · ICT.RTV'},[e,lang]);
 const back=<L to={path('events',lang)}>← {NAV[lang].events}</L>;
 if(e===null)return <main className="page"><p>{z.load}</p></main>;
-if(!e)return <NotFound lang={lang}/>;
+if(!e||(lang==='en'&&!completeIn(e.data,['title','description'],'en')))return <NotFound lang={lang}/>;
 const evYt=ytId(e.data.video_url);
 return(<main id="main" className="page article"><Breadcrumb label={crumbLabel(lang)} items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].events,to:path('events',lang)},{name:tr(e.data.title,lang)}]}/>{back}<p className="label" suppressHydrationWarning>{when(e.date,lang)}{e.data.location?' · '+e.data.location:''}</p><h1>{tr(e.data.title,lang)}</h1><Img m={e.media} vt="hero" alt={tr(e.data.title,lang)}/>
 {tr(e.data.description,lang).split(/\n{2,}/).map((p:string,i:number)=><p key={i}>{p}</p>)}

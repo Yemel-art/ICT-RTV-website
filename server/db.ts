@@ -38,3 +38,24 @@ for(const r of db.prepare("SELECT id,data FROM items WHERE type='news'").all() a
  let d:any;try{d=JSON.parse(r.data)}catch{continue}
  if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.author==='string'&&d.author.trim())continue;
  d.author=defaultAuthor;db.prepare('UPDATE items SET data=? WHERE id=?').run(JSON.stringify(d),r.id)}
+
+/* ---- Lot 4 (roles, validation workflow, published snapshot, history) ---- */
+const addCols=(table:string,defs:[string,string][])=>{const have=cols(table);for(const [c,d] of defs)if(!have.includes(c))db.exec(`ALTER TABLE ${table} ADD COLUMN ${c} ${d}`)};
+addCols('admin_users',[['role',"TEXT NOT NULL DEFAULT 'admin'"],['display_name','TEXT']]);
+addCols('media_assets',[['title','TEXT'],['alt_fr','TEXT'],['alt_en','TEXT'],['uploaded_by','INTEGER'],['created_at','TEXT']]);
+addCols('contact_messages',[['handled_at','TEXT']]);
+addCols('items',[['status',"TEXT NOT NULL DEFAULT 'draft'"],['live_data','TEXT'],['live_media_id','INTEGER'],['live_date','TEXT'],['live_at','TEXT'],['created_by','INTEGER'],['updated_by','INTEGER'],['submitted_at','TEXT'],['reviewed_by','INTEGER'],['reviewed_at','TEXT'],['review_comment','TEXT'],['rev','INTEGER NOT NULL DEFAULT 0']]);
+db.exec("CREATE INDEX IF NOT EXISTS i_items_status ON items(status)");
+/* Existing accounts are main administrators (role default 'admin'); keep only valid roles/statuses defensively. */
+try{db.prepare("UPDATE admin_users SET role='admin' WHERE role IS NULL OR role NOT IN ('admin','intern')").run()}catch{}
+const migrate=(version:string,fn:()=>void)=>{if(db.prepare('SELECT 1 FROM schema_migrations WHERE version=?').get(version))return;db.transaction(()=>{fn();db.prepare('INSERT INTO schema_migrations(version,applied_at) VALUES(?,?)').run(version,new Date().toISOString())})()};
+migrate('l4_workflow',()=>{
+ const owner=Number((db.prepare('SELECT id FROM admin_users ORDER BY id LIMIT 1').get() as any)?.id)||null,now=new Date().toISOString();
+ /* Existing rows get the column default 'draft' when ALTER runs: set their real status from the published flag once. */
+ db.prepare("UPDATE items SET status=CASE WHEN published=1 THEN 'published' ELSE 'draft' END").run();
+ db.prepare("UPDATE items SET live_data=data,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,updated_at,date,?) WHERE published=1 AND live_at IS NULL").run(now);
+ db.prepare("UPDATE items SET published=CASE WHEN live_at IS NOT NULL THEN 1 ELSE 0 END").run();
+ db.prepare("UPDATE items SET created_by=COALESCE(created_by,?)").run(owner);
+ db.prepare("UPDATE items SET updated_by=COALESCE(updated_by,created_by)").run();
+});
+/* Existing media files belong to no intern (only admin can edit their metadata until reassigned). */

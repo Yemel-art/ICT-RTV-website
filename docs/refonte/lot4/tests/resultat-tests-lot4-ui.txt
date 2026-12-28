@@ -1,0 +1,57 @@
+  ok  Admin : en-t├¬te indique Administrateur principal
+  ok  Admin : entr├®e de navigation ┬½ Demandes de devis ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Messages ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Coordonn├®es ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Politique ├®ditoriale ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Photos et vid├®os du site ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Mon compte ┬╗ pr├®sente
+  ok  Admin Aper├ºu : panneau ┬½ ├Ç valider ┬╗ liste lÔÇÖarticle en attente
+  ok  Admin Aper├ºu : activit├® r├®cente affich├®e
+  ok  Admin Actualit├®s : tous les contenus list├®s (publi├®, en attente, brouillons)
+  ok  Admin : badge ┬½ ├Ç valider ┬╗ sur le contenu soumis
+  ok  Admin : formulaire de correction avec commentaire
+  ok  Admin : envoi d├®sactiv├® sans commentaire
+  ok  Admin : contenu pass├® ┬½ ├Ç corriger ┬╗ avec le commentaire affich├®
+  ok  Admin : actions Modifier + D├®publier sur un publi├®
+  ok  Admin : bandeau ┬½ Version en ligne inchang├®e ┬╗ quand on modifie un publi├®
+  ok  Admin : apr├¿s enregistrement, ┬½ Modification en cours ┬À en ligne inchang├®e (Brouillon) ┬╗
+  ok  Public : lÔÇÖAPI renvoie toujours lÔÇÖancien titre pendant la r├®vision
+  ok  Public : apr├¿s Publier, lÔÇÖAPI renvoie le nouveau titre
+  ok  Public : la page SSR affiche le nouveau titre
+  ok  Admin : historique affich├® (Cr├®├®, Modifi├® (r├®vision), Publi├®)
+  ok  Admin Mon compte : gestion des comptes et r├┤les
+  ok  Admin Mon compte : s├®lecteur de r├┤le
+  ok  Admin mobile 390 : aucun d├®bordement horizontal (liste)
+  ok  Stagiaire : en-t├¬te indique Stagiaire et son nom
+  ok  Stagiaire : entr├®e ┬½ Aper├ºu ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Actualit├®s ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ ├ëv├®nements ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Podcasts ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ ├ëquipe ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Statistiques ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Programmes ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ ├ëmissions ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Mon compte ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e interdite ┬½ Demandes de devis ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Messages ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Coordonn├®es ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Politique ├®ditoriale ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Cr├®atifs ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Tarifs ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Partenaires ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Photos et vid├®os du site ┬╗ absente
+  ok  Stagiaire : note expliquant ses droits
+  ok  Stagiaire Aper├ºu : ni cartes devis ni messages
+  ok  Stagiaire Aper├ºu : section validation
+  ok  Stagiaire : voit publi├®s + ses propres contenus
+  ok  Stagiaire : ne voit jamais le brouillon priv├® de lÔÇÖadmin
+  ok  Stagiaire : publi├® dÔÇÖautrui en lecture seule (aucune action)
+  ok  Stagiaire : voit ┬½ ├Ç corriger ┬╗ et le commentaire de lÔÇÖadmin
+  ok  Stagiaire : aucun bouton Publier / D├®publier
+  ok  Stagiaire : brouillon propre avec Modifier + Demander la publication
+  ok  Stagiaire : soumission incompl├¿te bloqu├®e avec la liste des champs manquants
+  ok  Stagiaire Mon compte : pas de gestion des comptes
+  ok  Stagiaire mobile 390 : aucun d├®bordement horizontal
+logs: [["admin", ["console:Failed to load resource: the server responded with a status of 401 (Unauthorized)"]], ["intern", ["console:Failed to load resource: the server responded with a status of 401 (Unauthorized)", "console:Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"]]]
+
+R├ëSULTAT: 54 r├®ussis, 0 ├®chou├®s

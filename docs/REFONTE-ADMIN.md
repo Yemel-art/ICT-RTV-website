@@ -259,7 +259,7 @@ Les comptes existants deviennent administrateurs principaux. La création d'un c
 | `POST /api/admin/media` (envoi) et `PATCH /api/admin/media/:id` (métadonnées, dossier, tags) | Non | Oui | Oui |
 | `POST/PATCH/DELETE /api/admin/media/folders*` | Non | **403** (dossiers gérés par l'admin ; le stagiaire range dans les dossiers existants) | Oui |
 | `DELETE /api/admin/media/:id` | Non | **403** | Oui, bloqué (409) si utilisé ; confirmation requise |
-| `GET /api/admin/slots`, `/settings`, `/prices`, `/production-content`, `/partners`, `/hero`, `/editorial-policy` | Non | Oui (lecture seule, utile pour Pages du site et les choix de photos) | Oui |
+| `GET /api/admin/slots`, `/settings`, `/prices`, `/production-content`, `/partners`, `/hero`, `/editorial-policy` | Non | Oui en lecture seule ; `GET /admin/settings` ne renvoie que les champs publics (jamais `notify_email` ni aucun réglage privé) — décision § 13, question 3 | Oui |
 | `PUT /api/admin/slots/:id`, `/settings`, `/prices`, `/production-content`, `/partners`, `/hero`, `/editorial-policy` | Non | **403** | Oui |
 | `/api/admin/quotes*`, `/api/admin/messages*` | Non | **403** | Oui |
 | ~~`POST /api/admin/translate`~~ | — | — | — | Non créé : lot 6 abandonné (traduction manuelle). |

@@ -77,9 +77,10 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   headExtra=`<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[{...PUBLISHER,'@id':SITE+'/#organization'},{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE,inLanguage:['fr','en'],publisher:PUBLISHER_REF}]}).replace(/</g,'\\u003c')}</script>`+headExtra;
   customHreflang={fr:SITE+'/fr',en:SITE+'/en'};
  } else if(key==='news'&&rest&&key==='news'){
-  const a=db.prepare("SELECT i.data,i.date,i.updated_at,i.slug,m.id mid,m.path mp,m.thumb_path mt,m.credit mc FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='news' AND i.slug=? AND i.published=1").get(rest) as any;
+  const a=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,i.slug,m.id mid,m.path mp,m.thumb_path mt,m.credit mc FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='news' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!a)return notFound(lang);
-  const d=JSON.parse(a.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.excerpt,lang)||tr(d.body,lang)).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
+  const d=JSON.parse(a.data);if(lang==='en'&&!hasTranslation(d,NEWS_FIELDS,'en'))return notFound(lang);
+  title=`${tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.excerpt,lang)||tr(d.body,lang)).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
   if(a.mp&&!/\.mp4$/i.test(a.mp)){img=SITE+a.mp;const dim=mediaInfo(a.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   imgAlt=tr(d.image_alt,lang)||tr(d.title,lang)||title;
   const pub=doualaIso(a.date),mod=doualaIso(a.updated_at||a.date)||pub;
@@ -94,9 +95,10 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const hasFr=hasTranslation(d,NEWS_FIELDS,'fr'),hasEn=hasTranslation(d,NEWS_FIELDS,'en');customHreflang=hasFr&&hasEn?{fr:baseFr,en:baseEn}:{};
  }
  if(key==='events'&&rest){
-  const e=db.prepare("SELECT i.data,i.date,i.updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='events' AND i.slug=? AND i.published=1").get(rest) as any;
+  const e=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='events' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!e)return notFound(lang);
-  const d=JSON.parse(e.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
+  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,EVENT_FIELDS,'en'))return notFound(lang);
+  title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   jsonLd.push({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:doualaIso(e.date),location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang,description:desc,url:SITE+path('events',lang)+'/'+rest});
   {const evYt=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
    if(evYt||mp4v){const hasImg=e.mp&&!/\.mp4$/i.test(e.mp),thumb=hasImg?SITE+(e.mt||e.mp):evYt?`https://i.ytimg.com/vi/${evYt}/hqdefault.jpg`:img;
@@ -112,9 +114,10 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   customHreflang={fr:baseFr,en:baseEn};
  }
  if(key==='tv'&&rest){
-  const e=db.prepare("SELECT i.data,i.date,i.updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='shows' AND i.slug=? AND i.published=1").get(rest) as any;
+  const e=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='shows' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!e)return notFound(lang);
-  const d=JSON.parse(e.data);title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
+  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,SHOW_FIELDS,'en'))return notFound(lang);
+  title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   jsonLd.push({'@context':'https://schema.org','@type':'TVSeries',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang,url:SITE+path('tv',lang)+'/'+rest});
   const vid=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
   if(vid||mp4v){const hasImg=e.mp&&!/\.mp4$/i.test(e.mp),thumb=hasImg?SITE+(e.mt||e.mp):vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:img;
@@ -123,7 +126,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const hasFr=hasTranslation(d,SHOW_FIELDS,'fr'),hasEn=hasTranslation(d,SHOW_FIELDS,'en');customHreflang=hasFr&&hasEn?{fr:baseFr,en:baseEn}:{};
  }
  if(key==='podcasts'&&!rest){
-  const rows=db.prepare("SELECT i.data,i.date,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='podcasts' AND i.published=1 ORDER BY i.date DESC,i.id DESC").all() as any[];
+  const rows=db.prepare("SELECT i.live_data data,i.live_date date,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='podcasts' AND i.live_at IS NOT NULL ORDER BY i.live_date DESC,i.id DESC").all() as any[];
   const vids=rows.map(r=>{const d=JSON.parse(r.data),vid=ytOf(d.video_url),mp4v=r.mp&&/\.mp4$/i.test(r.mp)?r.mp:null;if(!vid&&!mp4v)return null;
    const hasImg=r.mp&&!/\.mp4$/i.test(r.mp),thumb=hasImg?SITE+(r.mt||r.mp):vid?`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`:img;
    return videoLd({name:tr(d.title,lang),description:tr(d.description,lang).replace(/\s+/g,' ').slice(0,300),thumbnailUrl:thumb,uploadDate:r.date,url:SITE+path('podcasts',lang),inLanguage:lang,yt:vid,mp4:mp4v||undefined})}).filter(Boolean);
@@ -145,7 +148,7 @@ const parseData=(s:string)=>{try{return JSON.parse(s)}catch{return {}}};
 export function sitemap():string{const urls:string[]=[];
  /* real lastmod for list pages driven by published items (news, events, shows, podcasts, radio, team) */
  const listLm:Record<string,string|undefined>={};for(const [k,t] of Object.entries({news:'news',events:'events',tv:'shows',podcasts:'podcasts',radio:'radio',team:'team'}))
-  listLm[k]=lastOf(db.prepare('SELECT updated_at,date FROM items WHERE type=? AND published=1').all(t) as any[]);
+  listLm[k]=lastOf(db.prepare('SELECT live_at updated_at,live_date date FROM items WHERE type=? AND live_at IS NOT NULL').all(t) as any[]);
  /* static pages: bilingual pair with reciprocal alternates; policy only for languages whose text is published */
  for(const k of PAGES){
   if(k==='policy'){const fr=policyFor('fr')?SITE+path(k,'fr'):'',en=policyFor('en')?SITE+path(k,'en'):'';const alts=fr&&en?{fr,en}:null;if(fr)urls.push(urlNode(fr,undefined,alts));if(en)urls.push(urlNode(en,undefined,alts));continue}
@@ -155,15 +158,16 @@ export function sitemap():string{const urls:string[]=[];
  /* author pages: only authors with at least one published news item */
  for(const a of authorsList()){if(!authorHasArticles(a.slug))continue;const fr=SITE+authorPath('fr',a.slug),en=SITE+authorPath('en',a.slug),lm=lastOf(authorArticles(a.slug));urls.push(urlNode(fr,lm,{fr,en}),urlNode(en,lm,{fr,en}))}
  /* news, events and shows detail pages: real lastmod, alternates only when both languages are genuine translations */
- const items=db.prepare("SELECT type,slug,date,updated_at,data FROM items WHERE published=1 AND type IN ('news','events','shows') ORDER BY date DESC,id DESC").all() as any[];
+ const items=db.prepare("SELECT type,slug,live_date date,live_at updated_at,live_data data FROM items WHERE live_at IS NOT NULL AND type IN ('news','events','shows') ORDER BY live_date DESC,id DESC").all() as any[];
  for(const r of items){const key=r.type==='shows'?'tv':r.type,fields=r.type==='news'?NEWS_FIELDS:r.type==='events'?EVENT_FIELDS:SHOW_FIELDS,d=parseData(r.data);const fr=`${SITE}${path(key,'fr')}/${r.slug}`,en=`${SITE}${path(key,'en')}/${r.slug}`;
   const both=hasTranslation(d,fields,'fr')&&hasTranslation(d,fields,'en'),alts=both?{fr,en}:null,lm=doualaIso(r.updated_at||r.date);
-  urls.push(urlNode(fr,lm,alts),urlNode(en,lm,alts))}
+  /* FR required; EN page/hreflang/EN sitemap URL only when the English version is complete. */
+   urls.push(urlNode(fr,lm,alts));if(both)urls.push(urlNode(en,lm,alts))}
  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join('')}</urlset>`}
 /* Google News sitemap: articles published in the last 2 days only, max 1 000 URLs, news namespace. */
 export function newsSitemap():string{
  const now=Date.now(),twoDays=2*24*3600*1000;
- const rows=db.prepare("SELECT slug,date,data FROM items WHERE type='news' AND published=1 ORDER BY date DESC,id DESC").all() as any[];
+ const rows=db.prepare("SELECT slug,live_date date,live_data data FROM items WHERE type='news' AND live_at IS NOT NULL ORDER BY live_date DESC,id DESC").all() as any[];
  const out:string[]=[];
  for(const r of rows){
   if(out.length>=1000)break;
@@ -183,7 +187,7 @@ function rfc822(d:string|null|undefined):string{
 /* RSS 2.0 feed per language: only articles that genuinely exist in that language. */
 export function rss(lang:Lang):string{
  const now=Date.now();
- const rows=(db.prepare("SELECT slug,date,updated_at,data FROM items WHERE type='news' AND published=1 ORDER BY date DESC,id DESC LIMIT 100").all() as any[])
+ const rows=(db.prepare("SELECT slug,live_date date,live_at updated_at,live_data data FROM items WHERE type='news' AND live_at IS NOT NULL ORDER BY live_date DESC,id DESC LIMIT 100").all() as any[])
   .filter(r=>{const iso=doualaIso(r.date);const t=iso?Date.parse(iso):NaN;return Number.isNaN(t)||t<=now});
  const items=rows.filter(r=>hasTranslation(parseData(r.data),NEWS_FIELDS,lang));
  const title=`ICT.RTV — ${lang==='fr'?'Actualités':'News'}`,link=SITE+path('news',lang),self=`${SITE}/${lang}/rss.xml`;

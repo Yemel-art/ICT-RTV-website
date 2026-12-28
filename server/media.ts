@@ -144,7 +144,7 @@ async function sha256File(p:string):Promise<string>{
 }
 const baseOf=(p:string)=>p.split(/[\\/]/).pop() as string;
 
-export async function processUpload(inputPath:string,creditRaw:string):Promise<UploadResult>{
+export async function processUpload(inputPath:string,creditRaw:string,userId:number|null=null):Promise<UploadResult>{
  const credit=String(creditRaw??'').trim().slice(0,200);
  const sig=sniff(head(inputPath,4096));
  if(!sig)throw new UploadError(415,'type',UNSUPPORTED);
@@ -167,8 +167,8 @@ export async function processUpload(inputPath:string,creditRaw:string):Promise<U
   const sha=await sha256File(finalMain);
   const path='/uploads/'+mainName;
   const thumb=finalThumb?'/uploads/'+baseOf(finalThumb):(c.thumbReuseMain?path:null);
-  const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder,bytes,width,height,duration_ms,mime,sha256_stored,clean_version,cleaned_at) VALUES(?,?,?,?,0,?,?,?,NULL,?,?,?,?)')
-   .run('image',path,credit||null,thumb,st.size,c.width,c.height,c.mime,sha,CLEAN_VERSION,new Date().toISOString());
+  const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder,bytes,width,height,duration_ms,mime,sha256_stored,clean_version,cleaned_at,uploaded_by,created_at) VALUES(?,?,?,?,0,?,?,?,NULL,?,?,?,?,?,?)')
+   .run('image',path,credit||null,thumb,st.size,c.width,c.height,c.mime,sha,CLEAN_VERSION,new Date().toISOString(),userId,new Date().toISOString());
   return {id:Number(r.lastInsertRowid),kind:'image',path,thumb,credit,width:c.width,height:c.height,durationMs:null,bytes:st.size,mime:c.mime};
  }catch(e){
   for(const f of moved)try{unlinkSync(f)}catch{}

@@ -22,10 +22,11 @@ export function authorsList():Author[]{
 export function authorForItem(data:any):Author{return getAuthor(data?.author)||getAuthor(DEFAULT_AUTHOR)!}
 /** Author pages exist only for people with at least one published news item. */
 export function authorHasArticles(slug:string):boolean{
- const r=db.prepare("SELECT 1 FROM items WHERE type='news' AND published=1 AND (json_extract(data,'$.author')=? OR (json_extract(data,'$.author') IS NULL AND ?=?)) LIMIT 1").get(slug,slug,DEFAULT_AUTHOR);
+ const r=db.prepare("SELECT 1 FROM items WHERE type='news' AND live_at IS NOT NULL AND (json_extract(live_data,'$.author')=? OR (json_extract(live_data,'$.author') IS NULL AND ?=?)) LIMIT 1").get(slug,slug,DEFAULT_AUTHOR);
  return !!r}
+/* Public author article list: published snapshot only (live_*), never a draft revision. */
 export function authorArticles(slug:string):any[]{
- return db.prepare("SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id WHERE i.type='news' AND i.published=1 AND (json_extract(data,'$.author')=? OR (json_extract(data,'$.author') IS NULL AND ?=?)) ORDER BY i.date DESC,i.id DESC").all(slug,slug,DEFAULT_AUTHOR)}
+ return db.prepare("SELECT i.*,i.live_data data,i.live_date date,i.live_media_id media_id,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='news' AND i.live_at IS NOT NULL AND (json_extract(i.live_data,'$.author')=? OR (json_extract(i.live_data,'$.author') IS NULL AND ?=?)) ORDER BY i.live_date DESC,i.id DESC").all(slug,slug,DEFAULT_AUTHOR)}
 
 /* Sources: nom, titre, URL (facultative), date. At least one with a name or title. */
 export type Source={name:string;title:string;url:string;date:string};
@@ -51,7 +52,7 @@ export function doualaIso(d:string|null|undefined):string|undefined{
 /* Real translation check: both the title/name and the text must exist in that language. */
 const nonEmpty=(v:any)=>typeof v==='string'&&v.trim().length>0;
 export function hasTranslation(data:any,fields:string[],lang:'fr'|'en'):boolean{
- if(!data)return false;return fields.every(f=>nonEmpty(data[f]?.[lang]))}
+ if(!data)return false;return fields.every(f=>nonEmpty(typeof data[f]==='string'?data[f]:data[f]?.[lang]))}
 
 /* Editorial policy: stored as JSON in settings; hidden until both a text and the publish flag are present. */
 export type Policy={fr:string;en:string;published:boolean};

@@ -233,9 +233,9 @@ try{
    ok(r.status===200&&r.json?.id,'événement avec lien YouTube (espaces autour) accepté',r.json);
    const pub=await (await fetch(base(PORT)+'/api/items/events')).json();const it=pub.find(x=>x.id===r.json.id);
    ok(it?.data?.video_url==='https://youtu.be/dQw4w9WgXcQ','lien nettoyé (espaces retirés) et renvoyé par l’API publique',it?.data?.video_url);
-   const up=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{published:true,date:'2026-12-22',data:{...it.data,video_url:'https://vimeo.com/1'}});
+   const up=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{rev:0,date:'2026-12-22',data:{...it.data,video_url:'https://vimeo.com/1'}});
    ok(up.status===400&&up.json?.error==='youtube','modification avec lien invalide refusée',up.json);
-   const up2=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{published:true,date:'2026-12-22',data:{...it.data,video_url:''}});
+   const up2=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{rev:0,date:'2026-12-22',data:{...it.data,video_url:''}});
    ok(up2.status===200&&up2.json?.ok,'lien YouTube retirable (champ vide accepté)',up2.json);
   }
   // Hero endpoints.
