@@ -111,7 +111,7 @@
 
         <figure class="cover">
           <img src="assets/img/plateau-studio.webp" alt="L'équipe du Journal sur le plateau, entourée de caméras">
-          <figcaption>Photo : Studio ICT.RTV / ICT.RTV · Le plateau du Journal, campus d'ICT University, Douala.</figcaption>
+          <figcaption>Photo : Studio ICT.RTV / ICT.RTV · Le plateau du Journal, campus d'ICT University, Yaoundé.</figcaption>
         </figure>
 
         <p class="body">Du 29 décembre au 9 janvier, la rédaction d'ICT.RTV bouscule sa grille. Le Journal passe en édition spéciale chaque soir à 19 h, avec des reportages longs, des invités du campus et une rubrique consacrée aux coulisses des émissions.</p>
@@ -201,8 +201,8 @@
       <div>
         <div class="src">
           <svg class="ic sm" aria-hidden="true"><use href="#i-link"/></svg>
-          <div><strong>Mairie de Douala</strong><span>Communiqué du 27 décembre 2026</span></div>
-          <button class="iconbtn x" type="button" aria-label="Retirer la source Mairie de Douala" style="width:26px;height:26px"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <div><strong>Mairie de Yaoundé</strong><span>Communiqué du 27 décembre 2026</span></div>
+          <button class="iconbtn x" type="button" aria-label="Retirer la source Mairie de Yaoundé" style="width:26px;height:26px"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="src">
           <svg class="ic sm" aria-hidden="true"><use href="#i-link"/></svg>
@@ -249,7 +249,16 @@
 <!-- ===== Barre inférieure mobile ===== -->
 <div class="ed-bottom mobile-only">
   <button class="btn ghost" type="button" aria-label="Ouvrir les réglages de l'article : statut, rubrique, couverture, sources, SEO"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
-  <button class="btn line" type="button">Aperçu</button>
+  <details class="ed-more">
+    <summary aria-label="Plus d'actions">Plus <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+    <div class="ed-more-menu" role="menu" aria-label="Plus d'actions">
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-eye"/></svg>Aperçu de l'article</button>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-undo"/></svg>Demander des corrections</button>
+      <div class="sep" role="separator"></div>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-pen"/></svg>Enregistrer le brouillon</button>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-out"/></svg>Dépublier</button>
+    </div>
+  </details>
   <button class="btn primary" type="button">Publier</button>
 </div>
 </body>
