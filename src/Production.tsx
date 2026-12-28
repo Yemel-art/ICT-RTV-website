@@ -8,7 +8,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 'react-router-dom';
 import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import type {Lang} from './i18n/routes';import {path} from './i18n/routes';
-import L from './components/L';import {useSlots,type Slot,Pic} from './slots';import {useReveal} from './reveal';
+import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import {NAV} from './i18n/messages';import {useSlots,type Slot,Pic} from './slots';import {useReveal} from './reveal';
 import {CATS,DEFAULTS,fcfaFull} from './data/services';import {usePrices} from './data/prices';
 import {P_EVENT_TYPES,P_WORK,pick,type ProdService,type EventOpt,type Pack} from './data/production';
 import {useProdContent,type LocalUI,type ProdContent} from './data/prodContent';
@@ -334,6 +334,7 @@ export function ServiceDetail({lang}:{lang:Lang}){
   <header className="pr-dhero">
    <div className="pr-wrap pr-dhero-g">
     <div className="pr-dhero-t">
+     <Breadcrumb label={crumbLabel(lang)} items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].production,to:base},{name:pick(s.title,lang)}]}/>
      <p className="label pr-dhero-k"><L to={base} className="pr-back">← {ui.back}</L><span>— {s.num} / {pad(c.services.length)}</span></p>
      <h1>{pick(s.title,lang)}</h1>
      <p className="lead">{pick(s.desc,lang)}</p>

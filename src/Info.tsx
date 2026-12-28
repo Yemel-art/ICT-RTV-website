@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {bootHere} from './boot';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useSlots,SlotImg} from './slots';import {useReveal} from './reveal';
+import {useEffect,useState} from 'react';import {bootHere} from './boot';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useSlots,SlotImg} from './slots';import {useReveal} from './reveal';import {PageCrumbs} from './components/Breadcrumb';
 const Z={en:{none:'Official email, phone numbers and social links will appear here once they are entered in the admin.',call:'Call',wa:'WhatsApp',s:'Social media'},
 fr:{none:'L’e-mail officiel, les numéros et les réseaux sociaux s’afficheront ici une fois saisis dans l’administration.',call:'Appeler',wa:'WhatsApp',s:'Réseaux sociaux'}};
 /* Official accounts (brain: ICT.RTV - Comptes et réseaux, state 23/11/2026). The admin Settings URLs, when filled,
@@ -23,7 +23,7 @@ fr:{lead:'ICT.RTV est le web média étudiant d’ICT University : l’actualit�
 p:['On parle comme des amis. Une idée par visuel, le mot-clé en premier, zéro jargon.','Chaque chiffre affiche sa source à l’écran.','De vrais visages et de vrais lieux du Cameroun. Leurs sujets : études, argent, réseaux sociaux, santé.']}};
 const SOON={en:{radio:'Programmes will be presented here.',music:'The Music page is reserved for a future phase.'},fr:{radio:'Les programmes seront présentés ici.',music:'La page Musique est réservée à une prochaine phase.'}};
 export function About({lang}:{lang:Lang}){const a=AB[lang],sl=useSlots();useReveal();
-return(<main id="main" className="page about"><p className="label">ICT.RTV</p><h1>{lang==='fr'?<>Le média des <span className="block">Gen Z</span></>:<>Cameroon’s Gen Z media, <span className="block">made by Gen Z</span></>}</h1><p className="lead">{a.lead}</p><SlotImg s={sl['about.main']} cls="about-img"/>
+return(<main id="main" className="page about"><PageCrumbs lang={lang} k="about"/><p className="label">ICT.RTV</p><h1>{lang==='fr'?<>Le média des <span className="block">Gen Z</span></>:<>Cameroon’s Gen Z media, <span className="block">made by Gen Z</span></>}</h1><p className="lead">{a.lead}</p><SlotImg s={sl['about.main']} cls="about-img"/>
 <div className="cline" data-reveal/><div className="vals">{a.h.map((h,i)=><div className="val" key={h} data-reveal><span className="label">{'0'+(i+1)}</span><h2>{h}</h2><p>{a.p[i]}</p></div>)}</div>
 <section className="not" data-reveal><p className="label">{a.nl}</p><h2>{a.nh}</h2><p className="lead">{a.nt}</p></section></main>)}
-export function Soon({k,lang}:{k:'radio'|'music';lang:Lang}){return(<main id="main" className="page"><p className="label">ICT.RTV</p><div className="slit"><h1>{NAV[lang][k as PageKey]}</h1></div><p className="note">{SOON[lang][k]}</p></main>)}
+export function Soon({k,lang}:{k:'radio'|'music';lang:Lang}){return(<main id="main" className="page"><PageCrumbs lang={lang} k={k as PageKey}/><p className="label">ICT.RTV</p><div className="slit"><h1>{NAV[lang][k as PageKey]}</h1></div><p className="note">{SOON[lang][k]}</p></main>)}

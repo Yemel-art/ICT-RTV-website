@@ -336,3 +336,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
   .author-page .author-head{grid-template-columns:1fr}
   .author-ph{max-width:150px}
 }
+
+/* Bandeau de consentement GA4 (Accepter / Refuser au même niveau ; aucun script avant acceptation) */
+.consent{position:fixed;left:16px;right:16px;bottom:18px;z-index:400;margin:0 auto;max-width:780px;background:var(--v2-card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh-soft);padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between}
+.consent-t{margin:0;flex:1 1 340px;font:500 .9rem/1.55 var(--f-main);color:var(--chalk-soft)}
+.consent-a{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.consent-btn{appearance:none;cursor:pointer;background:transparent;color:var(--chalk);border:1px solid var(--line);border-radius:var(--r-pill);padding:.72em 1.25em;font:700 .82rem/1 var(--f-main);letter-spacing:.02em;transition:background-color .25s var(--ease-v2),border-color .25s var(--ease-v2),color .25s var(--ease-v2)}
+.consent-btn:hover,.consent-btn:focus-visible{border-color:var(--violet);background:var(--v2-card-2);outline:0}
+
+.article .art-lead{font:500 1.12rem/1.65 var(--f-main);color:var(--chalk-soft);margin:0 0 1rem;max-width:62ch}

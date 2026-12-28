@@ -22,6 +22,7 @@ export type Boot={
  authorPage?:{author:BootAuthor;items:BootItem[]};
  policyPage?:{lang:Lang;text:string};
  flags?:{policy:{fr:boolean;en:boolean}};
+ ga?:string;/* GA4 measurement ID from the server environment (only loaded after consent) */
  notFound?:boolean;
 };
 let serverBoot:Boot|null=null,clientBoot:Boot|null|undefined;

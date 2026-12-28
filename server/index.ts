@@ -9,12 +9,14 @@ const tp=process.env.TRUST_PROXY;
 const app=Fastify({logger:true,bodyLimit:100_000,trustProxy:tp==='true'?true:tp&&/^\d+$/.test(tp)&&Number(tp)>0?Number(tp):false}),secureCookie=process.env.COOKIE_SECURE==='true';
 /* Preview deployments (env PREVIEW_NOINDEX=1) are never indexed: robots.txt, meta robots and X-Robots-Tag on every response. */
 const NOINDEX=process.env.PREVIEW_NOINDEX==='1'||process.env.NOINDEX==='1';
+/* GA4 is loaded only after explicit consent and only when a valid measurement ID is provided by the environment. */
+const GA_RAW=String(process.env.GA4_MEASUREMENT_ID||'').trim(),GA_ID=/^G-[A-Z0-9]{4,20}$/i.test(GA_RAW)?GA_RAW:'';
 /* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
 app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{try{done(null,body?JSON.parse(body as string):{})}catch(e){(e as any).statusCode=400;done(e as Error,undefined)}});
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
-const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
 /* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
    expires (date-based lists such as upcoming events move on without a content edit); static files keep their
    precompressed .br/.gz copies. */
@@ -309,8 +311,11 @@ app.get('/api/admin/overview',async()=>{
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k])}}});
 const seo=await import('./seo');
-app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
+app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
+app.get('/news-sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.newsSitemap()));
+app.get('/fr/rss.xml',async(_q,reply)=>reply.type('application/rss+xml; charset=utf-8').send(seo.rss('fr')));
+app.get('/en/rss.xml',async(_q,reply)=>reply.type('application/rss+xml; charset=utf-8').send(seo.rss('en')));
 /* dist/index.html is read again whenever a rebuild changes it: a running server must never keep pointing at
    script files that `npm run build` has replaced (that showed a blank page until restart). The main CSS file
    is inlined in the page (no render-blocking stylesheet request; CSP allows inline styles). */
@@ -332,6 +337,7 @@ const entryExpiry=(b:Boot,at:number)=>{let min=Infinity;for(const e of [...(b.it
 const bootFor=(url:string):Boot=>{
  const p=url.split('?')[0],now=Date.now(),slots=publicSlots(),pol=readPolicy();
  const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB),flags:{policy:{fr:!!(pol.published&&pol.fr.trim()),en:!!(pol.published&&pol.en.trim())}}};
+ if(GA_ID)b.ga=GA_ID;
  const am=p.match(/^\/(fr|en)\/(?:auteurs|authors)\/([^/]+)$/);
  if(am){const slug=decodeURIComponent(am[2]);if(authorHasArticles(slug)){const author=getAuthor(slug),items=publicItems('news').filter((it:any)=>it.author?.slug===slug);if(author&&items.length){b.authorPage={author,items} as any;return b}}b.notFound=true;return b}
  const r=resolve(p.replace(/\/$/,'')||'/');if(!r){b.notFound=true;return b}
