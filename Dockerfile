@@ -2,7 +2,8 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
 
-# better-sqlite3 needs build tools if no prebuilt binary matches
+# better-sqlite3 needs build tools if no prebuilt binary matches.
+# Videos and audios are not hosted on the server (YouTube links only, see server/media.ts): no ffmpeg needed.
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
  && rm -rf /var/lib/apt/lists/*
 

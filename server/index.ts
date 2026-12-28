@@ -1,7 +1,10 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
-import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
-import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
-import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue} from './editorial';
+import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve,PAGES,path as pagePath} from '../src/i18n/routes';import type {Boot} from '../src/boot';
+import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue,hasTranslation} from './editorial';
+import {ytId} from '../src/yt';
+import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
+import {validateItemForPublish} from './workflow';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
@@ -16,7 +19,7 @@ app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
-const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com";
 /* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
    expires (date-based lists such as upcoming events move on without a content edit); static files keep their
    precompressed .br/.gz copies. */
@@ -79,7 +82,8 @@ app.post('/api/admin/login',lim(5),async(req,reply)=>{const b=(req.body??{}) as 
  purge();const t=randomBytes(32).toString('hex');db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(H(t),u.id,Date.now()+8*3600e3);
  reply.setCookie('sid',t,{httpOnly:true,sameSite:'strict',secure:secureCookie,path:'/',maxAge:8*3600});return {ok:true}});
 app.post('/api/admin/logout',async(req,reply)=>{if(req.cookies.sid)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(H(req.cookies.sid));reply.clearCookie('sid',{path:'/'});return {ok:true}});
-app.get('/api/admin/me',async()=>({ok:true}));
+/* Current account: {id,email,displayName,role} (the admin UI builds its navigation and actions from the role). */
+app.get('/api/admin/me',async(req)=>{const u=userOf(req)!;return {ok:true,id:u.id,email:u.email,displayName:displayName(u),role:u.role}});
 /* ---- Account (Mon compte): password, e-mail, recovery key, other admins, other devices. No e-mail or outside service is used. ---- */
 const me=(req:any)=>db.prepare('SELECT * FROM admin_users WHERE id=?').get(req.uid) as any;
 const pwOk=(p:string)=>p.length>=10&&p.length<=200;
@@ -92,9 +96,9 @@ app.post('/api/admin/recover',lim(5),async(req,reply)=>{const b=(req.body??{}) a
  if(!pwOk(pw))return reply.code(400).send({error:'password'});
  const nk=newKey();db.prepare('UPDATE admin_users SET password_hash=?,recovery_hash=? WHERE id=?').run(hash(pw),hash(normKey(nk)),u.id);
  db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);return {ok:true,key:nk}});
-app.get('/api/admin/account',async(req)=>{const u=me(req);
- return {id:u.id,email:u.email,hasKey:!!u.recovery_hash,sessions:(db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id=? AND expires_at>?').get(u.id,Date.now()) as any).n,
-  admins:db.prepare('SELECT id,email,created_at FROM admin_users ORDER BY id').all()}});
+app.get('/api/admin/account',async(req)=>{const u=me(req),admin=u.role==='admin';
+ return {id:u.id,email:u.email,role:admin?'admin':'intern',displayName:displayName(u),hasKey:!!u.recovery_hash,sessions:(db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id=? AND expires_at>?').get(u.id,Date.now()) as any).n,
+  ...(admin?{admins:db.prepare('SELECT id,email,role,display_name,created_at FROM admin_users ORDER BY id').all()}:{})}});
 /* Every change to the account asks for the current password again. */
 const recheck=(req:any,reply:any)=>{const u=me(req);if(!verify(S(req.body?.current,200),u.password_hash)){reply.code(403).send({error:'current'});return null}return u};
 app.put('/api/admin/account/password',lim(10),async(req,reply)=>{const u=recheck(req,reply);if(!u)return;const pw=S((req.body as any)?.password,200);
@@ -109,103 +113,270 @@ app.post('/api/admin/account/key',lim(10),async(req,reply)=>{const u=recheck(req
  db.prepare('UPDATE admin_users SET recovery_hash=? WHERE id=?').run(hash(normKey(nk)),u.id);return {ok:true,key:nk}});
 app.post('/api/admin/account/logout-others',async(req)=>{const u=me(req);
  db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').run(u.id,H(req.cookies.sid!));return {ok:true}});
-app.post('/api/admin/admins',lim(10),async(req,reply)=>{if(!recheck(req,reply))return;const b=req.body as any,e=S(b?.email,160).toLowerCase(),pw=S(b?.password,200);
+/* Account management is reserved to the main administrator; the last main administrator is protected. */
+app.get('/api/admin/admins',async(req,reply)=>{if(!requireAdmin(req,reply))return;return db.prepare('SELECT id,email,role,display_name,created_at FROM admin_users ORDER BY id').all()});
+app.post('/api/admin/admins',lim(10),async(req,reply)=>{if(!requireAdmin(req,reply))return;if(!recheck(req,reply))return;const b=req.body as any,e=S(b?.email,160).toLowerCase(),pw=S(b?.password,200),role=b?.role==='intern'?'intern':'admin',dn=S(b?.displayName,80)||null;
  if(!mailOk(e))return reply.code(400).send({error:'email'});if(!pwOk(pw))return reply.code(400).send({error:'password'});
  if(db.prepare('SELECT 1 FROM admin_users WHERE email=?').get(e))return reply.code(409).send({error:'taken'});
- const nk=newKey();db.prepare('INSERT INTO admin_users(email,password_hash,recovery_hash) VALUES(?,?,?)').run(e,hash(pw),hash(normKey(nk)));return {ok:true,key:nk}});
-app.delete('/api/admin/admins/:id',async(req,reply)=>{const u=me(req),id=Number((req.params as any).id);
- if(id===u.id)return reply.code(400).send({error:'self'});return {ok:db.prepare('DELETE FROM admin_users WHERE id=?').run(id).changes===1}});
+ const nk=newKey();const r=db.prepare('INSERT INTO admin_users(email,password_hash,recovery_hash,role,display_name) VALUES(?,?,?,?,?)').run(e,hash(pw),hash(normKey(nk)),role,dn);
+ logActivity(userOf(req),'account.created','admin_user',Number(r.lastInsertRowid),e,{role});return {ok:true,key:nk,id:Number(r.lastInsertRowid),role}});
+app.patch('/api/admin/admins/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),b=(req.body??{}) as any,t=me({uid:id});if(!t)return reply.code(404).send({error:'notfound'});
+ const role=b.role==='intern'?'intern':b.role==='admin'?'admin':null;if(!role)return reply.code(400).send({error:'role'});
+ if(t.role==='admin'&&role!=='admin'&&otherAdmins(id)===0)return reply.code(409).send({error:'last_admin'});
+ const dn='displayName' in b?(S(b.displayName,80)||null):t.display_name;
+ db.prepare('UPDATE admin_users SET role=?,display_name=? WHERE id=?').run(role,dn,id);
+ logActivity(userOf(req),'account.updated','admin_user',id,t.email,{role});return {ok:true,id,role,displayName:dn}});
+app.delete('/api/admin/admins/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const u=me(req),id=Number((req.params as any).id),t=me({uid:id});if(!t)return reply.code(404).send({error:'notfound'});
+ if(id===u.id)return reply.code(400).send({error:'self'});if(t.role==='admin'&&otherAdmins(id)===0)return reply.code(409).send({error:'last_admin'});
+ const ok=db.prepare('DELETE FROM admin_users WHERE id=?').run(id).changes===1;logActivity(userOf(req),'account.deleted','admin_user',id,t.email,null);return {ok}});
 
-app.get('/api/admin/quotes',async()=>(db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).map(r=>({...r,services:JSON.parse(r.services)})));
-app.patch('/api/admin/quotes/:id',async(req,reply)=>{const st=S((req.body as any)?.status,20);
+/* Quotes and contact messages: main administrator only. */
+app.get('/api/admin/quotes',async(req,reply)=>{if(!requireAdmin(req,reply))return;return (db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).map(r=>({...r,services:JSON.parse(r.services)}))});
+app.patch('/api/admin/quotes/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const st=S((req.body as any)?.status,20);
  if(!['pending','reviewed','completed'].includes(st))return reply.code(400).send({error:'invalid'});
- return {ok:db.prepare('UPDATE quotes SET status=? WHERE id=?').run(st,(req.params as any).id).changes===1}});
-app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quotes WHERE id=?').run((req.params as any).id).changes===1}));
-app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
+ const ok=db.prepare('UPDATE quotes SET status=? WHERE id=?').run(st,(req.params as any).id).changes===1;if(ok)logActivity(userOf(req),'quote.updated','quote',Number((req.params as any).id),null,{status:st});return {ok}});
+app.delete('/api/admin/quotes/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const ok=db.prepare('DELETE FROM quotes WHERE id=?').run((req.params as any).id).changes===1;if(ok)logActivity(userOf(req),'quote.deleted','quote',Number((req.params as any).id),null,null);return {ok}});
+app.get('/api/admin/messages',async(req,reply)=>{if(!requireAdmin(req,reply))return;return db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all()});
+app.patch('/api/admin/messages/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,id=Number((req.params as any).id),handled=!!b.handled;
+ const ok=db.prepare('UPDATE contact_messages SET handled_at=? WHERE id=?').run(handled?nowIso():null,id).changes===1;if(ok)logActivity(userOf(req),handled?'message.handled':'message.reopened','contact_message',id,null,null);return {ok}});
+app.delete('/api/admin/messages/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),ok=db.prepare('DELETE FROM contact_messages WHERE id=?').run(id).changes===1;if(ok)logActivity(userOf(req),'message.deleted','contact_message',id,null,null);return {ok}});
 
-const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
 const DIST=rp('dist');
 /* Pixel dimensions of an image URL (uploads or public/dist files), for srcset/preload/width-height. */
 const imgDims=(u:string|null)=>{if(!u)return null;const f=u.startsWith('/uploads/')?join(UP,u.slice(9)):join(DIST,u);const d=fileDim(f);return d?{w:d.w,h:d.h}:null};
-await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:2}});
-/* Uploaded files and generated thumbs always get a new random name on upload, so their content never changes
-   under a given URL: they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache. */
+await app.register(multipart,{limits:{fileSize:MAX_UPLOAD_MB*1048576,files:2}});
+/* Uploaded files always get a new random name on upload, so their content never changes under a given URL:
+   they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache.
+   Only cleaned files (server/media.ts) are ever written here; originals stay in a private temp folder. */
 await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,cacheControl:false,setHeaders:(res)=>res.header('Cache-Control','public, max-age=31536000, immutable')});
-const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
-/* Images may arrive with an optional light preview copy ("thumb", made in the admin: max 800 px WebP) kept in
-   media_assets.thumb_path. The admin and the site's small thumbnails use it; the original stays for full-size views. */
-app.post('/api/admin/media',async(req,reply)=>{try{
- let buf:Buffer|null=null,thumb:Buffer|null=null,credit='';
- for await(const part of req.parts()){
-  if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
-  const b=await part.toBuffer();
-  if(part.fieldname==='thumb'){if(b.length<=1536*1024)thumb=b}
-  else if(part.fieldname==='file'&&!buf)buf=b;
- }
- if(!buf)return reply.code(400).send({error:'nofile'});
- const t=sniff(buf);if(!t)return reply.code(415).send({error:'type'});
- const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
- let thumbPath:string|null=null;
- if(t[1]==='image'&&thumb){const tt=sniff(thumb);if(tt&&tt[1]==='image'){const tn=randomBytes(10).toString('hex')+'-t.'+tt[0];writeFileSync(join(UP,tn),thumb);thumbPath='/uploads/'+tn}}
- const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder) VALUES(?,?,?,?,0)').run(t[1],'/uploads/'+name,credit,thumbPath);
- return {id:Number(r.lastInsertRowid),path:'/uploads/'+name,thumb:thumbPath,kind:t[1],credit};
-}catch{return reply.code(413).send({error:'size'})}});
+/* Unique entry point for every image upload (article cover, pages, slots, partners): the file is streamed to a
+   private temp file, sniffed and cleaned by processUpload() (WebP image + thumbnail with sharp, metadata stripped)
+   and only the cleaned result is written to uploads/ and recorded in media_assets with the admin's credit.
+   The server no longer hosts videos or audios: they are refused with « Publiez sur YouTube et collez le lien. »
+   The old optional client-made "thumb" part is ignored (the server makes its own thumbnails). Failure = upload refused. */
+app.post('/api/admin/media',async(req,reply)=>{
+ let input:string|null=null,credit='';
+ try{
+  for await(const part of req.parts()){
+   if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
+   if(part.fieldname==='file'&&!input){input=await receiveUploadPart(part);continue}
+   try{await part.toBuffer()}catch{/* ignored legacy part (e.g. "thumb") */}
+  }
+  if(!input)return reply.code(400).send({error:'nofile',message:'Aucun fichier reçu.'});
+  const res=await processUpload(input,credit,userOf(req)?.id??null);
+  logActivity(userOf(req),'media.uploaded','media',res.id,res.path,{kind:res.kind,bytes:res.bytes});
+  return res;
+ }catch(e:any){
+  if(e instanceof UploadError)return reply.code(e.status).send({error:e.code,message:e.message});
+  if(e?.code==='FST_REQ_FILE_TOO_LARGE'||e?.statusCode===413)return reply.code(413).send({error:'size',message:sizeMessage()});
+  if(e?.code==='FST_FILES_LIMIT'||e?.code==='FST_FIELDS_LIMIT'||e?.code==='FST_PARTS_LIMIT')return reply.code(400).send({error:'invalid',message:'Un seul fichier à la fois.'});
+  req.log.error(e,'media upload failed');
+  return reply.code(500).send({error:'upload_failed',message:'Envoi impossible. Réessayez.'});
+ }finally{removeTemp(input)}
+});
+/* ---- Media metadata (lot 4): both roles list media; an intern edits only the metadata of files they uploaded;
+   deletion is reserved to the main administrator and never removes an existing video/audio. ---- */
+const MEDIA_ROW=(req:any,r:any)=>{const u=userOf(req)!;return {id:r.id,kind:r.kind,path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',title:r.title||'',altFr:r.alt_fr||'',altEn:r.alt_en||'',bytes:r.bytes||null,width:r.width||null,height:r.height||null,mime:r.mime||null,cleanVersion:r.clean_version||0,uploadedBy:r.uploaded_by||null,createdAt:r.created_at||null,canEdit:u.role==='admin'||(r.uploaded_by!=null&&r.uploaded_by===u.id),canDelete:u.role==='admin'}};
+app.get('/api/admin/media',async(req)=> (db.prepare('SELECT * FROM media_assets ORDER BY id DESC').all() as any[]).map(r=>MEDIA_ROW(req,r)));
+const META_TEXT=(v:unknown,max:number)=>String(v??'').trim().slice(0,max);
+app.patch('/api/admin/media/:id',async(req,reply)=>{const id=Number((req.params as any).id),r=db.prepare('SELECT * FROM media_assets WHERE id=?').get(id) as any;if(!r)return reply.code(404).send({error:'notfound'});
+ const u=userOf(req)!;if(u.role!=='admin'&&!(r.uploaded_by!=null&&r.uploaded_by===u.id))return reply.code(403).send({error:'forbidden'});
+ const b=(req.body??{}) as any,credit='credit' in b?META_TEXT(b.credit,200):r.credit,title='title' in b?META_TEXT(b.title,200):r.title,altFr='altFr' in b?META_TEXT(b.altFr,300):r.alt_fr,altEn='altEn' in b?META_TEXT(b.altEn,300):r.alt_en;
+ db.prepare('UPDATE media_assets SET credit=?,title=?,alt_fr=?,alt_en=? WHERE id=?').run(credit||null,title||null,altFr||null,altEn||null,id);
+ logActivity(u,'media.updated','media',id,r.path,null);return MEDIA_ROW(req,db.prepare('SELECT * FROM media_assets WHERE id=?').get(id))});
+app.delete('/api/admin/media/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const id=Number((req.params as any).id),r=db.prepare('SELECT * FROM media_assets WHERE id=?').get(id) as any;if(!r)return reply.code(404).send({error:'notfound'});
+ if(r.kind!=='image')return reply.code(409).send({error:'archived_media',message:'Les vidéos et audios existants sont conservés et restent lisibles.'});
+ const usedSlots=db.prepare('SELECT 1 FROM media_slots WHERE asset_id=? LIMIT 1').get(id),usedItems=db.prepare('SELECT 1 FROM items WHERE media_id=? OR live_media_id=? LIMIT 1').get(id,id);
+ const usedPartners=readPartners().some(p=>p.mediaId===id);
+ if(usedSlots||usedItems||usedPartners)return reply.code(409).send({error:'in_use',message:'Ce fichier est utilisé sur le site : retirez-le d’abord de ses usages.'});
+ const {unlinkSync}=await import('node:fs');
+ for(const p of [r.path,r.thumb_path]){if(p&&String(p).startsWith('/uploads/')){try{unlinkSync(join(UP,String(p).slice(9)))}catch{}}}
+ db.prepare('DELETE FROM media_assets WHERE id=?').run(id);logActivity(userOf(req),'media.deleted','media',id,r.path,null);return {ok:true}});
+
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
+/* Content types that can carry a YouTube link (the only way to put a video on the site now). */
+const YT_TYPES=['podcasts','shows','events'],YT_ERR='Lien YouTube non reconnu. Collez un lien youtube.com/watch?v=…, youtu.be/… ou youtube.com/shorts/… (ou l’identifiant à 11 caractères).';
+/* Optional YouTube link: trimmed; empty removes it; anything that is not a valid YouTube URL / 11-character id is refused. */
+function cleanYouTube(d:any,type:string):string|null{
+ if(!YT_TYPES.includes(type))return null;
+ const raw=typeof d.video_url==='string'?d.video_url.trim():'';
+ if(raw&&!ytId(raw))return 'youtube';
+ if('video_url' in d||raw)d.video_url=raw;
+ return null;
+}
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
-const SEL='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
-const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,updated_at:r.updated_at||null,media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:JSON.parse(r.data)});
+/* Admin item query: working copy (data, media_id) + published snapshot (live_*, lm alias). */
+const SEL_ADMIN='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit,lm.path lmpath,lm.thumb_path lmthumb,lm.credit lmcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
+/* Public item query: only the published snapshot (live_data / live_media_id / live_date); never the working copy. */
+const SEL_PUB='SELECT i.id,i.type,i.slug,i.status,i.created_by,i.live_at,i.live_date pub_date,i.live_media_id,i.live_data pub_data,i.updated_at,lm.path mpath,lm.thumb_path mthumb,lm.credit mcredit FROM items i LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
+const safeParse=(s:any,f:any={})=>{try{const v=JSON.parse(s);return v&&typeof v==='object'?v:f}catch{return f}};
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
- return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null}:null};
-/* News rules: author must be a team author (default Rédaction ICT.RTV); at least one valid source for every new article
-   (old articles stay editable without inventing sources); new picture 16:9 >= 1200x675, existing pictures not recropped. */
-const nowIso=()=>new Date().toISOString();
-function validateNews(d:any,oldData:any,mediaId:number|null,isNew:boolean,mediaChanged:boolean):string|null{
+ return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null,rev:Number.isInteger(b.rev)?b.rev:null}:null};
+/* Light save normalisation (a draft may be incomplete; full checks happen on Soumettre / Publier). */
+function normalizeNews(d:any):string|null{
  const a=typeof d.author==='string'?d.author.trim():'';d.author=a||DEFAULT_AUTHOR;
  if(!getAuthor(d.author))return 'author';
- const cs=cleanSources(d.sources);if(!cs.ok)return 'sources';
- const oldSources=oldData?cleanSources(oldData.sources).sources:[];
- if(isNew){if(!cs.sources.length)return 'sources';if(!mediaId)return 'image';const issue=newsImageIssue(mediaId);if(issue)return issue}
- else{if(oldSources.length>0&&!cs.sources.length)return 'sources';if(mediaChanged&&mediaId){const issue=newsImageIssue(mediaId);if(issue)return issue}}
- d.sources=cs.sources;
+ const cs=cleanSources(d.sources);if(!cs.ok)return 'sources';d.sources=cs.sources;
  if(d.image_alt&&typeof d.image_alt==='object')d.image_alt={fr:String(d.image_alt.fr||'').slice(0,300),en:String(d.image_alt.en||'').slice(0,300)};
  return null}
-/* Public item shape: published items only, without the admin publish flag (never in #ict-init / public API).
+const itemLabel=(type:string,d:any)=>{const t=type==='shows'?d?.name:type==='team'?d?.name:type==='stats'?d?.label:d?.title;const s=typeof t==='string'?t:(t?.fr||t?.en||'');return S(s,160)||type};
+/* Full validation (FR required, EN optional); an existing online cover kept unchanged is not re-checked for size. */
+function missingFor(type:string,row:any,data:any,mediaId:number|null){const missing=validateItemForPublish({type,data,mediaId});if(missing.length&&row?.live_at&&mediaId&&mediaId===row.live_media_id)return missing.filter(x=>!x.code.startsWith('image'));return missing}
+/* Admin row: working copy for the owner and for admins; published items of others are shown as their live snapshot. */
+const adminRow=(r:any,viewer:User)=>{const own=viewer.role==='admin'||r.created_by===viewer.id;
+ if(!own){return {id:r.id,slug:r.slug,type:r.type,published:true,live:true,status:'published',live_at:r.live_at||null,date:r.live_date,updated_at:r.updated_at||null,media:r.lmpath?{id:r.live_media_id,path:r.lmpath,thumb:r.lmthumb||null,credit:r.lmcredit}:null,data:safeParse(r.live_data),readOnly:true}}
+ return {id:r.id,slug:r.slug,type:r.type,published:!!r.live_at,live:!!r.live_at,live_at:r.live_at||null,date:r.date,updated_at:r.updated_at||null,status:r.status,rev:r.rev,created_by:r.created_by,updated_by:r.updated_by,submitted_at:r.submitted_at||null,reviewed_at:r.reviewed_at||null,review_comment:r.review_comment||null,live_date:r.live_date||null,hasRevision:!!r.live_at&&r.status!=='published',media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:safeParse(r.data)}};
+/* Public item shape: published snapshot only, without admin workflow fields (never in #ict-init / public API).
    News items carry their resolved author (team row: name, role, bio, photo, author page slug). */
-const publicRow=(r:any)=>{const {published:_p,...rest}=row(r);if(r.type==='news')(rest as any).author=authorForItem(rest.data);return rest};
-const publicItems=(type:string)=> (db.prepare(SEL+' WHERE i.type=? AND i.published=1 ORDER BY i.date DESC,i.id DESC').all(type) as any[]).map(publicRow);
-const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL+' WHERE i.type=? AND i.slug=? AND i.published=1').get(type,slug);return r?publicRow(r):null};
+const publicRow=(r:any)=>{const data=safeParse(r.pub_data);
+ return {id:r.id,slug:r.slug,date:r.live_date,updated_at:r.live_at||r.live_date||null,media:r.mpath?{id:r.live_media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,...(r.type==='news'?{author:authorForItem(data)}:{}),data}};
+const publicItems=(type:string)=> (db.prepare(SEL_PUB+' WHERE i.type=? AND i.live_at IS NOT NULL ORDER BY i.live_date DESC,i.id DESC').all(type) as any[]).map(publicRow);
+const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL_PUB+' WHERE i.type=? AND i.slug=? AND i.live_at IS NOT NULL').get(type,slug) as any;return r?publicRow(r):null};
 app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return publicItems((req.params as any).type)});
 app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const it=publicItem(p.type,p.slug);return it||reply.code(404).send({error:'notfound'})});
 /* Author page data (only for authors with at least one published news item). */
 app.get('/api/authors/:slug',async(req,reply)=>{const slug=S((req.params as any).slug,120);const author=getAuthor(slug);if(!author||!authorHasArticles(slug))return reply.code(404).send({error:'notfound'});
  return {author,items:publicItems('news').filter((it:any)=>it.author?.slug===slug)}});
-app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
+
+/* ---- Admin content (lot 4): roles, workflow draft → pending → published | changes, live_* protection, rev 409 ---- */
+/* List/search/filter/sort/paginate (lot 1). Without query parameters the legacy array is returned; with any
+   filter/sort/page parameter the response is {items,total,page,pageSize,pages}. */
+const ITEM_QS=['q','search','status','category','author','from','to','sort','page','pageSize'];
+const itemText=(x:any)=>{const d=x.data||{};return [x.slug,x.status,x.data?.author,JSON.stringify(d)].filter(Boolean).join(' ').toLowerCase()};
+app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const u=userOf(req)!;const q=(req.query??{}) as any;
+ const rows=db.prepare(SEL_ADMIN+' WHERE i.type=? ORDER BY COALESCE(i.live_date,i.date) DESC,i.id DESC').all((req.params as any).type) as any[];
+ let list=rows.filter(r=>canViewItem(u,r)).map(r=>adminRow(r,u));
+ if(!ITEM_QS.some(k=>k in q))return list;
+ const search=String(q.q??q.search??'').trim().toLowerCase();
+ if(search)list=list.filter(x=>itemText(x).includes(search));
+ const status=String(q.status??'').trim();if(status)list=list.filter(x=>(x.status||'draft')===status);
+ const category=String(q.category??'').trim().toLowerCase();if(category)list=list.filter(x=>{const c=x.data?.category;const s=typeof c==='string'?c:(c?.fr||'')+' '+(c?.en||'');return s.toLowerCase().includes(category)});
+ const author=String(q.author??'').trim();if(author)list=list.filter(x=>String(x.data?.author||'')===author);
+ const from=String(q.from??'').trim(),to=String(q.to??'').trim();
+ if(from||to)list=list.filter(x=>{const d=String(x.date||x.live_date||'').slice(0,10);if(!d)return false;if(from&&d<from)return false;if(to&&d>to)return false;return true});
+ const sort=String(q.sort??'date_desc');
+ const titleOf=(x:any)=>{const d=x.data||{},t=d.title||d.name||d.label;return String(typeof t==='string'?t:(t?.fr||t?.en||x.slug||'')).toLowerCase()};
+ if(sort==='updated_desc')list=[...list].sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+ else if(sort==='title_asc')list=[...list].sort((a,b)=>titleOf(a).localeCompare(titleOf(b),'fr'));
+ else list=[...list].sort((a,b)=>String(b.date||b.live_date||'').localeCompare(String(a.date||a.live_date||'')));
+ const total=list.length,size=Math.min(50,Math.max(1,Number(q.pageSize)||10)),page=Math.max(1,Number(q.page)||1),pages=Math.max(1,Math.ceil(total/size));
+ const items=total?list.slice((Math.min(page,pages)-1)*size,Math.min(page,pages)*size):[];
+ return {items,total,page:Math.min(page,pages),pageSize:size,pages}});
+/* ---- Global admin search (lot 1): items, media, pages/slots (admin), requests (admin only); filtered by role. ---- */
+app.get('/api/admin/search',async(req,reply)=>{
+ const u=userOf(req)!,admin=u.role==='admin',q=S((req.query as any)?.q,120),s=q.toLowerCase();
+ const empty={q,items:[],media:[],pages:[],slots:[],requests:[]};if(!s)return empty;
+ const rows=db.prepare(SEL_ADMIN+' ORDER BY COALESCE(i.live_date,i.date) DESC,i.id DESC').all() as any[];
+ const items=rows.filter(r=>TYPES.includes(r.type)&&canViewItem(u,r)).map(r=>adminRow(r,u)).filter(x=>itemText(x).includes(s)).slice(0,20)
+  .map(x=>({id:x.id,type:x.type,slug:x.slug,label:itemLabel(x.type,x.data),status:x.status,live:!!x.live,readOnly:!!x.readOnly,date:x.date||x.live_date||null,updated_at:x.updated_at||null}));
+ const media=(db.prepare('SELECT * FROM media_assets ORDER BY id DESC').all() as any[]).filter(r=>[r.title,r.credit,r.path,r.alt_fr,r.alt_en].some(v=>String(v||'').toLowerCase().includes(s))).slice(0,12)
+  .map(r=>({id:r.id,kind:r.kind,path:r.path,thumb:r.thumb_path||null,title:r.title||'',credit:r.credit||''}));
+ const pages=admin?pagesData().pages.filter(p=>[p.label,p.fr,p.en,p.key].some(v=>String(v||'').toLowerCase().includes(s))).slice(0,10).map(p=>({key:p.key,label:p.label,url:p.urlFr,slotsTotal:p.slotsTotal,slotsFilled:p.slotsFilled,missingTexts:p.texts.missing})):[];
+ const slots=admin?visibleSlots().filter(x=>[x.id,x.label].some(v=>String(v||'').toLowerCase().includes(s))).slice(0,12).map(x=>({id:x.id,label:x.label,page:slotPageOf(x.page)})):[];
+ const requests=admin?[
+  ...(db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).filter(r=>[r.full_name,r.email,r.phone,r.service,r.event_type,r.message].some(v=>String(v||'').toLowerCase().includes(s))).slice(0,6).map(r=>({kind:'quote',id:r.id,label:`${r.full_name} · ${r.service||r.event_type||'Devis'}`,created_at:r.created_at,status:r.status})),
+  ...(db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all() as any[]).filter(r=>[r.name,r.email,r.subject,r.message].some(v=>String(v||'').toLowerCase().includes(s))).slice(0,6).map(r=>({kind:'message',id:r.id,label:`${r.subject} · ${r.name}`,created_at:r.created_at,status:r.handled_at?'handled':'todo'})),
+ ]:[];
+ return {q,items,media,pages,slots,requests};
+});
+app.get('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const u=userOf(req)!,p=req.params as any;
+ const r=db.prepare(SEL_ADMIN+' WHERE i.id=? AND i.type=?').get(p.id,p.type) as any;
+ if(!r||!canViewItem(u,r))return reply.code(404).send({error:'notfound'});
+ return adminRow(r,u)});
 app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});
- const type=(req.params as any).type;
- if(type==='news'){const err=validateNews(b.d,null,b.m,true,true);if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
+ const u=userOf(req)!,type=(req.params as any).type;
+ if(type==='news'){const err=normalizeNews(b.d);if(err)return reply.code(400).send({error:err})}
+ const ytErr=cleanYouTube(b.d,type);if(ytErr)return reply.code(400).send({error:ytErr,message:YT_ERR});b.j=JSON.stringify(b.d);
+ /* Only a main administrator can create an item already published (published:true); an intern always creates a draft. */
+ const wantPub=u.role==='admin'&&b.pub===1;
+ if(wantPub){const missing=validateItemForPublish({type,data:b.d,mediaId:b.m});if(missing.length)return reply.code(422).send({error:'missing',missing:missing.map(x=>x.code),fields:missing})}
  const base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
  while(db.prepare('SELECT 1 FROM items WHERE type=? AND slug=?').get(type,slug))slug=base+'-'+(++n);
- const r=db.prepare('INSERT INTO items(type,slug,published,date,media_id,data,updated_at) VALUES(?,?,?,?,?,?,?)').run(type,slug,b.pub,b.date,b.m,b.j,nowIso());return {ok:true,id:Number(r.lastInsertRowid),slug}});
-app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any;
- const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return {ok:false};
- if(p.type==='news'){let oldData:any=null;try{oldData=JSON.parse(old.data)}catch{}
-  const err=validateNews(b.d,oldData,b.m,false,(old.media_id||0)!==(b.m||0));if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
- return {ok:db.prepare('UPDATE items SET published=?,date=?,media_id=?,data=?,updated_at=? WHERE id=? AND type=?').run(b.pub,b.date,b.m,b.j,nowIso(),p.id,p.type).changes===1}});
-app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;return {ok:db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type).changes===1}});
+ const now=nowIso();
+ const r=db.prepare("INSERT INTO items(type,slug,published,date,media_id,data,updated_at,status,live_data,live_media_id,live_date,live_at,created_by,updated_by,rev) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)").run(type,slug,wantPub?1:0,b.date,b.m,b.j,now,wantPub?'published':'draft',wantPub?b.j:null,wantPub?b.m:null,wantPub?b.date:null,wantPub?now:null,u.id,u.id);
+ const id=Number(r.lastInsertRowid),lab=itemLabel(type,b.d);
+ logHistory(id,u.id,'created',null,'draft',null);logActivity(u,'item.created',type,id,lab,null);
+ if(wantPub){logHistory(id,u.id,'published','draft','published',null);logActivity(u,'item.published',type,id,lab,null)}
+ return {ok:true,id,slug,status:wantPub?'published':'draft',rev:0}});
+app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare(SEL_ADMIN+' WHERE i.id=? AND i.type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
+ if(!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
+ if(!canEditItem(u,old))return reply.code(403).send({error:'forbidden'});
+ if(b.rev===null)return reply.code(400).send({error:'invalid'});
+ if(b.rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
+ if(p.type==='news'){const err=normalizeNews(b.d);if(err)return reply.code(400).send({error:err})}
+ const ytErr=cleanYouTube(b.d,p.type);if(ytErr)return reply.code(400).send({error:ytErr,message:YT_ERR});b.j=JSON.stringify(b.d);
+ const now=nowIso();
+ /* Never touch live_*: an online item edited becomes a revision draft (live snapshot stays online); changes → draft; draft stays draft. */
+ const revising=!!old.live_at;let status=old.status;
+ if(revising)status='draft';else if(status==='changes')status='draft';
+ const r=db.prepare('UPDATE items SET date=?,media_id=?,data=?,updated_at=?,status=?,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?').run(b.date,b.m,b.j,now,status,u.id,p.id,p.type,old.rev);
+ if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
+ if(revising&&old.status==='published'){logHistory(old.id,u.id,'revised','published','draft',null);logActivity(u,'item.revised',p.type,old.id,itemLabel(p.type,b.d),{onlineUnchanged:true})}
+ return {ok:true,id:old.id,rev:old.rev+1,status,live:revising,live_at:old.live_at||null,hasRevision:revising&&status!=='published'}});
+app.post('/api/admin/items/:type/:id/submit',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
+ if(!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
+ if(!canSubmitItem(u,old))return reply.code(403).send({error:'forbidden'});
+ const rev=(req.body as any)?.rev;if(rev!==undefined&&rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
+ const data=safeParse(old.data);const missing=missingFor(p.type,old,data,old.media_id);
+ if(missing.length)return reply.code(422).send({error:'missing',missing:missing.map(x=>x.code),fields:missing});
+ const now=nowIso();
+ const r=db.prepare("UPDATE items SET status='pending',submitted_at=?,updated_at=?,updated_by=?,rev=rev+1,review_comment=NULL WHERE id=? AND type=? AND rev=?").run(now,now,u.id,p.id,p.type,old.rev);
+ if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
+ logHistory(old.id,u.id,'submitted',old.status,'pending',null);logActivity(u,'item.submitted',p.type,old.id,itemLabel(p.type,data),null);
+ return {ok:true,id:old.id,status:'pending',rev:old.rev+1}});
+app.post('/api/admin/items/:type/:id/publish',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
+ const rev=(req.body as any)?.rev;if(rev!==undefined&&rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
+ const data=safeParse(old.data);const missing=missingFor(p.type,old,data,old.media_id);
+ if(missing.length)return reply.code(422).send({error:'missing',missing:missing.map(x=>x.code),fields:missing});
+ const now=nowIso(),r=db.prepare("UPDATE items SET live_data=data,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,?),published=1,status='published',reviewed_by=?,reviewed_at=?,review_comment=NULL,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(now,u.id,now,u.id,p.id,p.type,old.rev);
+ if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
+ logHistory(old.id,u.id,'published',old.status,'published',null);logActivity(u,'item.published',p.type,old.id,itemLabel(p.type,data),{revision:!!old.live_at});
+ return {ok:true,id:old.id,status:'published',rev:old.rev+1}});
+app.post('/api/admin/items/:type/:id/request-changes',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const b=(req.body??{}) as any,comment=S(b.comment,2000);if(!comment)return reply.code(400).send({error:'comment',message:'Un commentaire est obligatoire pour demander des corrections.'});
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
+ if(old.status!=='pending')return reply.code(409).send({error:'invalid_state'});
+ if(b.rev!==undefined&&b.rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
+ const now=nowIso(),r=db.prepare("UPDATE items SET status='changes',review_comment=?,reviewed_by=?,reviewed_at=?,updated_at=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(comment,u.id,now,now,p.id,p.type,old.rev);
+ if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
+ logHistory(old.id,u.id,'changes_requested','pending','changes',comment);logActivity(u,'item.changes_requested',p.type,old.id,itemLabel(p.type,safeParse(old.data)),{comment});
+ return {ok:true,id:old.id,status:'changes',rev:old.rev+1,comment}});
+app.post('/api/admin/items/:type/:id/unpublish',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
+ if(!old.live_at)return reply.code(409).send({error:'not_published'});
+ const rev=(req.body as any)?.rev;if(rev!==undefined&&rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
+ const now=nowIso(),r=db.prepare("UPDATE items SET live_data=NULL,live_media_id=NULL,live_date=NULL,live_at=NULL,published=0,status='draft',updated_at=?,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(now,u.id,p.id,p.type,old.rev);
+ if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
+ logHistory(old.id,u.id,'unpublished',old.status,'draft',null);logActivity(u,'item.unpublished',p.type,old.id,itemLabel(p.type,safeParse(old.data)),null);
+ return {ok:true,id:old.id,status:'draft',rev:old.rev+1}});
+app.get('/api/admin/items/:type/:id/history',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare('SELECT id,created_by,live_at,status,type,slug FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old||!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
+ if(!canHistoryItem(u,old))return reply.code(403).send({error:'forbidden'});
+ return itemHistory(old.id)});
+app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old||!canViewItem(u,old))return reply.code(404).send({error:'notfound'});
+ if(!canDeleteItem(u,old))return reply.code(403).send({error:'forbidden'});
+ const lab=itemLabel(p.type,safeParse(old.data));
+ db.transaction(()=>{db.prepare('DELETE FROM item_history WHERE item_id=?').run(old.id);db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type)})();
+ logActivity(u,'item.deleted',p.type,old.id,lab,{wasLive:!!old.live_at,status:old.status});return {ok:true}});
 
 const PUB=['site_name','email','phone','whatsapp','facebook','instagram','youtube','tiktok'],ALL=[...PUB,'notify_email'];
 const okVal=(k:string,v:string)=>!v||(k==='email'||k==='notify_email'?mailOk(v):['facebook','instagram','youtube','tiktok'].includes(k)?/^https?:\/\/\S+$/i.test(v):k==='phone'||k==='whatsapp'?/^[+\d\s().-]{6,30}$/.test(v):true);
 const getS=(keys:string[])=>Object.fromEntries((db.prepare('SELECT key,value FROM settings').all() as any[]).filter(r=>keys.includes(r.key)&&r.value).map(r=>[r.key,r.value]));
 app.get('/api/settings',async()=>getS(PUB));
-app.get('/api/admin/settings',async()=>getS(ALL));
-app.put('/api/admin/settings',async(req,reply)=>{const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+/* Admin settings: a main administrator sees everything; an intern only gets the public fields (never notify_email or other private settings). */
+app.get('/api/admin/settings',async(req)=>isAdmin(req)?getS(ALL):getS(PUB));
+app.put('/api/admin/settings',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
  for(const k of ALL)if(k in b&&!okVal(k,S(b[k],200)))return reply.code(400).send({error:k});
  for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));return {ok:true}});
 /* Editorial policy (admin > Politique éditoriale): draft text, not public until published AND non-empty. */
 app.get('/api/editorial-policy',async()=>{const p=readPolicy();return p.published?{published:true,fr:p.fr,en:p.en}:{published:false,fr:'',en:''}});
 app.get('/api/admin/editorial-policy',async()=>readPolicy());
-app.put('/api/admin/editorial-policy',{bodyLimit:200000},async(req,reply)=>{const b=(req.body??{}) as any,fr=S(b.fr,100000),en=S(b.en,100000),published=!!b.published;
+app.put('/api/admin/editorial-policy',{bodyLimit:200000},async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,fr=S(b.fr,100000),en=S(b.en,100000),published=!!b.published;
  if(published&&!fr.trim()&&!en.trim())return reply.code(400).send({error:'empty'});
  db.prepare("INSERT INTO settings(key,value) VALUES('editorial_policy',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({fr,en,published}));return {ok:true}});
 
@@ -213,7 +384,8 @@ app.put('/api/admin/editorial-policy',{bodyLimit:200000},async(req,reply)=>{cons
 const PRICE_IDS=['weddings','birthdays','meetings','conferences','concerts'];
 const readPrices=()=>{try{const r=db.prepare("SELECT value FROM settings WHERE key='prices'").get() as any;return r?JSON.parse(r.value):{}}catch{return {}}};
 app.get('/api/prices',async()=>readPrices());
-app.put('/api/admin/prices',async(req,reply)=>{const b=(req.body??{}) as any,out:Record<string,number[]>={};
+app.get('/api/admin/prices',async()=>readPrices());
+app.put('/api/admin/prices',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,out:Record<string,number[]>={};
  for(const id of PRICE_IDS){const a=b[id];if(!Array.isArray(a)||a.length!==5||!a.every((n:unknown)=>Number.isInteger(n)&&(n as number)>=0&&(n as number)<=10_000_000))return reply.code(400).send({error:id});out[id]=a}
  db.prepare("INSERT INTO settings(key,value) VALUES('prices',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(out));return {ok:true}});
 
@@ -223,6 +395,7 @@ const prodContent=()=>{try{const r=db.prepare("SELECT value FROM settings WHERE 
 app.get('/api/production-content',async()=>prodContent());
 app.get('/api/admin/production-content',async()=>prodContent());
 app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
+ if(!requireAdmin(req,reply))return;
  const b=(req.body??{}) as any;if(!b||typeof b!=='object'||Array.isArray(b))return reply.code(400).send({error:'invalid'});
  const out:Record<string,string>={};let n=0;
  for(const [k,v] of Object.entries(b)){
@@ -235,8 +408,8 @@ app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
 const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
- /* home hero (chapter 01): a silent looping MP4 behind the slogan + the still shown first, on reduced motion, on data saver and while the video loads */
- {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
+ /* home hero (chapter 01): legacy slot kept for an old uploaded MP4 (no longer displayed; new video uploads are refused) */
+ {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (archive : les vidéos ne sont plus hébergées ; un éventuel fichier existant reste lisible)',page:'home',kind:'video'},
  /* 25 Dec 2026 (3rd pass): the home hero has one photo per side (split.media / split.production) instead of a
     slideshow; a YouTube video can replace that photo on the home screen (admin > Photos et vidéos du site, /api/hero). */
  /* Production / Media split (home first screen, top of Media Services, and the two pages' heroes) */
@@ -262,7 +435,7 @@ const publicSlots=()=>Object.fromEntries(slotRows().map(r=>{const d=imgDims(r.pa
  return [r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind,...(d?{w:d.w,h:d.h}:{}),...(t?{tw:t.w,th:t.h}:{})}]}));
 app.get('/api/slots',async()=>publicSlots());
 app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,thumb:r.thumb_path||null,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
-app.put('/api/admin/slots/:id',async(req,reply)=>{const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});
+app.put('/api/admin/slots/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});
  const mid=(req.body as any)?.mediaId;
  if(mid===null)db.prepare('DELETE FROM media_slots WHERE slot_id=?').run(def.id);
  else{if(!db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind=?").get(Number(mid),def.kind||'image'))return reply.code(400).send({error:'media'});
@@ -280,7 +453,7 @@ const IMG_ASSETS=()=>Object.fromEntries((db.prepare("SELECT id,path,thumb_path F
 const publicPartners=()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,path:(p.mediaId&&m[p.mediaId]?.path)||null,thumb:(p.mediaId&&m[p.mediaId]?.thumb)||null}))};
 app.get('/api/partners',async()=>publicPartners());
 app.get('/api/admin/partners',async()=>{const m=IMG_ASSETS();return readPartners().map(p=>({name:p.name,media:(p.mediaId&&m[p.mediaId])||null}))});
-app.put('/api/admin/partners',async(req,reply)=>{const a=(req.body as any)?.partners;if(!Array.isArray(a)||a.length>24)return reply.code(400).send({error:'partners'});
+app.put('/api/admin/partners',async(req,reply)=>{if(!requireAdmin(req,reply))return;const a=(req.body as any)?.partners;if(!Array.isArray(a)||a.length>24)return reply.code(400).send({error:'partners'});
  const out:Partner[]=[];
  for(const p of a){const name=S(p?.name,80);if(!name)return reply.code(400).send({error:'name'});
   const mid=p?.mediaId==null?null:Number(p.mediaId);if(mid!==null&&!(Number.isInteger(mid)&&db.prepare("SELECT 1 FROM media_assets WHERE id=? AND kind='image'").get(mid)))return reply.code(400).send({error:'media'});
@@ -293,23 +466,88 @@ const ytOk=(u:string)=>YT_RE.test(u)||/^[A-Za-z0-9_-]{11}$/.test(u);
 const readHero=()=>{const g=getS(['hero.media.youtube','hero.production.youtube']),ok=(k:string)=>(g[k]&&ytOk(g[k])?g[k]:null);return {media:ok('hero.media.youtube'),production:ok('hero.production.youtube')}};
 app.get('/api/hero',async()=>readHero());
 app.get('/api/admin/hero',async()=>readHero());
-app.put('/api/admin/hero',async(req,reply)=>{const b=(req.body??{}) as any,side=b.side==='media'?'media':b.side==='production'?'production':null;if(!side)return reply.code(400).send({error:'side'});
+app.put('/api/admin/hero',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,side=b.side==='media'?'media':b.side==='production'?'production':null;if(!side)return reply.code(400).send({error:'side'});
  const url=S(b.url,300);if(url&&!ytOk(url))return reply.code(400).send({error:'url'});
  db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(`hero.${side}.youtube`,url);return {ok:true,...readHero()}});
-/* ---- Dashboard overview (admin « Aperçu »): every count the home panel of the admin shows, in one request. ---- */
-app.get('/api/admin/overview',async()=>{
+/* ---- Pages du site (lot 1): the 15 public pages + « Menu du site », their slots, editable texts and related contents. ---- */
+const PAGE_META:[string,string,string][]=[
+ ['home','Accueil','Home'],['production','Créatifs','Creatives'],['services','Services médias','Media services'],['media','Média','Media'],['about','À propos','About'],
+ ['news','Actualités','News'],['events','Événements','Events'],['podcasts','Podcasts','Podcasts'],['team','Équipe','Team'],['radio','Programmes','Programmes'],
+ ['tv','Émissions','Shows'],['contact','Contact','Contact'],['quote','Devis','Quote'],['policy','Politique éditoriale','Editorial policy'],['music','Musique','Music'],
+ ['menu','Menu du site','Site menu']];
+const slotPageOf=(page:string)=>page==='split'?'home':page;
+const visibleSlots=()=>SLOTS.filter(x=>x.id!=='home.hero.video'&&x.id!=='home.hero.still');
+const slotMediaMap=()=>Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,thumb:r.thumb_path||null,credit:r.credit||''}]));
+function pagesData(){
+ const map=slotMediaMap(),vis=visibleSlots(),prod=prodContent(),pol=readPolicy(),prices=readPrices(),partners=readPartners(),st=getS(PUB);
+ const count=(t:string)=>{const r=db.prepare('SELECT COUNT(*) n,COALESCE(SUM(CASE WHEN live_at IS NOT NULL THEN 1 ELSE 0 END),0) p FROM items WHERE type=?').get(t) as any;return {total:Number(r.n),published:Number(r.p)}};
+ const gSettings={label:'Coordonnées et réseaux',tab:'s',...(()=>{const f=['email','phone','whatsapp','facebook','instagram','youtube','tiktok'].filter(k=>st[k]).length;return {state:f===7?'ok':f?'partial':'todo',detail:`${f}/7 coordonnées et réseaux renseignés`}})()};
+ const gPrices={label:'Tarifs des services',tab:'p',...(()=>{const c=PRICE_IDS.filter(id=>Array.isArray((prices as any)[id])&&(prices as any)[id].length===5).length;return {state:c===5?'ok':c?'partial':'todo',detail:`${c}/5 catégories de tarifs`}})()};
+ const gPolicy={label:'Politique éditoriale',tab:'pe',state:(pol.published?'ok':(pol.fr.trim()||pol.en.trim())?'partial':'todo') as string,detail:pol.published?(pol.fr.trim()||pol.en.trim()?'Publiée':'Publiée (vide)'):(pol.fr.trim()||pol.en.trim()?'Brouillon non publié':'Vide')};
+ const gProd={label:'Textes de la page Créatifs',tab:'cr',state:'ok',detail:`${Object.keys(prod).length} champ(s) personnalisé(s) · textes par défaut du site sinon`};
+ const gPartners={label:'Partenaires',tab:'pt',state:partners.some(p=>p.mediaId)?'ok':partners.length?'partial':'todo',detail:`${partners.filter(p=>p.mediaId).length} logo(s) / ${partners.length} partenaire(s)`};
+ const gContent=(type:string,label:string)=>{const c=count(type);return {label,tab:type,state:c.published>0?'ok':c.total?'partial':'todo',detail:c.total?`${c.published} publié(s) / ${c.total} fiche(s)`:'Aucun contenu'}};
+ const groups=(key:string):{label:string;tab:string;state:string;detail:string}[]=>{
+  if(key==='home')return [gSettings,gPartners];
+  if(key==='production')return [gProd];
+  if(key==='services')return [gPrices];
+  if(key==='media')return [gContent('shows','Émissions'),gContent('radio','Programmes'),gContent('podcasts','Podcasts'),gContent('team','Équipe'),gContent('stats','Chiffres')];
+  if(key==='about')return [gContent('team','Équipe'),gSettings];
+  if(key==='news')return [gContent('news','Articles')];
+  if(key==='events')return [gContent('events','Événements')];
+  if(key==='podcasts')return [gContent('podcasts','Podcasts')];
+  if(key==='team')return [gContent('team','Équipe')];
+  if(key==='radio')return [gContent('radio','Programmes')];
+  if(key==='tv')return [gContent('shows','Émissions')];
+  if(key==='contact')return [gSettings];
+  if(key==='quote')return [gPrices,gSettings];
+  if(key==='policy')return [gPolicy];
+  if(key==='music')return [{label:'Page Musique',tab:'',state:'todo',detail:'Page réservée à une prochaine phase, aucun contenu éditable'}];
+  return [];
+ };
+ const pages=PAGE_META.map(([key,fr,en])=>{
+  const list=key==='menu'?vis.filter(x=>x.page==='menu'):vis.filter(x=>slotPageOf(x.page)===key);
+  const slots=list.map(x=>({id:x.id,label:x.label,page:x.page,media:map[x.id]||null}));
+  const shared:any[]=key==='production'?vis.filter(x=>x.id==='split.production').map(x=>({id:x.id,label:x.label,media:map[x.id]||null})):key==='media'?vis.filter(x=>x.id==='split.media').map(x=>({id:x.id,label:x.label,media:map[x.id]||null})):[];
+  const gr=groups(key),missing=gr.filter(x=>x.state==='todo').length,partial=gr.filter(x=>x.state==='partial').length;
+  return {key,label:fr,fr,en,urlFr:key==='menu'?'/fr':pagePath(key as any,'fr'),urlEn:key==='menu'?'/en':pagePath(key as any,'en'),
+   slotsTotal:slots.length,slotsFilled:slots.filter(s=>s.media).length,slots,sharedSlots:shared,
+   texts:{groups:gr,missing,partial,ok:gr.length-missing-partial},related:key==='menu'||key==='music'?[]:gr.map(x=>({label:x.label,tab:x.tab,count:x.detail}))};
+ });
+ const filled=vis.filter(x=>map[x.id]).length;
+ return {pages,totalSlots:vis.length,filledSlots:filled};
+}
+app.get('/api/admin/pages',async(req,reply)=>{if(!requireAdmin(req,reply))return;return pagesData()});
+
+/* ---- Dashboard overview (admin « Tableau de bord »): every count the dashboard shows, in one request. ---- */
+app.get('/api/admin/overview',async(req)=>{
+ const u=userOf(req)!,admin=u.role==='admin';
  const cfg=['news','events','podcasts','team','stats','shows','radio'];
- const items=Object.fromEntries(cfg.map(t=>{const r=db.prepare('SELECT COUNT(*) n,COALESCE(SUM(published),0) p FROM items WHERE type=?').get(t) as any;return [t,{total:r.n,published:r.p}]}));
- const qs=db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[],ms=db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all() as any[];
+ /* Intern: only their own items and published snapshots (never another person's drafts or private data). */
+ const items=Object.fromEntries(cfg.map(t=>{const r=(admin?db.prepare('SELECT COUNT(*) n,COALESCE(SUM(CASE WHEN live_at IS NOT NULL THEN 1 ELSE 0 END),0) p FROM items WHERE type=?').get(t):db.prepare('SELECT COUNT(*) n,COALESCE(SUM(CASE WHEN live_at IS NOT NULL THEN 1 ELSE 0 END),0) p FROM items WHERE type=? AND (created_by=? OR live_at IS NOT NULL)').get(t,u.id)) as any;return [t,{total:r.n,published:r.p}]}));
+ const qs=admin?(db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]):[];
+ const ms=admin?(db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all() as any[]):[];
  const used=SLOTS.filter(x=>x.id!=='home.hero.video'&&x.id!=='home.hero.still');
  const filled=new Set(slotRows().map(r=>r.slot_id));
  const partners=readPartners(),assets=IMG_ASSETS();
  const st=getS(PUB),PUBL:Record<string,string>={email:'E-mail',phone:'Téléphone',whatsapp:'WhatsApp',facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok'};
- return {quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
-  messages:{total:ms.length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at}))},
-  items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},
+ const prow=admin?db.prepare("SELECT id,type,slug,submitted_at,updated_at,created_by,data FROM items WHERE status='pending' ORDER BY submitted_at ASC,id ASC").all():db.prepare("SELECT id,type,slug,submitted_at,updated_at,created_by,data FROM items WHERE status='pending' AND created_by=? ORDER BY submitted_at ASC,id ASC").all(u.id);
+ const pending=(prow as any[]).map(r=>{const d=safeParse(r.data);return {id:r.id,type:r.type,slug:r.slug,label:itemLabel(r.type,d),submitted_at:r.submitted_at||r.updated_at,created_by:r.created_by,author:displayName(userById(r.created_by))}});
+ const act=(admin?db.prepare('SELECT id,user_email,action,entity_type,entity_id,label,created_at FROM activity_log ORDER BY created_at DESC,id DESC LIMIT 8').all():db.prepare('SELECT id,user_email,action,entity_type,entity_id,label,created_at FROM activity_log WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 8').all(u.id)) as any[];
+ /* The default author row (team / redaction-ictrtv) is technical, never a draft to resume in the dashboard. */
+ const dScope="NOT (type='team' AND slug='redaction-ictrtv') AND status IN ('draft','changes')";
+ const drow=(admin?db.prepare(`SELECT id,type,slug,status,updated_at,data FROM items WHERE ${dScope} ORDER BY updated_at DESC,id DESC LIMIT 6`).all():db.prepare(`SELECT id,type,slug,status,updated_at,data FROM items WHERE created_by=? AND ${dScope} ORDER BY updated_at DESC,id DESC LIMIT 6`).all(u.id)) as any[];
+ const drafts=drow.map(r=>({id:r.id,type:r.type,slug:r.slug,status:r.status,label:itemLabel(r.type,safeParse(r.data)),updated_at:r.updated_at||null}));
+ const sMap=slotMediaMap();
+ const slotsByPage=PAGE_META.map(([k,label])=>{const list=visibleSlots().filter(x=>slotPageOf(x.page)===k);return {key:k,label,total:list.length,filled:list.filter(x=>sMap[x.id]).length}});
+ const mediaRows=db.prepare("SELECT id,kind,path,title,alt_fr,credit,clean_version FROM media_assets WHERE kind='image'").all() as any[];
+ const media={total:mediaRows.length,missingAlt:mediaRows.filter(m=>!(String(m.alt_fr||'').trim())&&!(String(m.title||'').trim())).length,uncleaned:mediaRows.filter(m=>!m.clean_version).length};
+ return {role:u.role,quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
+  messages:{total:ms.length,unhandled:ms.filter(m=>!m.handled_at).length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at,handled:!!m.handled_at}))},
+  items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},slotsByPage,
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
-  settings:{missing:Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k])}}});
+  settings:{missing:admin?Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k]):[]},
+  pending,activity:act,drafts,media}});
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
@@ -345,9 +583,11 @@ const bootFor=(url:string):Boot=>{
  const {key,rest}=r;
  if(key==='policy'){const text=policyFor(r.lang);if(!text){b.notFound=true;return b}b.policyPage={lang:r.lang,text};return b}
  if(rest){
-  if(key==='news'){const it=publicItem('news',rest);if(it)b.item=it as any;else b.notFound=true}
-  else if(key==='events'){const it=publicItem('events',rest);if(it)b.item=it as any;else b.notFound=true}
-  else if(key==='tv'){b.items={shows:publicItems('shows') as any};if(!publicItems('shows').some((s:any)=>s.slug===rest))b.notFound=true}
+  /* EN detail pages exist only when the English version is complete (FR required, EN optional — decision § 13). */
+  const enMissing=(it:any,fields:string[])=>r.lang==='en'&&it&&!hasTranslation(it.data,fields,'en');
+  if(key==='news'){const it=publicItem('news',rest);if(it&&!enMissing(it,['title','body']))b.item=it as any;else b.notFound=true}
+  else if(key==='events'){const it=publicItem('events',rest);if(it&&!enMissing(it,['title','description']))b.item=it as any;else b.notFound=true}
+  else if(key==='tv'){const shows=publicItems('shows');b.items={shows:shows as any};const sh=shows.find((s:any)=>s.slug===rest);if(!sh||enMissing(sh,['name','description']))b.notFound=true}
   else if(key==='production'){b.prod=prodContent();if(!prodServiceExists(rest))b.notFound=true}
   return b;
  }

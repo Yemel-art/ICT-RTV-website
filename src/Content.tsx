@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {bootHere} from './boot';import {dateParts,fmtDate} from './data/dates';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';import Breadcrumb,{PageCrumbs,crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';
+import {useEffect,useState} from 'react';import {bootHere} from './boot';import {dateParts,fmtDate} from './data/dates';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';import Breadcrumb,{PageCrumbs,crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import {completeIn} from './i18n/translation';
 type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{up:'Upcoming',past:'Past',noev:'No events yet.',nopod:'No podcasts yet.',noteam:'The team will be introduced here soon.',notv:'Shows will appear here soon.',noradio:'Programmes will be presented here.',with:'With',play:'Play',load:'Loading…',err:'This video could not be loaded.',more:'More information',photo:'Photo',next:'Next show',nfShow:'Show not found.',trailer:'Watch'},
@@ -19,10 +19,10 @@ const Card=({e,old}:{e:It;old?:boolean})=>{const p=DP(e.date,lang);return(<artic
 <div className="ev-body"><p className="label" suppressHydrationWarning>{when(e.date,lang)}{e.data.location?' · '+e.data.location:''}</p><h2><L to={`${path('events',lang)}/${e.slug}`} morph>{tr(e.data.title,lang)}</L></h2><p>{tr(e.data.description,lang)}</p>
 {ext(e.data.link||'')&&<a className="btn line" href={ext(e.data.link)} target="_blank" rel="noopener noreferrer">{z.more}</a>}</div><Img m={e.media} vt="morph" alt={tr(e.data.title,lang)}/></article>)};
 return(<Shell k="events" lang={lang} l={l} empty={z.noev}>{!!up.length&&<><h2 className="sub"><span className="block">{z.up}</span></h2>{up.map(e=><Card key={e.id} e={e}/>)}</>}{!!past.length&&<><h2 className="sub">{z.past}</h2>{past.map(e=><Card key={e.id} e={e} old/>)}</>}</Shell>)}
-/* Video player: YouTube link (preferred) or uploaded MP4; starts muted when in view (src/Video.tsx) */
-function Player({it,lang}:{it:It;lang:Lang}){const yt=ytId(it.data.video_url),mp4=!!it.media&&/\.mp4$/.test(it.media.path),title=tr(it.data.title,lang);
+/* Video player: YouTube link (youtube-nocookie, loaded on click) or legacy uploaded MP4 still readable (src/Video.tsx) */
+function Player({it,lang}:{it:It;lang:Lang}){const yt=ytId(it.data.video_url),mp4=!!it.media&&/\.mp4$/i.test(it.media.path),title=tr(it.data.title,lang);
 if(!yt&&!mp4)return <div className="thumb">{it.media?<img src={it.media.thumb||it.media.path} alt={title} loading="lazy"/>:<span className="ph"/>}</div>;
-return <Video yt={yt} mp4={mp4?it.media!.path:undefined} poster={it.media&&!mp4?(it.media.thumb||it.media.path):undefined} title={title} lang={lang} cls="player"/>}
+return <Video yt={yt||undefined} mp4={mp4&&!yt?it.media!.path:undefined} poster={it.media&&!mp4?(it.media.thumb||it.media.path):undefined} title={title} lang={lang} cls="player"/>}
 export function Podcasts({lang}:{lang:Lang}){const l=useItems('podcasts');useReveal(l?.length);const f=l?.[0],rest=(l||[]).slice(1);
 return(<Shell k="podcasts" lang={lang} l={l} empty={Z[lang].nopod}>{f&&<article className="pod-feat" data-reveal><Player it={f} lang={lang}/><div><p className="label" suppressHydrationWarning>{when(f.date,lang)}</p><h2>{tr(f.data.title,lang)}</h2><p>{tr(f.data.description,lang)}</p></div></article>}
 {!!rest.length&&<div className="pods">{rest.map(p=>(<article key={p.id} data-reveal><Player it={p} lang={lang}/><p className="label" suppressHydrationWarning>{when(p.date,lang)}</p><h2>{tr(p.data.title,lang)}</h2><p>{tr(p.data.description,lang)}</p></article>))}</div>}</Shell>)}
@@ -42,8 +42,8 @@ useEffect(()=>{if(s)document.title=s.data.name+' · ICT.RTV'},[s]);
 useEffect(()=>{if(s)setTone(showTone(accent(s)),1.6)},[s]);/* the page settles into the show's deep tone */
 const back=<L to={path('tv',lang)}>← {NAV[lang].tv}</L>;
 if(l===null)return <main className="page"><p>{z.load}</p></main>;
-if(!s)return <NotFound lang={lang}/>;
-const meta=[tr(s.data.schedule,lang),s.data.presenters?`${z.with} ${s.data.presenters}`:''].filter(Boolean).join(' · '),yt=/youtu/.test(String(s.data.video_url||''));
+if(!s||(lang==='en'&&!completeIn(s.data,['name','description'],'en')))return <NotFound lang={lang}/>;
+const meta=[tr(s.data.schedule,lang),s.data.presenters?`${z.with} ${s.data.presenters}`:''].filter(Boolean).join(' · '),yt=!!ytId(s.data.video_url);
 return(<main id="main" key={s.slug} className="page show-page" style={{['--acc' as any]:accent(s)}}><Breadcrumb label={crumbLabel(lang)} items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].tv,to:path('tv',lang)},{name:s.data.name}]}/>{back}
 <p className="label show-n"><span>{pad(i+1)}</span> / {pad(l.length)}{meta?' · '+meta:''}</p><h1>{s.data.name}</h1>
 <Img m={s.media} cls="show-hero" vt="hero" alt={s.data.name}/>
@@ -58,9 +58,12 @@ useEffect(()=>{if(initE())return;fetch('/api/items/events/'+slug).then(r=>r.ok?r
 useEffect(()=>{if(e)document.title=tr(e.data.title,lang)+' · ICT.RTV'},[e,lang]);
 const back=<L to={path('events',lang)}>← {NAV[lang].events}</L>;
 if(e===null)return <main className="page"><p>{z.load}</p></main>;
-if(!e)return <NotFound lang={lang}/>;
+if(!e||(lang==='en'&&!completeIn(e.data,['title','description'],'en')))return <NotFound lang={lang}/>;
+const evYt=ytId(e.data.video_url);
 return(<main id="main" className="page article"><Breadcrumb label={crumbLabel(lang)} items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].events,to:path('events',lang)},{name:tr(e.data.title,lang)}]}/>{back}<p className="label" suppressHydrationWarning>{when(e.date,lang)}{e.data.location?' · '+e.data.location:''}</p><h1>{tr(e.data.title,lang)}</h1><Img m={e.media} vt="hero" alt={tr(e.data.title,lang)}/>
-{tr(e.data.description,lang).split(/\n{2,}/).map((p:string,i:number)=><p key={i}>{p}</p>)}{ext(e.data.link||'')&&<a className="btn line" href={ext(e.data.link)} target="_blank" rel="noopener noreferrer">{z.more}</a>}</main>)}
+{tr(e.data.description,lang).split(/\n{2,}/).map((p:string,i:number)=><p key={i}>{p}</p>)}
+{evYt&&<section className="show-tr"><p className="label">{z.trailer}</p><Video yt={evYt} poster={e.media&&!/\.mp4$/i.test(e.media.path)?(e.media.thumb||e.media.path):undefined} title={tr(e.data.title,lang)} lang={lang}/></section>}
+{ext(e.data.link||'')&&<a className="btn line" href={ext(e.data.link)} target="_blank" rel="noopener noreferrer">{z.more}</a>}</main>)}
 export function Radio({lang}:{lang:Lang}){const z=Z[lang],l=useItems('radio');useReveal(l?.length);
 return(<main id="main" className="page"><PageCrumbs lang={lang} k="radio"/><p className="label">ICT.RTV</p><div className="slit"><h1>{NAV[lang].radio}</h1></div>
 {l===null?<p>{z.load}</p>:!l.length?<p className="note">{z.noradio}</p>:<div className="progs">{l.map((r,i)=>{const meta=[r.data.presenters?`${z.with} ${r.data.presenters}`:'',tr(r.data.schedule,lang)].filter(Boolean).join(' · ');

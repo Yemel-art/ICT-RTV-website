@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {useParams} from 'react-router-dom';import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';
+import {useEffect,useState} from 'react';import {useParams} from 'react-router-dom';import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import {completeIn} from './i18n/translation';
 type It={id?:number;slug:string;date:string|null;updated_at?:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor};
 const tr=(o:any,l:Lang)=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{t:'News',none:'No articles yet.',back:'Back to news',nf:'Article not found.',load:'Loading…'},fr:{t:'Actualités',none:'Aucun article pour le moment.',back:'Retour aux actualités',nf:'Article introuvable.',load:'Chargement…'}};
@@ -13,6 +13,8 @@ const [a,setA]=useState<It|null|false>(initA);
 useEffect(()=>{if(initA())return;fetch('/api/items/news/'+slug).then(r=>r.ok?r.json():false).then(setA).catch(()=>setA(false))},[slug]);
 useEffect(()=>{if(a)document.title=tr(a.data.title,lang)+' · ICT.RTV'},[a,lang]);
 if(a===null)return <main className="page"><p>{z.load}</p></main>;if(!a)return <NotFound lang={lang}/>;
+/* The EN article page exists only when the English version is complete (FR required, EN optional). */
+if(lang==='en'&&!completeIn(a.data,['title','body'],'en'))return <NotFound lang={lang}/>;
 const title=tr(a.data.title,lang),alt=tr(a.data.image_alt,lang)||title,author=a.author||{slug:'redaction-ictrtv',name:lang==='fr'?'Rédaction ICT.RTV':'ICT.RTV Editorial Team'};
 const sources=srcs(a.data),pub=fmtDate(a.date,lang),mod=a.updated_at?fmtDate(a.updated_at,lang):'';
 return(<main id="main" className="page article">

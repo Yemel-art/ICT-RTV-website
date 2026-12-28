@@ -1,0 +1,176 @@
+  ok  cr├®ation du compte stagiaire (r├┤le intern) par lÔÇÖadmin
+  ok  /api/admin/me admin : {id,email,displayName,role}
+  ok  /api/admin/me stagiaire : r├┤le et nom affich├®
+  ok  compte existant (create-admin) enregistr├® comme administrateur principal
+
+== Matrice des droits : 401 / 403 ==
+  ok  sans session GET /api/admin/quotes => 401
+  ok  sans session GET /api/admin/messages => 401
+  ok  sans session GET /api/admin/admins => 401
+  ok  sans session GET /api/admin/account => 401
+  ok  sans session GET /api/admin/overview => 401
+  ok  sans session GET /api/admin/items/news => 401
+  ok  sans session GET /api/admin/media => 401
+  ok  stagiaire sans X-Requested-With => 403
+  ok  stagiaire GET /api/admin/admins => 403
+  ok  stagiaire POST /api/admin/admins => 403
+  ok  stagiaire PATCH /api/admin/admins/1 => 403
+  ok  stagiaire DELETE /api/admin/admins/1 => 403
+  ok  stagiaire GET /api/admin/quotes => 403
+  ok  stagiaire PATCH /api/admin/quotes/1 => 403
+  ok  stagiaire DELETE /api/admin/quotes/1 => 403
+  ok  stagiaire GET /api/admin/messages => 403
+  ok  stagiaire PATCH /api/admin/messages/1 => 403
+  ok  stagiaire PUT /api/admin/settings => 403
+  ok  stagiaire PUT /api/admin/prices => 403
+  ok  stagiaire PUT /api/admin/production-content => 403
+  ok  stagiaire PUT /api/admin/slots/about.main => 403
+  ok  stagiaire PUT /api/admin/partners => 403
+  ok  stagiaire PUT /api/admin/hero => 403
+  ok  stagiaire PUT /api/admin/editorial-policy => 403
+  ok  GET settings stagiaire : champs publics seulement, jamais notify_email
+  ok  GET settings admin : notify_email pr├®sent pour lÔÇÖadmin
+  ok  stagiaire GET lecture seule /api/admin/slots => 200
+  ok  stagiaire GET lecture seule /api/admin/prices => 200
+  ok  stagiaire GET lecture seule /api/admin/production-content => 200
+  ok  stagiaire GET lecture seule /api/admin/partners => 200
+  ok  stagiaire GET lecture seule /api/admin/hero => 200
+  ok  stagiaire GET lecture seule /api/admin/editorial-policy => 200
+  ok  overview stagiaire : ni devis ni messages
+  ok  overview stagiaire : aucun avertissement sur les r├®glages priv├®s
+
+== M├®dias : envoi, m├®tadonn├®es propres, suppression r├®serv├®e ==
+  ok  admin et stagiaire peuvent envoyer une image
+  ok  uploaded_by = auteur de lÔÇÖenvoi (stagiaire)
+  ok  stagiaire modifie les m├®tadonn├®es de son propre fichier
+  ok  stagiaire ne modifie pas les m├®tadonn├®es du fichier dÔÇÖun autre => 403
+  ok  admin modifie les m├®tadonn├®es de nÔÇÖimporte quel fichier
+  ok  liste m├®dias stagiaire : canEdit seulement ses fichiers, canDelete false
+  ok  stagiaire ne supprime pas un m├®dia => 403
+  ok  admin : suppression dÔÇÖune image utilis├®e bloqu├®e (409 in_use)
+  ok  admin : ancienne vid├®o jamais supprim├®e (409 archived_media)
+  ok  admin supprime une image non utilis├®e
+
+== Cr├®ation, brouillons propres, validation FR obligatoire / EN facultatif ==
+  ok  admin cr├®e et publie directement un article complet (FR seul)
+  ok  ligne publi├®e : status published, live_* renseign├®s, created_by admin
+  ok  admin publication directe incompl├¿te => 422 missing (title_frÔÇª)
+  ok  aucun article incomplet cr├®├® par le refus
+  ok  stagiaire cr├®e un brouillon (published:true ignor├®, reste draft)
+  ok  brouillon stagiaire : created_by stagiaire, pas en ligne
+  ok  liste stagiaire : ses contenus + publi├®s (lecture seule), jamais le brouillon admin
+  ok  liste admin : tous les contenus
+  ok  stagiaire GET brouillon admin => 404 (aucune fuite)
+  ok  stagiaire PUT brouillon admin => 404
+  ok  stagiaire DELETE brouillon admin => 403/404
+  ok  stagiaire lit lÔÇÖarticle publi├® dÔÇÖun autre en lecture seule (instantan├® en ligne)
+  ok  stagiaire ne modifie pas lÔÇÖarticle publi├® dÔÇÖun autre => 403
+  ok  soumission incompl├¿te => 422 liste des champs manquants
+  ok  stagiaire enregistre son brouillon complet (FR seul, EN vide), rev 0ÔåÆ1
+  ok  conflit optimiste : ancienne rev => 409 {error:conflict, rev}
+  ok  le conflit nÔÇÖa pas ├®cras├® le contenu
+  ok  brouillon avec image trop petite enregistr├® (rev 2)
+  ok  soumission refus├®e : image trop petite (1200├ù675 minimum, 16:9)
+  ok  image conforme remise (rev 3)
+  ok  soumission (FR complet, EN facultatif vide) => pending, rev 4
+  ok  stagiaire ne modifie pas un contenu en attente de validation => 403
+  ok  stagiaire ne resoumet pas un contenu d├®j├á pending => 403
+  ok  stagiaire publish => 403
+  ok  stagiaire unpublish => 403
+  ok  stagiaire request-changes => 403
+  ok  contenu pending absent de lÔÇÖAPI publique
+  ok  page publique du contenu pending => 404
+
+== Circuit admin : corrections, republication, commentaire obligatoire ==
+  ok  demande de corrections sans commentaire => 400 comment
+  ok  demande de corrections avec commentaire => changes, rev 5
+  ok  commentaire et relecteur enregistr├®s
+  ok  stagiaire voit ┬½ ├Ç corriger ┬╗ et le commentaire
+  ok  stagiaire ne peut pas publier => 403
+  ok  stagiaire corrige apr├¿s commentaire => draft, rev 6
+  ok  stagiaire resoumet => pending, rev 7
+  ok  publication avec ancienne rev => 409 conflict
+  ok  admin publie => published, rev 8
+  ok  instantan├® live_* = copie de travail, publi├® par admin
+  ok  API publique renvoie le contenu publi├®
+  ok  page SSR /fr/actualites/brouillon-stagiaire publi├®e
+  ok  version EN absente (EN incomplet) : page EN => 404
+  ok  pas de hreflang EN quand la version anglaise est incompl├¿te
+  ok  sitemap : URL FR seulement (pas dÔÇÖURL EN sans traduction compl├¿te)
+
+== Modifier un publi├® : version en ligne inchang├®e (API + SSR + sitemap) ==
+  ok  modification dÔÇÖun publi├® : status draft (r├®vision), live inchang├®, rev+1
+  ok  copie de travail modifi├®e, live_data toujours lÔÇÖancien titre
+  ok  API publique inchang├®e pendant la r├®vision (m├¬me JSON)
+  ok  HTML SSR inchang├® pendant la r├®vision (octets identiques)
+  ok  le titre de la r├®vision nÔÇÖappara├«t pas dans le HTML public
+  ok  sitemap inchang├® pendant la r├®vision
+  ok  historique : revised publishedÔåÆdraft en t├¬te
+  ok  stagiaire modifie son propre article publi├® => r├®vision draft, live inchang├®
+  ok  API publique toujours lÔÇÖancienne version
+  ok  historique accessible au propri├®taire (qui, quoi, quand)
+  ok  r├®vision soumise => pending (live toujours en ligne)
+  ok  toujours lÔÇÖancienne version pendant la r├®vision en attente
+  ok  admin publie la r├®vision => le public change
+  ok  API publique mise ├á jour avec la r├®vision publi├®e
+  ok  HTML SSR mis ├á jour
+  ok  live_* = copie de travail apr├¿s publication
+  ok  r├®vision bilingue enregistr├®e
+  ok  r├®vision bilingue publi├®e
+  ok  version EN compl├¿te : page EN 200
+  ok  hreflang EN pr├®sent quand la traduction est compl├¿te
+  ok  sitemap : URL FR et EN pr├®sentes (traduction compl├¿te)
+  ok  stagiaire cr├®e un brouillon ├®v├®nement
+  ok  soumission ├®v├®nement => pending
+  ok  publication ├®v├®nement par admin
+  ok  ├®v├®nement publi├® visible dans lÔÇÖAPI publique
+  ok  historique complet ├®v├®nement (created, submitted, published)
+
+== D├®publier, supprimer, droits ==
+  ok  admin d├®publie => draft, rev+1
+  ok  live_* effac├®s, published=0
+  ok  article d├®publi├® absent de lÔÇÖAPI publique
+  ok  page publique d├®publi├®e => 404
+  ok  d├®publier un contenu d├®j├á hors ligne => 409
+  ok  stagiaire ne supprime pas un contenu publi├® => 403
+  ok  (contr├┤le)
+  ok  admin supprime un brouillon
+  ok  admin supprime un contenu publi├®
+  ok  ligne supprim├®e
+  ok  stagiaire supprime son propre brouillon
+  ok  historique dÔÇÖun contenu dÔÇÖautrui non d├®tenu par le stagiaire => 403
+  ok  stagiaire ne supprime pas son propre contenu publi├® => 403
+
+== Historique et journal dÔÇÖactivit├® ==
+  ok  historique : qui (user_email/user_name), quoi (action), quand (created_at)
+  ok  activity_log aliment├®
+  ok  aucune action stagiaire sur devis/messages
+
+== Comptes : r├┤les, dernier admin prot├®g├® ==
+  ok  suppression de soi-m├¬me refus├®e
+  ok  r├®trograder le dernier administrateur principal => 409 last_admin
+  ok  promotion stagiaire => admin
+  ok  r├®trogradation possible quand il reste un autre admin
+  ok  stagiaire GET admins => 403
+  ok  compte stagiaire : son compte seulement, pas la liste des comptes
+  ok  compte admin : liste des comptes avec r├┤le
+
+== Migration de copies de bases (locale + sauvegarde prod) ==
+  ok  locale : avant migration, colonnes workflow absentes
+  ok  locale : m├®dias inchang├®s par la migration
+  ok  locale : emplacements inchang├®s
+  ok  locale : tous les comptes existants deviennent administrateurs principaux
+  ok  locale : tables et colonnes du lot 4 cr├®├®es
+  ok  locale : migration l4_workflow enregistr├®e
+  ok  locale : contenu publi├® #1 (news) ÔåÆ instantan├® live_* = copie de travail, statut published
+  ok  locale : item #1 attribu├® au plus ancien compte (1)
+  ok  locale : int├®grit├® et cl├®s ├®trang├¿res ok apr├¿s migration
+  ok  prod : avant migration, colonnes workflow absentes
+  ok  prod : m├®dias inchang├®s par la migration
+  ok  prod : emplacements inchang├®s
+  ok  prod : tous les comptes existants deviennent administrateurs principaux
+  ok  prod : tables et colonnes du lot 4 cr├®├®es
+  ok  prod : migration l4_workflow enregistr├®e
+  ok  prod : int├®grit├® et cl├®s ├®trang├¿res ok apr├¿s migration
+
+R├ëSULTAT: 156 r├®ussis, 0 ├®chou├®s

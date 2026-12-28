@@ -6,46 +6,40 @@
    Smooth inertia comes from Lenis (src/scroll.ts). prefers-reduced-motion: no slideshow, no leaning. */
 import {useEffect,useState} from 'react';import {bootHere,type BootPartner} from './boot';
 import type {Lang,PageKey} from './i18n/routes';import {path,PAGES} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';import L from './components/L';
-import type {Slot} from './slots';import {useSlots} from './slots';import Split,{touchy,type HeroVids} from './Split';import {ContactInfo,SOCIALS} from './Info';import {scrollToY} from './scroll';import {ytId} from './yt';
+import type {Slot} from './slots';import {useSlots} from './slots';import Split,{touchy,type HeroVids} from './Split';import {ContactInfo,SOCIALS} from './Info';import {scrollToY} from './scroll';
 
 /* Copy. French = DRAFT translations, to review. */
 const C={en:{
- pause:'Pause video',play:'Play video',hover:'Hover a side',tap:'Tap a side',
+ hover:'Hover a side',tap:'Tap a side',
  partnersK:'Partners & collaborations',
  aboutK:'Who we are',lead:'ICT.RTV tells the news that matters to young Cameroonians: checked, sourced and told in their own words, in French and English. 100% digital, with no broadcast channel: our content lives on the web and on social media.',
  vals:['Direct','Sourced','Relatable'],aboutAll:'About ICT.RTV',teamAll:'Meet the team',
  socialK:'Our social media',infoK:'About us',info:[['Status','Student web media of ICT University'],['Formats','Articles, programmes, shows, podcasts, events'],['Languages','French & English'],['Based in','Yaoundé, Cameroon']],
  contact:'Contact us',endK:'Contact',endH:['Let’s make it','known'],pages:'Every page',top:'Back to the top'},
 fr:{
- pause:'Mettre la vidéo en pause',play:'Lire la vidéo',hover:'Survolez une face',tap:'Touchez une face',
+ hover:'Survolez une face',tap:'Touchez une face',
  partnersK:'Partenaires & collaborations',
  aboutK:'Qui sommes-nous',lead:'ICT.RTV raconte l’actualité qui compte pour les jeunes Camerounais : vérifiée, sourcée et racontée avec leurs mots, en français et en anglais. 100 % numérique, sans antenne : nos contenus vivent sur le web et les réseaux sociaux.',
  vals:['Direct','Sourcé','Proche'],aboutAll:'À propos d’ICT.RTV',teamAll:'Voir l’équipe',
  socialK:'Nos réseaux sociaux',infoK:'Infos sur nous',info:[['Statut','Web média étudiant d’ICT University'],['Formats','Articles, programmes, émissions, podcasts, événements'],['Langues','Français et anglais'],['Basé à','Yaoundé, Cameroun']],
  contact:'Nous contacter',endK:'Contact',endH:['Faisons-le','savoir'],pages:'Toutes les pages',top:'Retour en haut'}};
-const reduced=()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-
 /* Optional YouTube video per side of the home screen (admin > Photos et vidéos du site, card Production / Média). */
 const NOVIDS:HeroVids={media:null,production:null};
 function useHeroVids(){const [v,setV]=useState<HeroVids>(()=>{const h=bootHere()?.hero;return h?{media:h.media||null,production:h.production||null}:NOVIDS});
 useEffect(()=>{if(bootHere()?.hero)return;fetch('/api/hero').then(r=>r.json()).then((j:HeroVids)=>setV({media:j?.media||null,production:j?.production||null})).catch(()=>{})},[]);return v}
 
 /* 01 First screen: the Production / Media split under the slogan. One photo per side (admin > Photos du site);
-   when a YouTube link is set for a side, the video plays there automatically instead (muted, looped). */
-function Hero({lang,slots,vids}:{lang:Lang;slots:Record<string,Slot>;vids:HeroVids}){const c=C[lang],[paused,setPaused]=useState(false);
+   when a YouTube link is set for a side, a « Lire la vidéo » button loads the youtube-nocookie player on click. */
+function Hero({lang,slots,vids}:{lang:Lang;slots:Record<string,Slot>;vids:HeroVids}){const c=C[lang];
 /* Touch wording is chosen after hydration so the server HTML and the first client render match. */
 const [tap,setTap]=useState(false);useEffect(()=>{if(touchy())setTap(true)},[]);
-/* Pause/play only appears once JS runs (and never under reduced motion), so the server HTML has no button. */
-const [motion,setMotion]=useState(false);useEffect(()=>{if(!reduced())setMotion(true)},[]);
-const hasVid=!!(ytId(vids.media||'')||ytId(vids.production||''));
-/* identity strip: slogan + cue (+ pause/play when a video plays) in one slim bar above the halves */
+/* identity strip: slogan + cue in one slim bar above the halves */
 const head=(<div className="sp-top">
  <h1 className="sp-top-k"><i className="dot" aria-hidden="true"/><strong>{SLOGAN[lang]}</strong><span className="sp-top-sub">{lang==='fr'?SLOGAN.en:SLOGAN.fr}</span></h1>
  <p className="label sp-top-cue" aria-hidden="true">{tap?c.tap:c.hover}</p>
- {hasVid&&motion&&<button type="button" className="hero-pp label" aria-pressed={paused} aria-label={paused?c.play:c.pause} onClick={()=>setPaused(p=>!p)}><i aria-hidden="true" className={paused?'is-play':'is-pause'}/><span className="hero-pp-t">{paused?c.play:c.pause}</span></button>}
  </div>);
 return(<section className="ch ch-hero is-split">
-<Split lang={lang} slots={slots} cls="split-hero" vids={vids} paused={paused} head={head}/></section>)}
+<Split lang={lang} slots={slots} cls="split-hero" vids={vids} head={head}/></section>)}
 
 /* Social accounts: link from the admin Settings when filled, else the official account URL. */
 function Socials(){const [s,setS]=useState<Record<string,string>>(()=>bootHere()?.settings||{});

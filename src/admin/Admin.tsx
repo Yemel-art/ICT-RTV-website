@@ -1,7 +1,8 @@
-import {useCallback,useEffect,useState} from 'react';import {CFG,Items} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Overview from './Overview';import Account from './Account';import Policy from './Policy';import {Pw,KeyBox} from './Pw';
+import {useCallback,useEffect,useState} from 'react';import {CFG} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Account from './Account';import Policy from './Policy';import Dashboard from './Dashboard';import Redaction from './Redaction';import Media from './Media';import Pages from './Pages';import Requests from './Requests';import SearchPalette,{type Pick} from './SearchPalette';import {Pw,KeyBox} from './Pw';
 type Status='pending'|'reviewed'|'completed';
 type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];service?:string;budget?:string;contact_method?:string;message:string;status:Status;created_at:string};
-type M={id:number;name:string;email:string;subject:string;message:string;created_at:string};
+type M={id:number;name:string;email:string;subject:string;message:string;created_at:string;handled_at?:string|null};
+type Me={id:number;email:string;displayName:string;role:'admin'|'intern'};
 const api=async(u:string,m='GET',b?:object)=>{const r=await fetch(u,{method:m,headers:{...(b?{'Content-Type':'application/json'}:{}),'X-Requested-With':'ict-admin'},body:b?JSON.stringify(b):undefined});
 if(!r.ok)throw new Error(String(r.status));return r.json()};
 const ST:Record<Status,string>={pending:'En attente',reviewed:'Examinée',completed:'Terminée'};
@@ -37,42 +38,95 @@ return(<main className="page"><h1>Mot de passe oublié</h1>
 {err&&<p className="err" role="alert">{err}</p>}
 <button className="block btn" disabled={busy}>{busy?'Enregistrement…':'Changer le mot de passe'}</button>
 <button type="button" className="linkbtn" onClick={()=>onBack()}>← Retour à la connexion</button></form></main>)}
-/* Sidebar sections of the admin: Pilotage (overview + requests), Contenus (the 7 content types), Site, Compte. */
-const NAVG:[string,[string,string][]][]=[
- ['Pilotage',[['o','Aperçu'],['q','Demandes de devis'],['m','Messages']]],
- ['Contenus',Object.entries(CFG).map(([k,v])=>[k,v.label] as [string,string])],
- ['Site',[['s','Coordonnées'],['pe','Politique éditoriale'],['cr','Créatifs'],['p','Tarifs'],['pt','Partenaires'],['ph','Photos et vidéos du site']]],
- ['Compte',[['a','Mon compte']]]];
+/* Nouvelle coquille (lot 1): 6 entrées (Tableau de bord, Rédaction, Médiathèque, Pages du site, Demandes, Réglages),
+   recherche globale (Ctrl/Cmd+K), barre inférieure sur mobile, et carte de compte en bas de la barre latérale.
+   Le stagiaire ne voit que Tableau de bord, Rédaction, Médiathèque et Mon compte ; les droits sont aussi vérifiés côté serveur. */
+const TITLES:Record<string,string>={dashboard:'Tableau de bord',redaction:'Rédaction',media:'Médiathèque',pages:'Pages du site',slots:'Photos et vidéos du site',requests:'Demandes',settings:'Réglages',account:'Mon compte'};
+const SETTINGS_TABS:[string,string][]=[['s','Coordonnées et réseaux'],['pe','Politique éditoriale'],['cr','Créatifs (textes)'],['p','Tarifs'],['pt','Partenaires']];
+const initials=(n:string)=>n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 function Panel({onOut}:{onIn?:void;onOut:()=>void}){
-const [tab,setTab]=useState<string>('o'),[qs,setQs]=useState<Q[]>([]),[ms,setMs]=useState<M[]>([]),[flt,setFlt]=useState<'all'|Status>('all'),[del,setDel]=useState<number|null>(null),[err,setErr]=useState('');
-const [noKey,setNoKey]=useState(false);useEffect(()=>{api('/api/admin/account').then(a=>setNoKey(!a.hasKey)).catch(()=>{})},[]);
-const load=useCallback(async()=>{try{setQs(await api('/api/admin/quotes'));setMs(await api('/api/admin/messages'));setErr('')}catch(x){if((x as Error).message==='401')onOut();else setErr('Chargement impossible. Réessayez.')}},[onOut]);
-useEffect(()=>{load()},[load]);
-const act=async(f:()=>Promise<unknown>)=>{try{await f();setDel(null);await load()}catch{setErr('Action impossible. Réessayez.')}};
-const shown=qs.filter(q=>flt==='all'||q.status===flt),pending=qs.filter(q=>q.status==='pending').length;
-return(<main className="page adm"><header className="adm-h"><div><p className="label">ICT.RTV</p><h1>Administration</h1></div><button className="btn line" onClick={async()=>{await api('/api/admin/logout','POST');onOut()}}>Se déconnecter</button></header>
-<div className="adm-body">
-<nav className="adm-nav" aria-label="Rubriques de l’administration">
- {NAVG.map(([g,items])=>(<div key={g} className="adm-nav-g"><p className="label">{g}</p>{items.map(([k,l])=>(<button key={k} type="button" aria-current={tab===k?'page':undefined} onClick={()=>{setErr('');setTab(k)}}><span>{l}</span>
-  {k==='q'&&<span className={'cnt'+(pending?' is-due':'')} title={pending?pending+' en attente':undefined}>{qs.length}</span>}{k==='m'&&<span className="cnt">{ms.length}</span>}</button>))}</div>))}
-</nav>
-<div className="adm-main">
-{noKey&&tab!=='a'&&<p className="banner" role="status">Vous n’avez pas encore de clé de secours : sans elle, un mot de passe oublié ne peut être changé que sur l’ordinateur du site. <button className="linkbtn" onClick={()=>setTab('a')}>En créer une</button></p>}
-{err&&<p className="err" role="alert">{err}</p>}
-{tab==='o'&&<Overview onTab={t=>{setErr('');setTab(t)}}/>}
-{tab==='q'&&<><div className="f"><label htmlFor="flt">Filtrer par statut</label><select id="flt" value={flt} onChange={e=>setFlt(e.target.value as 'all'|Status)}><option value="all">Tous</option>{(Object.keys(ST) as Status[]).map(s=><option key={s} value={s}>{ST[s]}</option>)}</select></div>
-{!shown.length&&<p className="note">Aucune demande pour le moment.</p>}
-{shown.map(q=>(<details key={q.id} className="row"><summary><strong>{q.full_name}</strong> · {q.service||q.event_type} · {q.event_date||q.created_at.slice(0,10)} <span className={'tag '+q.status}>{ST[q.status]}</span></summary>
-<dl className="det"><div><dt>Téléphone</dt><dd>{q.phone}</dd></div><div><dt>E-mail</dt><dd>{q.email||'—'}</dd></div>
-{q.service&&<div><dt>Service</dt><dd>{q.service}</dd></div>}{q.budget&&<div><dt>Budget</dt><dd>{q.budget}</dd></div>}{q.contact_method&&<div><dt>Contact préféré</dt><dd>{WAYS[q.contact_method]||q.contact_method}</dd></div>}
-{q.event_type&&<div><dt>Type d’événement</dt><dd>{q.event_type}</dd></div>}{q.event_date&&<div><dt>Date</dt><dd>{q.event_date}</dd></div>}{q.location&&<div><dt>Lieu</dt><dd>{q.location}</dd></div>}
-{!!q.services?.length&&<div><dt>Services</dt><dd>{q.services.join(', ')}</dd></div>}<div><dt>Description</dt><dd>{q.message||'—'}</dd></div><div><dt>Reçue le</dt><dd>{q.created_at}</dd></div></dl>
-<div className="acts"><label>Statut <select value={q.status} onChange={e=>act(()=>api('/api/admin/quotes/'+q.id,'PATCH',{status:e.target.value}))}>{(Object.keys(ST) as Status[]).map(s=><option key={s} value={s}>{ST[s]}</option>)}</select></label>
-{del===q.id?<><button className="btn line" onClick={()=>act(()=>api('/api/admin/quotes/'+q.id,'DELETE'))}>Confirmer la suppression</button><button className="btn line" onClick={()=>setDel(null)}>Annuler</button></>:<button className="btn line" onClick={()=>setDel(q.id)}>Supprimer</button>}</div></details>))}</>}
-{tab in CFG&&<Items type={tab}/>}
-{tab==='m'&&<>{!ms.length&&<p className="note">Aucun message pour le moment.</p>}{ms.map(m=>(<details key={m.id} className="row"><summary><strong>{m.subject}</strong> · {m.name} · {m.created_at}</summary><p><a href={'mailto:'+m.email}>{m.email}</a></p><p>{m.message}</p></details>))}</>}
-{tab==='s'&&<Settings/>}{tab==='pe'&&<Policy/>}{tab==='cr'&&<Creatives/>}{tab==='p'&&<Prices/>}{tab==='pt'&&<Partners/>}{tab==='ph'&&<Slots/>}{tab==='a'&&<Account onOut={onOut} onKey={()=>setNoKey(false)}/>}
-</div></div></main>)}
+ const [me,setMe]=useState<Me|null>(null),[tab,setTab]=useState<string>('dashboard'),[settingsSub,setSettingsSub]=useState('s'),[requestsSub,setRequestsSub]=useState<'quotes'|'messages'>('quotes');
+ const [redTarget,setRedTarget]=useState<{type:string;q:string;stamp:number}|null>(null),[pageTarget,setPageTarget]=useState<{key:string;stamp:number}|null>(null),[mediaTarget,setMediaTarget]=useState<{q:string;stamp:number}|null>(null),[reqTarget,setReqTarget]=useState<{sub:string;stamp:number}|null>(null);
+ const [searchOpen,setSearchOpen]=useState(false),[more,setMore]=useState(false),[badge,setBadge]=useState({pending:0,requests:0,slotsMissing:0}),[err,setErr]=useState('');
+ const [noKey,setNoKey]=useState(false);useEffect(()=>{api('/api/admin/account').then(a=>setNoKey(!a.hasKey)).catch(()=>{})},[]);
+ useEffect(()=>{api('/api/admin/me').then(setMe).catch(x=>{if((x as Error).message==='401')onOut()})},[onOut]);
+ const role=me?.role||'intern',isAdminRole=role==='admin';
+ useEffect(()=>{if(!me)return;fetch('/api/admin/overview',{headers:{'X-Requested-With':'ict-admin'}}).then(r=>r.ok?r.json():null).then(o=>{if(o)setBadge({pending:(o.pending||[]).length,requests:isAdminRole?(o.quotes?.pending||0)+(o.messages?.unhandled||0):0,slotsMissing:isAdminRole?Math.max(0,(o.slots?.used||0)-(o.slots?.filled||0)):0})}).catch(()=>{})},[tab,me,isAdminRole]);
+ useEffect(()=>{if(!me)return;const allowed=isAdminRole?['dashboard','redaction','media','pages','slots','requests','settings','account']:['dashboard','redaction','media','account'];if(!allowed.includes(tab))setTab('dashboard')},[me,tab,isAdminRole]);
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSearchOpen(o=>!o)}};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
+ const logout=async()=>{try{await api('/api/admin/logout','POST')}catch{}onOut()};
+ const go=(t:string,opts?:{slotId?:string})=>{
+  setErr('');setMore(false);
+  if(t==='o'||t==='dashboard'||t===''){setTab('dashboard');return}
+  if(t==='a'||t==='account'){setTab('account');return}
+  if(t==='media'){setTab('media');return}
+  if(t==='pages'){setPageTarget(null);setTab('pages');return}
+  if(t==='ph'||t==='slots'){if(isAdminRole)setTab('slots');return}
+  if(t==='settings'){if(isAdminRole){setSettingsSub('s');setTab('settings')}return}
+  if(t==='requests'){if(isAdminRole){setRequestsSub('quotes');setTab('requests')}return}
+  if(t==='redaction'){setTab('redaction');return}
+  if(t==='q'){if(isAdminRole){setRequestsSub('quotes');setTab('requests')}return}
+  if(t==='m'){if(isAdminRole){setRequestsSub('messages');setTab('requests')}return}
+  if(['s','pe','cr','p','pt'].includes(t)){if(isAdminRole){setSettingsSub(t);setTab('settings')}return}
+  if(CFG[t]){setRedTarget({type:t,q:'',stamp:Date.now()});setTab('redaction');return}
+ };
+ const onPick=(p:Pick)=>{
+  if(p.kind==='item'){setRedTarget({type:p.value.type,q:'',stamp:Date.now()});setTab('redaction')}
+  else if(p.kind==='media'){setMediaTarget({q:'',stamp:Date.now()});setTab('media')}
+  else if(p.kind==='page'){setPageTarget({key:p.value.key,stamp:Date.now()});setTab('pages')}
+  else if(p.kind==='slot'){setPageTarget({key:p.value.page,stamp:Date.now()});setTab('pages')}
+  else if(p.kind==='quote'){setRequestsSub('quotes');setReqTarget({sub:'quotes',stamp:Date.now()});setTab('requests')}
+  else if(p.kind==='message'){setRequestsSub('messages');setReqTarget({sub:'messages',stamp:Date.now()});setTab('requests')}
+ };
+ const navMain:([string,string,string?])[]=[['dashboard','Tableau de bord'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['media','Médiathèque'],...(isAdminRole?[['pages','Pages du site'],['requests','Demandes',badge.requests?String(badge.requests):undefined],['settings','Réglages']] as [string,string,string?][]:[])];
+ const active=(k:string)=>tab===k||(k==='pages'&&tab==='slots');
+ return(<div className="adm-shell adm">
+  <aside className="adm-side">
+   <a className="adm-brand" href="/admin" onClick={e=>{e.preventDefault();go('dashboard')}} aria-label="Administration ICT.RTV — Tableau de bord"><img src="/brand/logo-avatar.png" alt="" width={34} height={34}/><span><strong>ICT.RTV</strong><small>Administration</small></span></a>
+   <nav className="adm-snav" aria-label="Navigation principale">
+    <p className="label">Espace de travail</p>
+    {navMain.map(([k,l,n])=><button key={k} type="button" aria-current={active(k)?'page':undefined} onClick={()=>go(k)}><span>{l}</span>{n&&<span className="cnt is-due" title={k==='redaction'?n+' contenu(s) à valider':n+' demande(s) en attente'}>{n}</span>}</button>)}
+   </nav>
+   <div className="adm-sidecard">
+    <div className="who"><span className="avatar" aria-hidden="true">{initials(me?.displayName||me?.email||'')}</span><div><strong>{me?.displayName||'…'}</strong><span>{isAdminRole?'Administrateur principal':'Stagiaire'}</span></div></div>
+    <div className="adm-sidelinks"><button type="button" className="linkbtn" onClick={()=>go('account')}>Mon compte</button><a href="/fr" target="_blank" rel="noreferrer">Voir le site ↗</a><button type="button" className="linkbtn" onClick={logout}>Se déconnecter</button></div>
+   </div>
+  </aside>
+  <div className="adm-content">
+   <header className="adm-topbar">
+    <a className="adm-brand m" href="/admin" onClick={e=>{e.preventDefault();go('dashboard')}}><img src="/brand/logo-avatar.png" alt="" width={30} height={30}/><span><strong>ICT.RTV</strong></span></a>
+    <nav className="adm-crumb" aria-label="Fil d’Ariane"><span>Administration</span><span aria-hidden="true">›</span><strong>{tab==='settings'?'Réglages · '+ (SETTINGS_TABS.find(([k])=>k===settingsSub)?.[1]||''):TITLES[tab]||''}</strong></nav>
+    <button type="button" className="adm-gsearch" onClick={()=>setSearchOpen(true)} aria-label="Recherche globale (Ctrl K)"><span>Rechercher un article, un média, une page…</span><kbd>Ctrl K</kbd></button>
+    <div className="adm-tbactions"><button type="button" className="btn" onClick={()=>go('news')}>+ Nouvel article</button><span className="adm-tbuser" title={me?.email}><span className="avatar sm" aria-hidden="true">{initials(me?.displayName||me?.email||'')}</span><span>{String(me?.displayName||'').split(' ')[0]}</span></span></div>
+   </header>
+   <main className="adm-main" id="main">
+    {noKey&&tab!=='account'&&<p className="banner" role="status">Vous n’avez pas encore de clé de secours : sans elle, un mot de passe oublié ne peut être changé que sur l’ordinateur du site. <button type="button" className="linkbtn" onClick={()=>setTab('account')}>En créer une</button></p>}
+    {!isAdminRole&&me&&tab==='dashboard'&&<p className="note">Compte stagiaire : vous pouvez rédiger vos brouillons, envoyer des images et demander leur publication. La publication, les réglages, les demandes et les comptes sont réservés à l’administrateur principal.</p>}
+    {err&&<p className="err" role="alert">{err}</p>}
+    {tab==='dashboard'&&<Dashboard me={me} onTab={go}/>}
+    {tab==='redaction'&&<Redaction role={role} uid={me?.id??null} target={redTarget}/>}
+    {tab==='media'&&<Media role={role} target={mediaTarget}/>}
+    {isAdminRole&&tab==='pages'&&<Pages onTab={go} target={pageTarget}/>}
+    {isAdminRole&&tab==='slots'&&<div className="pages-adm"><p><button type="button" className="btn line" onClick={()=>{setPageTarget(null);setTab('pages')}}>← Retour aux pages du site</button></p><Slots/></div>}
+    {isAdminRole&&tab==='requests'&&<Requests onOut={onOut} sub={requestsSub} target={reqTarget}/>}
+    {isAdminRole&&tab==='settings'&&<div className="settings-hub">
+      <header className="page-head"><div><p className="label">Configuration</p><h1>Réglages</h1><p className="note">Coordonnées, politique éditoriale, textes des Créatifs, tarifs et partenaires. Les textes et photos par page sont dans Pages du site ; les comptes dans Mon compte.</p></div></header>
+      <div className="tabs" role="tablist" aria-label="Rubriques des réglages">{SETTINGS_TABS.map(([k,l])=><button key={k} role="tab" aria-selected={settingsSub===k} aria-pressed={settingsSub===k} onClick={()=>setSettingsSub(k)}>{l}</button>)}<button type="button" role="tab" aria-selected={false} onClick={()=>setTab('account')}>Comptes ↗</button></div>
+      {settingsSub==='s'&&<Settings/>}{settingsSub==='pe'&&<Policy/>}{settingsSub==='cr'&&<Creatives/>}{settingsSub==='p'&&<Prices/>}{settingsSub==='pt'&&<Partners/>}
+     </div>}
+    {tab==='account'&&<Account onOut={onOut} onKey={()=>setNoKey(false)}/>}
+   </main>
+  </div>
+  <nav className="adm-bottom" aria-label="Navigation mobile">
+   {navMain.slice(0,4).map(([k,l,n])=><button key={k} type="button" aria-current={active(k)?'page':undefined} onClick={()=>go(k)}><span>{l==='Tableau de bord'?'Tableau':l==='Médiathèque'?'Médias':l==='Pages du site'?'Pages':l}</span>{n&&<span className="cnt is-due">{n}</span>}</button>)}
+   {!isAdminRole&&<button type="button" aria-current={tab==='account'?'page':undefined} onClick={()=>go('account')}><span>Compte</span></button>}
+   <button type="button" onClick={()=>setMore(true)}><span>Plus</span></button>
+  </nav>
+  {more&&<div className="search-ov" onMouseDown={e=>{if(e.target===e.currentTarget)setMore(false)}}><div className="adm-more" role="dialog" aria-modal="true" aria-label="Plus de rubriques"><header><strong>Plus</strong><button type="button" className="btn line" onClick={()=>setMore(false)}>Fermer</button></header>
+   {isAdminRole&&<><button type="button" className="btn line" onClick={()=>go('requests')}>Demandes</button><button type="button" className="btn line" onClick={()=>go('settings')}>Réglages</button></>}
+   <button type="button" className="btn line" onClick={()=>go('account')}>Mon compte</button><a className="btn line" href="/fr" target="_blank" rel="noreferrer">Voir le site ↗</a><button type="button" className="btn line" onClick={logout}>Se déconnecter</button></div></div>}
+  <SearchPalette open={searchOpen} onClose={()=>setSearchOpen(false)} onPick={onPick}/>
+ </div>)}
 export default function Admin(){const [auth,setAuth]=useState<boolean|null>(null);
 useEffect(()=>{api('/api/admin/me').then(()=>setAuth(true)).catch(()=>setAuth(false))},[]);
 const out=useCallback(()=>setAuth(false),[]);

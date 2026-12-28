@@ -1,0 +1,51 @@
+  ok  Podcasts : aucun iframe avant le clic
+  ok  Podcasts : aucune balise video avant le clic
+  ok  Podcasts : aucune requ├¬te vers le lecteur YouTube avant le clic
+  ok  Podcasts : boutons de lecture pr├®sents (YouTube + ancienne vid├®o)
+  ok  Podcasts : clic => iframe youtube-nocookie (autoplay, lectures sur clic)
+  ok  Podcasts : iframe autoplay + API pour d├®tecter les erreurs
+  ok  Podcasts : ancienne vid├®o non charg├®e avant clic
+  ok  Podcasts : clic sur lÔÇÖancienne vid├®o => lecteur <video> /uploads/legacy-video.mp4 (toujours lisible)
+  ok  Podcasts : lecteur natif avec contr├┤les
+  ok  ├ëv├®nement : aucun iframe avant le clic
+  ok  ├ëv├®nement : aucune balise video avant le clic
+  ok  ├ëv├®nement : aucune requ├¬te vers le lecteur YouTube avant le clic
+  ok  ├ëv├®nement : section bande-annonce avec bouton de lecture
+  ok  ├ëv├®nement : clic => lecteur youtube-nocookie
+  ok  ├ëmission : aucun iframe avant le clic
+  ok  ├ëmission : aucune balise video avant le clic
+  ok  ├ëmission : aucune requ├¬te vers le lecteur YouTube avant le clic
+  ok  ├ëmission : bande-annonce avec bouton de lecture
+  ok  ├ëmission : clic => lecteur youtube-nocookie
+  ok  Accueil : aucun iframe avant le clic
+  ok  Accueil : aucune balise video avant le clic
+  ok  Accueil : aucune requ├¬te vers le lecteur YouTube avant le clic
+  ok  Accueil : bouton ┬½ Lire la vid├®o ┬╗ visible sur le c├┤t├® large (M├®dia)
+  ok  Accueil : libell├® ┬½ Lire la vid├®o ┬╗ (capitales du style label)
+  ok  Accueil : clic => iframe youtube-nocookie dans le c├┤t├® M├®dia
+  ok  Accueil : le clic sur ┬½ Lire la vid├®o ┬╗ nÔÇÖouvre pas la page M├®dia
+  ok  Accueil : bouton ┬½ Fermer la vid├®o ┬╗ pr├®sent
+  ok  Accueil : ┬½ Fermer la vid├®o ┬╗ retire le lecteur (retour ├á la photo)
+  ok  Podcasts mobile 390 : aucun d├®bordement horizontal
+  ok  Podcasts mobile : clic => lecteur youtube-nocookie
+  ok  Admin Podcasts : champ ┬½ Lien YouTube (facultatif) ┬╗ pr├®sent
+  ok  Admin Podcasts : envoi de fichier limit├® aux images (plus de vid├®o)
+  ok  Admin Podcasts : note explique le refus des vid├®os et le lien YouTube
+  ok  Admin Podcasts : lien invalide signal├® sous le champ (┬½ Lien YouTube non reconnu. ┬╗)
+  ok  Admin Podcasts : enregistrement bloqu├® avec lien invalide
+  ok  Admin Podcasts : aucun contenu cr├®├® avec le lien invalide
+  ok  Admin Podcasts : lien valide accept├® (erreur disparue)
+  ok  Admin Podcasts : contenu enregistr├® avec lien YouTube valide
+  ok  Admin ├ëv├®nements : champ ┬½ Lien YouTube (facultatif) ┬╗ pr├®sent
+  ok  Admin ├ëmissions : champ ┬½ Lien YouTube ┬╗ pr├®sent
+  ok  Admin Photos : carte M├®dia avec champ ┬½ Lien YouTube ┬╗ (split)
+  ok  Admin Photos : note explique le chargement du lecteur au clic (youtube-nocookie)
+  ok  Admin Photos : pas dÔÇÖenvoi vid├®o sur cette carte
+  ok  Admin Photos : lien invalide refus├® sous le champ
+  ok  Admin Photos : emplacement vid├®o archive explique le changement
+  ok  Admin Photos : archive vid├®o sans envoi de fichier
+  ok  Admin Photos : ancienne vid├®o toujours visible dans lÔÇÖarchive
+  ok  Admin Podcasts mobile 390 : aucun d├®bordement horizontal
+logs: [["podcasts", []], ["accueil", []], ["admin", []]]
+
+R├ëSULTAT: 48 r├®ussis, 0 ├®chou├®s

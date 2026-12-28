@@ -1,0 +1,70 @@
+  ok  Admin : 6 entr├®es de navigation exactement
+  ok  Admin : carte de compte avec r├┤le
+  ok  Admin : lien ┬½ Mon compte ┬╗ en bas de la barre lat├®rale
+  ok  Admin : lien ┬½ Voir le site ┬╗ en bas de la barre lat├®rale
+  ok  Admin : lien ┬½ Se d├®connecter ┬╗ en bas de la barre lat├®rale
+  ok  Tableau de bord : accueil personnalis├®
+  ok  Tableau de bord : bloc ┬½ ├Ç valider ┬╗
+  ok  Tableau de bord : bloc ┬½ Demandes en attente ┬╗
+  ok  Tableau de bord : bloc ┬½ Brouillons r├®cents ┬╗
+  ok  Tableau de bord : bloc ┬½ M├®diath├¿que ├á classer ┬╗
+  ok  Tableau de bord : bloc ┬½ Emplacements sans photo ┬╗
+  ok  Tableau de bord : bloc ┬½ Activit├® r├®cente ┬╗
+  ok  Tableau de bord : bloc ┬½ Contenu stagiaire en attente ┬╗
+  ok  Tableau de bord : barre de progression cal├®e sur les donn├®es r├®elles (1/58 Ôëê 2 %)
+  ok  Tableau de bord : compteur emplacements 1 / 58
+  ok  Recherche globale : champ focalis├® ├á lÔÇÖouverture
+  ok  Recherche globale : ├ëchap ferme la palette
+  ok  Recherche globale : Ctrl+K ouvre la palette
+  ok  Recherche ┬½ M├®dia ┬╗ : groupes Pages du site et Emplacements photo
+  ok  Recherche ┬½ Gamma ┬╗ : contenus trouv├®s
+  ok  Recherche ┬½ Client Alpha ┬╗ : demandes trouv├®es (admin)
+  ok  Recherche : clic sur une page ouvre son d├®tail dans Pages du site
+  ok  Pages du site : 16 lignes dont Menu du site
+  ok  Pages du site : compteur global 1 / 58
+  ok  D├®tail Cr├®atifs : textes et photos
+  ok  D├®tail Cr├®atifs : 21 emplacements
+  ok  D├®tail Cr├®atifs : les 21 emplacements photo list├®s
+  ok  Pages : ┬½ Choisir une photo ┬╗ ouvre Photos et vid├®os du site avec retour
+  ok  Pages : ┬½ Ouvrir ┬╗ les textes ouvre R├®glages ┬À Cr├®atifs
+  ok  R├®daction : 7 onglets de types
+  ok  R├®daction : pagination 10 par page sur 15 contenus
+  ok  R├®daction : page 2 (5 contenus)
+  ok  R├®daction : recherche ┬½ Gamma ┬╗ ÔåÆ 4 contenus
+  ok  R├®daction : pagination masqu├®e si une seule page
+  ok  R├®daction : filtre statut Brouillon ÔåÆ 2 contenus
+  ok  R├®daction : filtre rubrique Sport ÔåÆ 5 contenus
+  ok  R├®daction : tri titre AÔåÆZ appliqu├®
+  ok  R├®daction : 20 par page ÔåÆ une seule page (15 contenus), pagination masqu├®e
+  ok  R├®glages : onglets Coordonn├®es, Politique, Cr├®atifs, Tarifs, Partenaires, Comptes
+  ok  R├®glages ┬À Coordonn├®es : formulaire existant affich├®
+  ok  R├®glages ┬À Politique ├®ditoriale : ├®cran existant affich├®
+  ok  R├®glages ┬À Tarifs : ├®cran existant affich├®
+  ok  R├®glages ┬À Partenaires : ├®cran existant affich├®
+  ok  Demandes : devis et messages dans la m├¬me entr├®e
+  ok  Demandes ┬À Messages : message affich├®
+  ok  Demandes ┬À Messages : marquer comme trait├®
+  ok  M├®diath├¿que : fichier existant list├®
+  ok  M├®diath├¿que : m├®tadonn├®es modifi├®es et enregistr├®es
+  ok  M├®diath├¿que : import dÔÇÖune image nettoy├®e
+  ok  Mobile : barre lat├®rale masqu├®e, barre inf├®rieure visible
+  ok  Mobile admin : barre inf├®rieure Tableau, R├®daction, M├®dias, Pages, Plus
+  ok  Mobile Tableau de bord : aucun d├®bordement horizontal
+  ok  Mobile R├®daction : aucun d├®bordement horizontal
+  ok  Mobile Pages : aucun d├®bordement horizontal
+  ok  Mobile M├®diath├¿que : aucun d├®bordement horizontal
+  ok  Mobile M├®diath├¿que : fiche fichier sans d├®bordement
+  ok  Mobile : bouton Plus ouvre Demandes/R├®glages/Compte
+  ok  Stagiaire : 3 entr├®es seulement (ni Pages, ni Demandes, ni R├®glages)
+  ok  Stagiaire : carte de compte avec nom et r├┤le
+  ok  Stagiaire Tableau de bord : sans demandes, avec brouillons et activit├®
+  ok  Stagiaire recherche ┬½ M├®dia ┬╗ : ni pages ni emplacements
+  ok  Stagiaire recherche ┬½ Client Alpha ┬╗ : aucune demande
+  ok  Stagiaire recherche ┬½ secret ┬╗ : brouillon admin invisible
+  ok  Stagiaire R├®daction : voit ses brouillons, pas ceux de lÔÇÖadmin
+  ok  Stagiaire M├®diath├¿que : accessible
+  ok  Stagiaire mobile : barre inf├®rieure Tableau, R├®daction, M├®dias, Compte, Plus
+  ok  Stagiaire mobile : aucun d├®bordement horizontal
+logs: [["admin", []], ["intern", []]]
+
+R├ëSULTAT: 67 r├®ussis, 0 ├®chou├®s

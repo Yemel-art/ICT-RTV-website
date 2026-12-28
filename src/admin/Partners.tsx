@@ -23,9 +23,9 @@ export default function Partners(){
  const upload=async(i:number,f?:File)=>{if(!f)return;setErr('');setOk('');
   if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (PNG, WebP ou JPEG).');return}
   upd(i,{up:true});
-  try{const fd=await mediaForm('',f,true);
+  try{const fd=await mediaForm('',f);
    const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});
-   if(!u.ok)throw new Error(u.status===413?'Fichier trop volumineux.':'Téléversement impossible.');
+   if(!u.ok){let j:any={};try{j=await u.json()}catch{};throw new Error(j.message||(u.status===413?'Fichier trop volumineux.':'Téléversement impossible.'));}
    const md=await u.json();if(md.kind!=='image')throw new Error('Une image est attendue.');
    upd(i,{mediaId:md.id,path:md.path,thumb:md.thumb??null,up:false});
   }catch(x){setErr((x as Error).message);upd(i,{up:false})}};
