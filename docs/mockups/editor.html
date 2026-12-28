@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Éditeur d'article · Administration ICT.RTV</title>
+<link rel="stylesheet" href="assets/mockups.css">
+</head>
+<body class="editor">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><path d="m7 21-4-4 10-10 8 8-10 10H7Z"/><path d="m14 7 8 8"/><path d="M11 21h10"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L5 21"/></symbol>
+  <symbol id="i-hr" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="i-align-l" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></symbol>
+  <symbol id="i-align-c" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5 18h14"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-ol" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M4 5l1.5-1v5"/><path d="M3.5 14.5a1.3 1.3 0 1 1 2.2 1l-2.2 2.5h2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+<!-- ===== Barre supérieure de l'éditeur ===== -->
+<header class="ed-top">
+  <a class="back" href="#" aria-label="Retour à la rédaction"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></a>
+  <div class="doc">
+    <span>Actualités</span>
+    <span aria-hidden="true">›</span>
+    <b>Le Journal — spéciale fin d'année</b>
+    <span class="tag wait" style="height:22px">En attente</span>
+    <span class="saved"><svg class="ic sm" aria-hidden="true"><use href="#i-check"/></svg>Enregistré à 14:32</span>
+  </div>
+  <div class="sp"></div>
+  <div class="acts">
+    <div class="seg desk" role="group" aria-label="Aperçu de l'article">
+      <button type="button" aria-pressed="true" aria-label="Aperçu ordinateur"><svg class="ic sm" aria-hidden="true"><use href="#i-monitor"/></svg>Ordinateur</button>
+      <button type="button" aria-pressed="false" aria-label="Aperçu mobile"><svg class="ic sm" aria-hidden="true"><use href="#i-phone"/></svg>Mobile</button>
+    </div>
+    <button class="btn line sm desk" type="button">Demander des corrections</button>
+    <button class="iconbtn desk" type="button" aria-label="Plus d'actions : enregistrer comme brouillon, dépublier…"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+    <button class="btn sm" type="button">Publier</button>
+  </div>
+</header>
+
+<div class="ed-main">
+  <!-- ===== Colonne d'édition ===== -->
+  <div class="ed-left">
+    <div class="ed-tools" role="toolbar" aria-label="Mise en forme du texte">
+      <div class="grp">
+        <button class="tb" type="button" aria-label="Annuler" title="Annuler (Ctrl Z)"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <button class="tb" type="button" aria-label="Rétablir" title="Rétablir (Ctrl Maj Z)"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      </div>
+      <div class="grp" role="group" aria-label="Style de paragraphe">
+        <button class="tb" type="button" aria-pressed="true">Normal</button>
+        <button class="tb" type="button" aria-pressed="false">Titre 2</button>
+        <button class="tb" type="button" aria-pressed="false">Titre 3</button>
+        <button class="tb" type="button" aria-pressed="false">Citation</button>
+      </div>
+      <div class="grp">
+        <button class="tb" type="button" aria-label="Gras" aria-pressed="false"><b>B</b></button>
+        <button class="tb" type="button" aria-label="Italique" aria-pressed="false"><i>I</i></button>
+        <button class="tb" type="button" aria-label="Souligné" aria-pressed="false"><u>U</u></button>
+        <button class="tb" type="button" aria-label="Effacer la mise en forme" title="Effacer la mise en forme"><svg class="ic" aria-hidden="true"><use href="#i-clear"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="tb" type="button" aria-label="Liste à puces" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ul"/></svg></button>
+        <button class="tb" type="button" aria-label="Liste numérotée" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ol"/></svg></button>
+        <button class="tb" type="button" aria-label="Ajouter ou modifier un lien" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button>
+        <button class="tb" type="button" aria-label="Insérer une image"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg></button>
+        <button class="tb" type="button" aria-label="Insérer un séparateur"><svg class="ic" aria-hidden="true"><use href="#i-hr"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="tb" type="button" aria-label="Aligner à gauche" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-align-l"/></svg></button>
+        <button class="tb" type="button" aria-label="Centrer" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-align-c"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="tb txt" type="button" aria-pressed="true" aria-label="Correcteur orthographique activé" title="Correcteur orthographique du navigateur : activé"><b>ABC</b><svg class="ic sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+      </div>
+    </div>
+
+    <div class="ed-canvas">
+      <p class="ed-autosave mobile-only"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Enregistré automatiquement à 14:32</p>
+
+      <div class="langrow" style="max-width:720px;margin:0 auto 18px">
+        <span class="label">Langue en cours d'édition</span>
+        <div class="seg" role="group" aria-label="Langue en cours d'édition">
+          <button type="button" aria-pressed="true">FR</button>
+          <button type="button" aria-pressed="false">EN</button>
+        </div>
+      </div>
+
+      <article class="article">
+        <p class="kick">Actualités <span>·</span> Émissions <span>·</span> 28 décembre 2026</p>
+        <h1>Le Journal : spéciale fin d'année, ce qui vous attend sur ICT.RTV</h1>
+        <p class="lead">Deux semaines de programmes spéciaux, un plateau exceptionnel et une nouvelle formule pour clôturer 2026. Voici le détail de la programmation et comment y assister.</p>
+        <p class="byline">Par <b>Dimitri Fotso</b> · Publié le 26 décembre 2026 · <b>Modifié le 28 décembre 2026 à 14:32</b></p>
+
+        <figure class="cover">
+          <img src="assets/img/plateau-studio.webp" alt="L'équipe du Journal sur le plateau, entourée de caméras">
+          <figcaption>Photo : Studio ICT.RTV / ICT.RTV · Le plateau du Journal, campus d'ICT University, Yaoundé.</figcaption>
+        </figure>
+
+        <p class="body">Du 29 décembre au 9 janvier, la rédaction d'ICT.RTV bouscule sa grille. Le Journal passe en édition spéciale chaque soir à 19 h, avec des reportages longs, des invités du campus et une rubrique consacrée aux coulisses des émissions.</p>
+        <p class="body">Les téléspectateurs retrouveront aussi les temps forts de l'année — le concert de gala, la semaine de la radio et les tournages de Our Genius — dans une série de portraits diffusée avant le journal. Le détail des horaires est disponible sur la page <a class="ed-link" href="#">Programmes</a>.</p>
+
+        <h2>Une nouvelle formule, sur tous les écrans</h2>
+        <p class="body">La spéciale inaugure une ouverture plus resserrée et un générique signé par le studio graphique. Les épisodes seront disponibles le lendemain matin en podcast, avec une version anglaise sous-titrée.</p>
+
+        <blockquote>« Cette spéciale, c'est deux semaines pour raconter l'année du campus autrement. »<cite>Awa Ngo Bell, rédactrice en chef</cite></blockquote>
+
+        <p class="body">Trois rendez-vous structurent la quinzaine :</p>
+        <ul class="bodylist">
+          <li>Édition spéciale du Journal, chaque soir à 19 h, du 29 décembre au 9 janvier.</li>
+          <li>Portraits et coulisses des émissions de la saison, à partir de 18 h 40.</li>
+          <li>Le concert de gala en intégralité, diffusé le 31 décembre à 21 h.</li>
+        </ul>
+
+        <figure class="bodyfig">
+          <img src="assets/img/equipe-tournage.webp" alt="Un cadreur filme avec une caméra sur trépied">
+          <figcaption>Photo : Dimitri Fotso / ICT.RTV · Un cadreur lors de la captation du concert de gala.</figcaption>
+        </figure>
+
+        <p class="body">Pour assister aux tournages ouverts au public, les inscriptions se font auprès de la rédaction jusqu'au 30 décembre. Les places sont limitées à quarante personnes par plateau.</p>
+
+        <h2>Comment y assister</h2>
+        <p class="body">Les tournages ouverts se tiennent dans le studio A du campus. L'entrée est gratuite, sur présentation d'une pièce d'identité, et les portes ferment quinze minutes avant le début de l'enregistrement.</p>
+
+        <hr>
+        <p class="endmark">Fin de l'article</p>
+      </article>
+    </div>
+  </div>
+
+  <!-- ===== Panneau latéral repliable ===== -->
+  <aside class="ed-panel" aria-label="Réglages de l'article">
+    <section class="pcard" aria-labelledby="pc-status">
+      <div class="pcard-h"><h3 id="pc-status">Statut</h3><span class="r">Modifié à 14:32</span></div>
+      <div class="pstatus">
+        <span class="tag wait">En attente</span>
+        <span class="tag">Modification d'un article publié</span>
+        <p class="by">Version en ligne : 26 décembre 2026, 18:40. Elle reste affichée sur le site tant que cette version n'est pas publiée.</p>
+      </div>
+      <div class="checklist">
+        <span class="ck"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Titre et extrait FR / EN</span>
+        <span class="ck"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Texte et mise en forme</span>
+        <span class="ck"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Couverture 16:9, crédit et alt</span>
+        <span class="ck"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 sources vérifiées</span>
+        <span class="ck"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Auteur : Dimitri Fotso</span>
+      </div>
+    </section>
+
+    <section class="pcard" aria-labelledby="pc-meta">
+      <div class="pcard-h"><h3 id="pc-meta">Rubrique, auteur et date</h3></div>
+      <div class="pf">
+        <div class="two">
+          <div class="field"><label for="ed-rub">Rubrique</label>
+            <select class="select" id="ed-rub"><option>Émissions</option><option>Campus</option><option>Culture</option><option>Événements</option></select></div>
+          <div class="field"><label for="ed-date">Date de publication</label><input class="input" id="ed-date" type="text" value="28/12/2026"></div>
+        </div>
+        <div class="field"><label for="ed-author">Auteur</label>
+          <select class="select" id="ed-author"><option>Dimitri Fotso — Stagiaire</option><option>Rédaction ICT.RTV</option><option>Awa Ngo Bell — Administratrice principale</option></select></div>
+      </div>
+    </section>
+
+    <section class="pcard" aria-labelledby="pc-cover">
+      <div class="pcard-h"><h3 id="pc-cover">Couverture</h3><a class="link" href="#">Médiathèque</a></div>
+      <div class="cover-edit">
+        <img src="assets/img/plateau-studio.webp" alt="Aperçu de la couverture : l'équipe du Journal sur le plateau">
+        <div class="ct">
+          <strong>Plateau du Journal — spéciale 2026</strong>
+          <span class="label" style="display:block;margin-top:4px;color:var(--smoke)">1920 × 1080 · 16:9</span>
+          <div class="acts">
+            <button class="btn line" type="button">Remplacer</button>
+            <button class="btn line" type="button">Recadrer</button>
+          </div>
+        </div>
+      </div>
+      <div class="pf" style="margin-top:11px">
+        <div class="field"><label for="alt-fr">Texte alternatif (FR)</label><input class="input" id="alt-fr" type="text" value="L'équipe du Journal sur le plateau, entourée de caméras"></div>
+        <div class="field"><label for="alt-en">Texte alternatif (EN)</label><input class="input" id="alt-en" type="text" value="The Journal team on set with cameras and tripods" style="color:var(--smoke-2)"></div>
+        <p class="hint">Crédit affiché : Studio ICT.RTV / ICT.RTV (modifiable dans la fiche du média).</p>
+      </div>
+    </section>
+
+    <section class="pcard" aria-labelledby="pc-src">
+      <div class="pcard-h"><h3 id="pc-src">Sources (2)</h3></div>
+      <div>
+        <div class="src">
+          <svg class="ic sm" aria-hidden="true"><use href="#i-link"/></svg>
+          <div><strong>Mairie de Yaoundé</strong><span>Communiqué du 27 décembre 2026</span></div>
+          <button class="iconbtn x" type="button" aria-label="Retirer la source Mairie de Yaoundé" style="width:26px;height:26px"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="src">
+          <svg class="ic sm" aria-hidden="true"><use href="#i-link"/></svg>
+          <div><strong>ICT University</strong><span>Note de service — calendrier des examens</span></div>
+          <button class="iconbtn x" type="button" aria-label="Retirer la source ICT University" style="width:26px;height:26px"><svg class="ic sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <button class="btn line sm" type="button" style="margin-top:10px;width:100%"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter une source</button>
+    </section>
+
+    <section class="pcard" aria-labelledby="pc-seo">
+      <div class="pcard-h">
+        <h3 id="pc-seo">SEO et aperçu</h3>
+        <div class="seg" role="group" aria-label="Taille de l'aperçu">
+          <button type="button" aria-pressed="true">Ordinateur</button>
+          <button type="button" aria-pressed="false">Mobile</button>
+        </div>
+      </div>
+      <div class="pf">
+        <div class="field">
+          <div style="display:flex;align-items:center"><label for="seo-title">Titre SEO</label><span class="counter">62 / 65</span></div>
+          <input class="input" id="seo-title" type="text" value="Le Journal : spéciale fin d'année — ICT.RTV">
+        </div>
+        <div class="field">
+          <div style="display:flex;align-items:center"><label for="seo-desc">Description</label><span class="counter">154 / 160</span></div>
+          <textarea class="area" id="seo-desc" rows="2">Deux semaines de programmes spéciaux, un plateau exceptionnel et une nouvelle formule pour clôturer 2026 sur ICT.RTV.</textarea>
+        </div>
+        <div class="serp" aria-label="Aperçu dans les résultats de recherche">
+          <p class="u">ictuniversity.tv › fr › actualites › le-journal-speciale-fin-annee</p>
+          <p class="t">Le Journal : spéciale fin d'année, ce qui vous attend sur ICT.RTV</p>
+          <p class="d">Deux semaines de programmes spéciaux, un plateau exceptionnel et une nouvelle formule pour clôturer 2026. Voici le détail…</p>
+        </div>
+        <p class="hint">Adresse publique : <span class="mono">/fr/actualites/le-journal-speciale-fin-annee</span></p>
+      </div>
+    </section>
+
+    <div class="missing" style="padding:2px 4px 6px">
+      <svg class="ic sm" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span>Assainissement côté serveur à l'enregistrement : seules les balises de la barre d'outils sont conservées (titres 2 et 3, gras, italique, souligné, listes, citation, lien, image, séparateur, alignements gauche et centré).</span>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== Barre inférieure mobile ===== -->
+<div class="ed-bottom mobile-only">
+  <button class="btn ghost" type="button" aria-label="Ouvrir les réglages de l'article : statut, rubrique, couverture, sources, SEO"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+  <details class="ed-more">
+    <summary aria-label="Plus d'actions">Plus <svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+    <div class="ed-more-menu" role="menu" aria-label="Plus d'actions">
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-eye"/></svg>Aperçu de l'article</button>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-undo"/></svg>Demander des corrections</button>
+      <div class="sep" role="separator"></div>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-pen"/></svg>Enregistrer le brouillon</button>
+      <button type="button" role="menuitem"><svg class="ic sm" aria-hidden="true"><use href="#i-out"/></svg>Dépublier</button>
+    </div>
+  </details>
+  <button class="btn primary" type="button">Publier</button>
+</div>
+</body>
+</html>
