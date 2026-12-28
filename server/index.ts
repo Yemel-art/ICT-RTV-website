@@ -338,9 +338,10 @@ const bootFor=(url:string):Boot=>{
  const p=url.split('?')[0],now=Date.now(),slots=publicSlots(),pol=readPolicy();
  const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB),flags:{policy:{fr:!!(pol.published&&pol.fr.trim()),en:!!(pol.published&&pol.en.trim())}}};
  if(GA_ID)b.ga=GA_ID;
- const am=p.match(/^\/(fr|en)\/(?:auteurs|authors)\/([^/]+)$/);
+ const pn=p.replace(/\/+$/,'')||'/';
+ const am=pn.match(/^\/(fr|en)\/(?:auteurs|authors)\/([^/]+)$/);
  if(am){const slug=decodeURIComponent(am[2]);if(authorHasArticles(slug)){const author=getAuthor(slug),items=publicItems('news').filter((it:any)=>it.author?.slug===slug);if(author&&items.length){b.authorPage={author,items} as any;return b}}b.notFound=true;return b}
- const r=resolve(p.replace(/\/$/,'')||'/');if(!r){b.notFound=true;return b}
+ const r=resolve(pn);if(!r){b.notFound=true;return b}
  const {key,rest}=r;
  if(key==='policy'){const text=policyFor(r.lang);if(!text){b.notFound=true;return b}b.policyPage={lang:r.lang,text};return b}
  if(rest){

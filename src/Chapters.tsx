@@ -52,7 +52,7 @@ function Radio({lang,l}:{lang:Lang;l:It[]}){const c=C[lang],first=l.find(r=>isIm
 return(<section className="ch ch-radio" data-ch={2} data-steps={l.length} aria-labelledby="h-radio">
 <div className="radio-in"><div className="radio-l"><Head n={2} lang={lang} h={c.radioH} id="h-radio"/>
 <p className="onair label" aria-hidden="true"><i className="live"/> ICT.RTV · <span className="radio-i">{l.length?'01':'00'}</span> / {pad(l.length)}</p>
-{first&&<div className="radio-img">{l.map((r,i)=>isImg(r.media)&&<img key={r.id} src={r.media!.thumb||r.media!.path} alt="" loading="lazy" data-i={i} className={i===0?'on':''}/>)}</div>}
+{first&&<div className="radio-img">{l.map((r,i)=>isImg(r.media)&&<img key={r.id} src={r.media!.thumb||r.media!.path} alt={tr(r.data.title,lang)} loading="lazy" data-i={i} className={i===0?'on':''}/>)}</div>}
 <L to={path('radio',lang)} className="btn line">{c.radioAll}</L></div>
 {l.length?<ol className="radio-list">{l.map((r,i)=>{const meta=[tr(r.data.schedule,lang),r.data.presenters?`${c.with} ${r.data.presenters}`:''].filter(Boolean).join(' · ');
 return(<li key={r.id} className={i===0?'on':''} data-i={i}><span className="label">{pad(i+1)}</span><div><h3>{tr(r.data.title,lang)}</h3>{meta&&<p className="label">{meta}</p>}<p className="radio-d">{tr(r.data.description,lang)}</p></div></li>)})}</ol>
@@ -65,7 +65,7 @@ const page=(n:string)=>items.find(x=>x.slug===slug(n)||slug(String(x.data.name||
 return(<section className="ch ch-shows" data-ch={3} aria-labelledby="h-shows"><div className="shows-track">
 <div className="shows-intro"><Head n={3} lang={lang} h={c.showsH} id="h-shows"/><p className="note">{c.showsSub}</p></div>
 {SHOWS.map(([n,a],i)=>{const s=slots['home.shows.'+(i+1)],it=page(n),pic=s||(it&&isImg(it.media)?it.media!:null);
-const inner=<>{pic?<div className="sc-img"><img src={pic.thumb||pic.path} alt="" loading="lazy" data-morph/></div>:<div className="sc-img ph-tile" data-morph><span className="label">{c.ph}</span></div>}
+const inner=<>{pic?<div className="sc-img"><img src={pic.thumb||pic.path} alt={n} loading="lazy" data-morph/></div>:<div className="sc-img ph-tile" data-morph><span className="label">{c.ph}</span></div>}
 <figcaption><span className="label">{pad(i+1)}{pic?.credit?' · '+pic.credit:''}</span><strong>{n}{it&&<span className="sc-go" aria-hidden="true"> →</span>}</strong></figcaption></>;
 return(<figure key={n} className={'show-card'+(pic?' has':'')+(it?' is-link':'')} style={{borderTopColor:a}} data-card data-tone={showTone(a)}>{it?<L to={`${path('tv',lang)}/${it.slug}`} className="sc-link" morph>{inner}</L>:inner}</figure>)})}
 <div className="shows-end"><L to={path('tv',lang)} className="block btn">{c.showsAll} →</L></div></div></section>)}
@@ -79,10 +79,10 @@ return(<section className="ch ch-now" data-ch={4} aria-labelledby="h-now">
 {!!up.length&&<div className="now-ev"><p className="label">{c.up}</p>{up.map(e=>{const p=e.date?DP(e.date,lang):null;return(<article key={e.id} className="nev" data-rise>
 {p?<p className="nev-d" aria-hidden="true"><strong>{p.day}</strong><span className="label">{p.mon} {p.yr}</span></p>:<p/>}
 <div><p className="label">{e.data.location||''}</p><h3><L to={`${path('events',lang)}/${e.slug}`} morph>{tr(e.data.title,lang)}</L></h3></div>
-{isImg(e.media)?<img src={e.media!.thumb||e.media!.path} alt="" loading="lazy" data-morph className="nev-img"/>:<span data-morph className="nev-img ph"/>}</article>)})}
+{isImg(e.media)?<img src={e.media!.thumb||e.media!.path} alt={tr(e.data.title,lang)} loading="lazy" data-morph className="nev-img"/>:<span data-morph className="nev-img ph"/>}</article>)})}
 <L to={path('events',lang)} className="btn line">{c.allEv}</L></div>}
 {!!nw.length&&<div className="now-news"><p className="label">{c.latest}</p>{nw.map(a=>(<article key={a.slug} className="nnw" data-rise>
-<div className="nnw-img">{isImg(a.media)?<img src={a.media!.thumb||a.media!.path} alt="" loading="lazy" data-morph/>:<span className="ph" data-morph/>}</div>
+<div className="nnw-img">{isImg(a.media)?<img src={a.media!.thumb||a.media!.path} alt={tr(a.data.title,lang)} loading="lazy" data-morph/>:<span className="ph" data-morph/>}</div>
 <p className="label">{[tr(a.data.category,lang),day(a.date,lang)].filter(Boolean).join(' · ')}</p><h3><L to={`${path('news',lang)}/${a.slug}`} morph>{tr(a.data.title,lang)}</L></h3></article>))}
 <L to={path('news',lang)} className="btn line">{c.allNews}</L></div>}</div>}</section>)}
 
@@ -90,7 +90,7 @@ function Pods({lang,l}:{lang:Lang;l:It[]}){const c=C[lang],f=l[0],rest=l.slice(1
 const yt=(it:It)=>ytId(it.data.video_url);
 const pic=(it:It)=>isImg(it.media)?(it.media!.thumb||it.media!.path):yt(it)?`https://i.ytimg.com/vi/${yt(it)}/hqdefault.jpg`:'';/* GUESS: YouTube still when no image was uploaded */
 return(<section className="ch ch-pods" data-ch={5} aria-labelledby="h-pods"><Head n={5} lang={lang} h={c.podH} id="h-pods"/>
-{f?<><article className="pod-big">{yt(f)?<div className="pod-frame is-vid"><Video yt={yt(f)} poster={isImg(f.media)?(f.media!.thumb||f.media!.path):undefined} title={tr(f.data.title,lang)} lang={lang}/></div>:<L to={path('podcasts',lang)} className="pod-link" ariaHidden><div className="pod-frame">{pic(f)?<img src={pic(f)} alt="" loading="lazy"/>:<span className="ph"/>}<span className="play" aria-hidden="true"/></div></L>}
+{f?<><article className="pod-big">{yt(f)?<div className="pod-frame is-vid"><Video yt={yt(f)} poster={isImg(f.media)?(f.media!.thumb||f.media!.path):undefined} title={tr(f.data.title,lang)} lang={lang}/></div>:<L to={path('podcasts',lang)} className="pod-link" ariaHidden><div className="pod-frame">{pic(f)?<img src={pic(f)} alt={tr(f.data.title,lang)} loading="lazy"/>:<span className="ph"/>}<span className="play" aria-hidden="true"/></div></L>}
 <div className="pod-t"><p className="label">{day(f.date,lang)}</p><h3><L to={path('podcasts',lang)}>{tr(f.data.title,lang)}</L></h3><p className="note">{tr(f.data.description,lang)}</p></div></article>
 {!!rest.length&&<ol className="pod-list">{rest.map((p,i)=><li key={p.id} data-rise><span className="label">{pad(i+2)}</span><L to={path('podcasts',lang)}>{tr(p.data.title,lang)}</L><span className="label">{day(p.date,lang)}</span></li>)}</ol>}</>
 :<p className="note ch-none">{c.podNone}</p>}<L to={path('podcasts',lang)} className="btn line">{c.podAll}</L></section>)}

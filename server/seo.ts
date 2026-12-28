@@ -180,7 +180,9 @@ function rfc822(d:string|null|undefined):string{
  return `${DOW[x.getUTCDay()]}, ${P2(x.getUTCDate())} ${MON[x.getUTCMonth()]} ${x.getUTCFullYear()} ${P2(x.getUTCHours())}:${P2(x.getUTCMinutes())}:${P2(x.getUTCSeconds())} +0100`}
 /* RSS 2.0 feed per language: only articles that genuinely exist in that language. */
 export function rss(lang:Lang):string{
- const rows=db.prepare("SELECT slug,date,updated_at,data FROM items WHERE type='news' AND published=1 ORDER BY date DESC,id DESC LIMIT 100").all() as any[];
+ const now=Date.now();
+ const rows=(db.prepare("SELECT slug,date,updated_at,data FROM items WHERE type='news' AND published=1 ORDER BY date DESC,id DESC LIMIT 100").all() as any[])
+  .filter(r=>{const iso=doualaIso(r.date);const t=iso?Date.parse(iso):NaN;return Number.isNaN(t)||t<=now});
  const items=rows.filter(r=>hasTranslation(parseData(r.data),NEWS_FIELDS,lang));
  const title=`ICT.RTV — ${lang==='fr'?'Actualités':'News'}`,link=SITE+path('news',lang),self=`${SITE}/${lang}/rss.xml`;
  let maxRow:any=null,maxT=0;for(const r of rows){const iso=doualaIso(r.updated_at||r.date);const t=iso?Date.parse(iso):NaN;if(!Number.isNaN(t)&&t>maxT){maxT=t;maxRow=r}}
