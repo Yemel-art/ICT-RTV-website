@@ -51,7 +51,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 
 /* ---------- Accueil : slogans + split ---------- */
 .sp-top{top:calc(18px + 44px + 1.25rem)}
-.sp-top-k{font-weight:800;font-size:clamp(.95rem,1.6vw,1.15rem)}
+.sp-top-k{font-weight:800;font-size:clamp(.95rem,1.6vw,1.15rem);line-height:1.2;letter-spacing:normal;margin:0}
 .sp-top-sub{font:500 .72rem/1 var(--f-mono);letter-spacing:.14em}
 .sp-open{border-radius:var(--r-pill);border-color:rgba(245,243,238,.5);background:rgba(12,12,14,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:.85em 1.5em;font:700 .93rem/1 var(--f-main);transition:background-color .3s var(--ease-v2),border-color .3s var(--ease-v2)}
 .sp-open:hover{background:var(--violet);border-color:var(--violet);color:var(--chalk)}
@@ -304,4 +304,35 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 }
 @media (prefers-reduced-motion:reduce){
   .btn,.pr-svc,.pr-pack,.pr-work-it,.news article,.pods article,.team article,.hud-cta,.hud-menu{transition:none!important}
+}
+
+/* Étape 2 SEO : fil d'Ariane discret, signature d'article, sources, page auteur, 404 */
+.crumbs{margin:0 0 1.4rem;font:500 .72rem/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)}
+.crumbs ol{display:flex;flex-wrap:wrap;gap:.35em .6em;list-style:none;margin:0;padding:0}
+.crumbs li{display:inline-flex;align-items:center;gap:.6em}
+.crumbs li+li::before{content:"/";opacity:.45}
+.crumbs a{color:var(--smoke);text-decoration:none;transition:color .25s var(--ease-v2)}
+.crumbs a:hover{color:var(--chalk)}
+.crumbs [aria-current=page]{color:var(--chalk-soft)}
+.art-back{display:none}
+.art-byline{font:500 .86rem/1.5 var(--f-main);color:var(--chalk-soft);margin:0 0 1.6rem}
+.art-byline a{color:var(--lilac);text-decoration:underline;text-underline-offset:2px;transition:color .25s var(--ease-v2)}
+.art-byline a:hover{color:var(--chalk)}
+.article .art-sources{margin:2.6rem 0 0;padding:22px 24px;background:var(--v2-card);border-radius:var(--r-card);box-shadow:var(--sh-card)}
+.article .art-sources h2{font:700 .72rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--lilac);margin:0 0 .9rem}
+.article .art-sources ul{margin:0;padding:0 0 0 1.1rem;display:grid;gap:.55rem}
+.article .art-sources li{font:500 .9rem/1.5 var(--f-main);color:var(--chalk-soft)}
+.article .art-sources a{color:var(--lilac);text-decoration:underline;text-underline-offset:2px}
+.article .art-sources a:hover{color:var(--chalk)}
+.author-page .author-head{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:clamp(20px,4vw,40px);align-items:start;margin:1rem 0 2.8rem}
+.author-ph{margin:0}
+.author-ph img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:var(--r-photo);display:block}
+.author-role{margin:-.6rem 0 1rem}
+.author-bio{font:500 1.02rem/1.65 var(--f-main);color:var(--chalk-soft);max-width:62ch}
+.author-page .author-bio{margin:0 0 .8rem}
+.policy p{font:500 1.05rem/1.7 var(--f-main);color:var(--chalk-soft);max-width:70ch;margin:1.1rem 0}
+.not-found-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:2rem}
+@media (max-width:639px){
+  .author-page .author-head{grid-template-columns:1fr}
+  .author-ph{max-width:150px}
 }

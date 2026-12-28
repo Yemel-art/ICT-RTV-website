@@ -17,4 +17,5 @@ CREATE TABLE music_future(id INTEGER PRIMARY KEY,active INTEGER DEFAULT 0,payloa
 CREATE INDEX i_trans ON translations(entity,entity_id);CREATE INDEX i_quotes ON quotes(status,created_at);
 CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER REFERENCES admin_users(id) ON DELETE CASCADE,expires_at INTEGER);
 -- Generic bilingual content (news, events, podcasts, team, shows): data JSON = {field:{en,fr}|string}. Typed tables above stay for later normalisation.
-CREATE TABLE items(id INTEGER PRIMARY KEY,type TEXT NOT NULL,slug TEXT NOT NULL,published INTEGER DEFAULT 0,date TEXT,media_id INTEGER REFERENCES media_assets(id),data TEXT NOT NULL,UNIQUE(type,slug));
+CREATE TABLE items(id INTEGER PRIMARY KEY,type TEXT NOT NULL,slug TEXT NOT NULL,published INTEGER DEFAULT 0,date TEXT,media_id INTEGER REFERENCES media_assets(id),data TEXT NOT NULL,updated_at TEXT,UNIQUE(type,slug));
+CREATE INDEX i_items_type_pub_date ON items(type,published,date);

@@ -2,9 +2,9 @@
    src/entry-server.tsx on the server (page components imported eagerly). Effects only run in the browser. */
 import {Navigate,Route,Routes,useLocation} from 'react-router-dom';
 import type {ComponentType} from 'react';import {Suspense,useEffect} from 'react';
-import Nav from './components/Nav';import {LANGS,PAGES,SLUGS,Lang,PageKey} from './i18n/routes';import {resolve} from './i18n/routes';import {NAV} from './i18n/messages';import {ownNav,riseTitle} from './transition';import {startScroll,stopScroll} from './scroll';import {startCursor,stopCursor} from './cursor';import {startFilm,stopFilm,setTone,TONE} from './film';import {startZoom,stopZoom} from './zoom';import {Fx} from './components/DotGridWave';
+import Nav from './components/Nav';import NotFound from './components/NotFound';import {LANGS,PAGES,SLUGS,Lang,PageKey} from './i18n/routes';import {resolve} from './i18n/routes';import {NAV} from './i18n/messages';import {ownNav,riseTitle} from './transition';import {startScroll,stopScroll} from './scroll';import {startCursor,stopCursor} from './cursor';import {startFilm,stopFilm,setTone,TONE} from './film';import {startZoom,stopZoom} from './zoom';import {bootHere} from './boot';import {Fx} from './components/DotGridWave';
 export type AppComps={
- Home:ComponentType<{lang:Lang}>;Page:ComponentType<{k:PageKey;lang:Lang}>;Article:ComponentType<{lang:Lang}>;
+ Home:ComponentType<{lang:Lang}>;Page:ComponentType<{k:PageKey;lang:Lang}>;Article:ComponentType<{lang:Lang}>;Author:ComponentType<{lang:Lang}>;
  EventDetail:ComponentType<{lang:Lang}>;ShowDetail:ComponentType<{lang:Lang}>;ServiceDetail:ComponentType<{lang:Lang}>;Admin:ComponentType;
 };
 /* Preferred language remembered from the language switch; only used for the "/" and unknown-path redirects. */
@@ -28,10 +28,12 @@ const saved=savedLang();
 const r0=resolve(pathname),big=!adm&&!r0?.rest&&(r0?.key==='home'||r0?.key==='media'||r0?.key==='production');
 const backdrop=big?<Fx/>:<div className="fx fx-static" aria-hidden="true"/>;
 if(adm)return <>{backdrop}<Suspense fallback={<main className="page"><p>Chargement.</p></main>}><C.Admin/><RouteFx pathname={pathname} adm={adm} lang={lang}/></Suspense></>;
-return(<>{backdrop}<Nav lang={lang}/><Suspense fallback={<Loading/>}><Routes><Route path="/" element={<Navigate to={`/${saved}`} replace/>}/>
+const boot=bootHere(),notFound=!!boot?.notFound&&boot.path===pathname;
+return(<>{backdrop}<Nav lang={lang}/><Suspense fallback={<Loading/>}>{notFound?<NotFound lang={lang}/>:<Routes><Route path="/" element={<Navigate to={`/${saved}`} replace/>}/>
 {LANGS.flatMap(l=>PAGES.map(k=><Route key={l+k} path={`/${l}${SLUGS[k][l]?'/'+SLUGS[k][l]:''}`} element={k==='home'?<C.Home lang={l}/>:<C.Page k={k} lang={l}/>}/>))}
+{LANGS.map(l=><Route key={'au'+l} path={`/${l}/${l==='fr'?'auteurs':'authors'}/:slug`} element={<C.Author lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'p'+l} path={`/${l}/${SLUGS.production[l]}/:slug`} element={<C.ServiceDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'e'+l} path={`/${l}/${SLUGS.events[l]}/:slug`} element={<C.EventDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'s'+l} path={`/${l}/${SLUGS.tv[l]}/:slug`} element={<C.ShowDetail lang={l}/>}/>)}
 {LANGS.map(l=><Route key={'a'+l} path={`/${l}/${SLUGS.news[l]}/:slug`} element={<C.Article lang={l}/>}/>)}
-<Route path="*" element={<Navigate to={`/${saved}`} replace/>}/></Routes><RouteFx pathname={pathname} adm={adm} lang={lang}/></Suspense></>)}
+<Route path="*" element={<NotFound lang={lang}/>}/></Routes>}<RouteFx pathname={pathname} adm={adm} lang={lang}/></Suspense></>)}

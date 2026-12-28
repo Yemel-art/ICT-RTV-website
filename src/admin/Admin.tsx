@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';import {CFG,Items} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Overview from './Overview';import Account from './Account';import {Pw,KeyBox} from './Pw';
+import {useCallback,useEffect,useState} from 'react';import {CFG,Items} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Overview from './Overview';import Account from './Account';import Policy from './Policy';import {Pw,KeyBox} from './Pw';
 type Status='pending'|'reviewed'|'completed';
 type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];service?:string;budget?:string;contact_method?:string;message:string;status:Status;created_at:string};
 type M={id:number;name:string;email:string;subject:string;message:string;created_at:string};
@@ -41,7 +41,7 @@ return(<main className="page"><h1>Mot de passe oublié</h1>
 const NAVG:[string,[string,string][]][]=[
  ['Pilotage',[['o','Aperçu'],['q','Demandes de devis'],['m','Messages']]],
  ['Contenus',Object.entries(CFG).map(([k,v])=>[k,v.label] as [string,string])],
- ['Site',[['s','Coordonnées'],['cr','Créatifs'],['p','Tarifs'],['pt','Partenaires'],['ph','Photos et vidéos du site']]],
+ ['Site',[['s','Coordonnées'],['pe','Politique éditoriale'],['cr','Créatifs'],['p','Tarifs'],['pt','Partenaires'],['ph','Photos et vidéos du site']]],
  ['Compte',[['a','Mon compte']]]];
 function Panel({onOut}:{onIn?:void;onOut:()=>void}){
 const [tab,setTab]=useState<string>('o'),[qs,setQs]=useState<Q[]>([]),[ms,setMs]=useState<M[]>([]),[flt,setFlt]=useState<'all'|Status>('all'),[del,setDel]=useState<number|null>(null),[err,setErr]=useState('');
@@ -71,7 +71,7 @@ return(<main className="page adm"><header className="adm-h"><div><p className="l
 {del===q.id?<><button className="btn line" onClick={()=>act(()=>api('/api/admin/quotes/'+q.id,'DELETE'))}>Confirmer la suppression</button><button className="btn line" onClick={()=>setDel(null)}>Annuler</button></>:<button className="btn line" onClick={()=>setDel(q.id)}>Supprimer</button>}</div></details>))}</>}
 {tab in CFG&&<Items type={tab}/>}
 {tab==='m'&&<>{!ms.length&&<p className="note">Aucun message pour le moment.</p>}{ms.map(m=>(<details key={m.id} className="row"><summary><strong>{m.subject}</strong> · {m.name} · {m.created_at}</summary><p><a href={'mailto:'+m.email}>{m.email}</a></p><p>{m.message}</p></details>))}</>}
-{tab==='s'&&<Settings/>}{tab==='cr'&&<Creatives/>}{tab==='p'&&<Prices/>}{tab==='pt'&&<Partners/>}{tab==='ph'&&<Slots/>}{tab==='a'&&<Account onOut={onOut} onKey={()=>setNoKey(false)}/>}
+{tab==='s'&&<Settings/>}{tab==='pe'&&<Policy/>}{tab==='cr'&&<Creatives/>}{tab==='p'&&<Prices/>}{tab==='pt'&&<Partners/>}{tab==='ph'&&<Slots/>}{tab==='a'&&<Account onOut={onOut} onKey={()=>setNoKey(false)}/>}
 </div></div></main>)}
 export default function Admin(){const [auth,setAuth]=useState<boolean|null>(null);
 useEffect(()=>{api('/api/admin/me').then(()=>setAuth(true)).catch(()=>setAuth(false))},[]);

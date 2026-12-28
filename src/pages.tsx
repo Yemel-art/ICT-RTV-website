@@ -1,5 +1,8 @@
 import {useEffect,useState} from 'react';import type {Lang,PageKey} from './i18n/routes';import {path} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';
 import {CATS,PKGS,EXTRA,fcfaFull,DEFAULTS} from './data/services';import {usePrices} from './data/prices';import {QuoteForm,ContactForm} from './components/Forms';import L from './components/L';import {useSlots,SlotImg} from './slots';import {NewsList} from './News';import {Events,Podcasts,Team,Shows,Radio} from './Content';import {ContactInfo,About,Soon} from './Info';import Split from './Split';import {MediaPage} from './Sides';import {ProductionPage} from './Production';
+import {bootHere} from './boot';import Breadcrumb from './components/Breadcrumb';import NotFound from './components/NotFound';
+function PolicyPage({lang}:{lang:Lang}){const p=bootHere()?.policyPage,text=p?.lang===lang?p?.text:'';if(!text)return <NotFound lang={lang}/>;
+ return(<main id="main" className="page policy"><Breadcrumb items={[{name:NAV[lang].home,to:path('home',lang)},{name:NAV[lang].policy}]}/><p className="label">ICT.RTV</p><h1>{NAV[lang].policy}</h1>{text.split(/\n{2,}/).map((para:string,i:number)=><p key={i}>{para}</p>)}</main>)}
 const X={en:{tag:'We capture your moments. We preserve your memories.',// official wording
  tagFr:'Nous capturons vos moments. Nous préservons vos souvenirs.',/* DRAFT translation, to review */
  note:'All prices are starting prices and may vary depending on the nature, duration and specific requirements of the event. Additional services or special requests may attract additional charges. Clients are encouraged to contact ICT.RTV for a personalised quotation.',
@@ -21,6 +24,7 @@ if(k==='home')return null;
 if(k==='services')return <ServicesPage lang={lang}/>;
 if(k==='production')return <ProductionPage lang={lang}/>;if(k==='media')return <MediaPage lang={lang}/>;
 if(k==='news')return <NewsList lang={lang}/>;
+if(k==='policy')return <PolicyPage lang={lang}/>;
 
 if(k==='events')return <Events lang={lang}/>;if(k==='podcasts')return <Podcasts lang={lang}/>;if(k==='team')return <Team lang={lang}/>;if(k==='tv')return <Shows lang={lang}/>;
 if(k==='about')return <About lang={lang}/>;if(k==='radio')return <Radio lang={lang}/>;if(k==='music')return <Soon k='music' lang={lang}/>;

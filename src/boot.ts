@@ -2,8 +2,9 @@
    (slots, settings, partners, hero videos, prices, Créatifs texts, items, chapters) in a non-executable
    JSON data block (#ict-init). On the first render the hooks read it synchronously, so the browser HTML
    and the hydrated React tree are identical and no /api round-trip is needed for the first screen. */
-import type {Slot} from './slots';
-export type BootItem={id:number;slug:string;published?:boolean;date:string|null;media:{id?:number;path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
+import type {Slot} from './slots';import type {Lang} from './i18n/routes';
+export type BootAuthor={slug:string;name:string;role?:{fr:string;en:string};bio?:{fr:string;en:string};media?:{id?:number;path:string;thumb?:string|null;credit?:string}|null};
+export type BootItem={id:number;slug:string;published?:boolean;date:string|null;updated_at?:string|null;media:{id?:number;path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor};
 export type BootPartner={name:string;path:string|null;thumb?:string|null};
 export type Boot={
  path?:string;
@@ -18,6 +19,10 @@ export type Boot={
  items?:Record<string,BootItem[]>;
  item?:BootItem|null;
  chapters?:{shows:BootItem[];radio:BootItem[];news:BootItem[];events:BootItem[];podcasts:BootItem[];team:BootItem[];stats:BootItem[];slots:Record<string,Slot>};
+ authorPage?:{author:BootAuthor;items:BootItem[]};
+ policyPage?:{lang:Lang;text:string};
+ flags?:{policy:{fr:boolean;en:boolean}};
+ notFound?:boolean;
 };
 let serverBoot:Boot|null=null,clientBoot:Boot|null|undefined;
 export function setServerBoot(b:Boot|null){serverBoot=b}
