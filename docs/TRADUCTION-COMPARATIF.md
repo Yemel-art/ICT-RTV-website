@@ -2,7 +2,9 @@
 
 **Lot 6 — document d'aide à la décision. Consulté le 28 décembre 2026.**
 
-Aucun service n'est installé, aucun compte n'est créé, aucune clé n'est demandée à ce stade. Ce comparatif sert à décider si le lot 6 est codé, et avec quel fournisseur.
+> **Décision du 28 décembre 2026 : lot 6 abandonné.** Aucune API de traduction n'est retenue : pas de bouton « Traduire », pas de clé, aucun code lié. La traduction FR/EN reste manuelle. Ce document est conservé uniquement comme archive.
+
+Aucun service n'est installé, aucun compte n'est créé, aucune clé n'est demandée. Ce comparatif servait à décider si le lot 6 était codé, et avec quel fournisseur.
 
 ## Ce dont ICT.RTV a besoin
 

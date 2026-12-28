@@ -21,7 +21,7 @@ La refonte garde **la direction artistique, toutes les fonctionnalités et toute
 3. **Lot 3** — Nettoyage des métadonnées à l'envoi et des fichiers existants (images, vidéos, audios).
 4. **Lot 4** — Rôles administrateur principal / stagiaire, circuit de validation, versions en ligne protégées, historique.
 5. **Lot 5** — Éditeur d'article dédié (TipTap), assainissement XSS, rendu SSR, anciens articles conservés.
-6. **Lot 6** — Traduction assistée FR↔EN, uniquement si un service convient (comparatif joint).
+6. **Lot 6** — Traduction assistée FR↔EN : **abandonné** (décision du 28/12/2026 : pas d'API de traduction, pas de bouton « Traduire », pas de clé, aucun code lié ; la traduction FR/EN reste manuelle).
 
 Les maquettes montrent l'état cible ; elles utilisent des **données fictives** et ne préjugent pas des chiffres réels de production.
 
@@ -72,7 +72,7 @@ Constats :
 |---|---|---|
 | Authentification | `admin_users` (e-mail, mot de passe scrypt, clé de récupération), sessions 8 h (`sessions.token_hash`, cookie `sid` httpOnly, sameSite strict, secure si `COOKIE_SECURE=true`) | Pas de rôle, pas de nom affiché, pas de journal |
 | Protection CSRF | `preHandler` : session obligatoire (401) + en-tête `X-Requested-With: ict-admin` pour toute méthode ≠ GET (403) sur `/api/admin/*` | À conserver et à tester pour chaque nouvelle route |
-| Limitation de débit | login 5/min, recover 5/min, devis/contact 10/min | Prévoir une limite sur la traduction (lot 6) |
+| Limitation de débit | login 5/min, recover 5/min, devis/contact 10/min | À conserver ; aucune limite de traduction (lot 6 abandonné) |
 | En-têtes | CSP, `nosniff`, `frame DENY`, HSTS conditionnel, `X-Robots-Tag: noindex` sur `/admin` et `/api/` | À ne pas affaiblir ; le HTML enrichi ne doit pas imposer de styles en ligne |
 | Comptes | Création/suppression par tout admin connecté + mot de passe actuel redemandé pour les actions sensibles | Réservé à l'administrateur principal ; protéger le dernier admin |
 | Médias | Envoi brut, pas de route de suppression, pas de contrôle d'usage, pas de nettoyage | Médiathèque, pipeline unique de nettoyage, suppression bloquée si utilisé |
@@ -110,7 +110,7 @@ Constats :
 | `server/media.ts` (nouveau) | `processUpload()`, détection de type, sharp/ffmpeg, dérivés, doublons, usages, dossiers, tags |
 | `server/items.ts` (nouveau) | Liste, lecture publique, validation, workflow, instantané en ligne, historique |
 | `server/sanitize.ts` (nouveau) | Assainissement HTML côté serveur (enregistrement, publication et rendu SSR) |
-| `server/translate.ts` (nouveau, lot 6) | Appel du fournisseur de traduction, protection des noms propres, clé côté serveur |
+| ~~`server/translate.ts`~~ | Non réalisé : lot 6 abandonné (aucun service de traduction, aucun code lié) |
 | `server/audit.ts` (nouveau) | `item_history` et `activity_log` |
 | `server/db.ts` + `server/schema.sql` | Schéma et migrations versionnées (`schema_migrations`) |
 | `src/admin/Admin.tsx` | Coquille, 6 entrées, garde d'accès selon le rôle |
@@ -131,7 +131,7 @@ Dépendances nouvelles envisagées (aucune installée à ce stade) :
 - TipTap 2 et ses extensions nécessaires (lot 5) ; le paquet exact et la version seront figés au démarrage du lot.
 - `sanitize-html` côté serveur (lot 5).
 - Pour ffmpeg : ajout de `ffmpeg` au Dockerfile **ou** binaires `ffmpeg-static` / `ffprobe-static` — décision et vérification au lot 3 (voir § 9 et questions).
-- Aucun SDK n'est nécessaire pour la traduction : un appel HTTP côté serveur suffit (lot 6).
+- Traduction : lot 6 abandonné, aucun SDK ni service externe ; la traduction FR/EN reste manuelle.
 
 ### 3.3 Schéma de flux
 
@@ -261,7 +261,7 @@ Les comptes existants deviennent administrateurs principaux. La création d'un c
 | `GET /api/admin/slots`, `/settings`, `/prices`, `/production-content`, `/partners`, `/hero`, `/editorial-policy` | Non | Oui (lecture seule, utile pour Pages du site et les choix de photos) | Oui |
 | `PUT /api/admin/slots/:id`, `/settings`, `/prices`, `/production-content`, `/partners`, `/hero`, `/editorial-policy` | Non | **403** | Oui |
 | `/api/admin/quotes*`, `/api/admin/messages*` | Non | **403** | Oui |
-| `POST /api/admin/translate` (lot 6, si activé) | Non | Oui (contenus qu'il peut éditer) | Oui |
+| ~~`POST /api/admin/translate`~~ | — | — | — | Non créé : lot 6 abandonné (traduction manuelle). |
 
 Toutes les méthodes autres que GET exigent déjà `X-Requested-With: ict-admin` ; chaque nouvelle route le vérifie via le même `preHandler`. Les tests d'autorisation couvriront chaque ligne de cette matrice (401 sans session, 403 mauvais rôle, 403 contenu d'autrui, 404/403 sans fuite d'information).
 
@@ -296,7 +296,7 @@ Précisions :
   - rubrique et auteur choisis ;
   - couverture présente, format 16:9, au moins 1200 × 675 px (règle actuelle des actualités), texte alternatif FR/EN et crédit ;
   - au moins une source valide pour une actualité (règle actuelle : nom ou titre, URL facultative en https) ;
-  - pour le lot 5 : aucun champ marqué « À relire » (traduction non validée) ;
+  - aucun champ « À relire » (lot 6 abandonné : la traduction FR/EN est saisie manuellement) ;
   - les contenus déjà publiés avant la refonte ne sont pas revalidés rétroactivement.
 - **Historique** : chaque transition écrit une ligne dans `item_history` (qui, quoi, quand, commentaire) et une ligne dans `activity_log`. L'éditeur affiche l'historique du contenu ; le tableau de bord affiche les dernières activités.
 
@@ -462,15 +462,11 @@ Chaque lot est développé et validé sur une branche/commits dédiés, sans fus
 - **Critères d'acceptation** : tous les outils demandés fonctionnent, aucun outil interdit, XSS neutralisé à l'enregistrement et au rendu, liens discrets et accessibles, anciens articles inchangés et modifiables.
 - **Retour arrière** : code précédent ; les articles restés en `text` s'affichent comme avant ; sauvegarde base avant migration.
 
-### Lot 6 — Traduction assistée (conditionnel)
+### Lot 6 — Traduction assistée : ABANDONNÉ (décision du 28/12/2026)
 
-- **Pré-requis** : décision sur le fournisseur après lecture de `docs/TRADUCTION-COMPARATIF.md` et validation du budget/moyen de paiement depuis le Cameroun. **Si aucun service ne convient, ce lot n'est pas codé.**
-- **Contenu** :
-  - `server/translate.ts` : clé et fournisseur uniquement côté serveur (`TRANSLATE_PROVIDER`, clé en variable d'environnement), limite de débit, limites de taille, erreurs lisibles, journalisation sans secret.
-  - Bouton « Traduire » dans l'éditeur : préremplit titre, extrait, corps (mise en forme et liens conservés), légendes et alt ; les noms propres et « ICT.RTV » sont protégés par une liste de termes à ne pas traduire (glossaire) et des jetons de remplacement.
-  - Résultat marqué « À relire » ; jamais publié automatiquement ; validation requise avant soumission/publication ; si le texte cible a été saisi ou modifié à la main, confirmation explicite obligatoire avant remplacement ; si la langue source change après traduction, la cible repasse « À relire ».
-- **Tests** : fournisseur simulé (pas d'appel payant en test), structure HTML conservée, glossaire respecté, non-écrasement d'un texte manuel sans confirmation, blocage de publication tant qu'un champ est « À relire », aucune clé dans le bundle ni les réponses réseau.
-- **Retour arrière** : fonctionnalité derrière un drapeau de configuration ; la désactiver suffit à revenir à la traduction manuelle.
+- **Décision utilisateur** : pas d'API de traduction. La traduction FR/EN reste **manuelle** (deux champs par langue, comme aujourd'hui).
+- **Conséquence** : ni bouton « Traduire », ni clé, ni fournisseur, ni variable d'environnement, ni route `POST /api/admin/translate`, ni fichier `server/translate.ts`, ni code lié. Le comparatif `docs/TRADUCTION-COMPARATIF.md` est conservé uniquement comme archive.
+- **Ce qui reste en vigueur** : FR obligatoire, EN facultatif mais publié uniquement si la version anglaise est complète (décision du § 13, question 7, appliquée au lot 4).
 
 ---
 
@@ -480,7 +476,7 @@ Pour chaque lot :
 
 1. **Build** : `npm run build` sans erreur TypeScript ni Vite ; vérification SSR.
 2. **Base** : migration appliquée sur une copie de la base locale et une copie de la base de production ; `PRAGMA integrity_check` ; comparaison des compteurs avant/après.
-3. **Tests API automatisés** : scripts Node exécutés sur un serveur de test et une base temporaire (droits, validation, workflow, médias, assainissement, traduction simulée).
+3. **Tests API automatisés** : scripts Node exécutés sur un serveur de test et une base temporaire (droits, validation, workflow, médias, assainissement).
 4. **Navigateur** : Playwright (Chromium), captures ordinateur 1440 px et mobile 390 px dans `docs/refonte/lotN/shots/`, 0 erreur console, 0 débordement horizontal ; parcours clavier.
 5. **Accessibilité** : axe-core (déjà présent en devDependency), contraste AA, libellés explicites, focus visible, `aria-*` sur les composants interactifs.
 6. **Non-régression publique** : pages FR/EN, API publiques, sitemaps, RSS, JSON-LD, redirections et 404 inchangés ; vérification après chaque lot.
@@ -523,9 +519,9 @@ Pour chaque lot :
 | sharp sur `node:22-bookworm-slim` | Build ou exécution | Prébuilt glibc attendu ; vérifier au build du lot 3 ; solution de repli à valider |
 | Nettoyage des fichiers existants | Références cassées, perte d'originaux | Dry-run, rapport, sauvegarde, réécriture transactionnelle, archivage hors `uploads/` |
 | XSS via collage ou HTML | Faille sur le site public | Assainissement serveur à l'enregistrement et au SSR, schéma TipTap restreint, corpus de tests |
-| Publication accidentelle d'une révision ou d'une traduction | Article en ligne non validé | Lecture publique uniquement sur `live_*`, publication admin seulement, drapeau « À relire » bloquant |
+| Publication accidentelle d'une révision | Article en ligne non validé | Lecture publique uniquement sur `live_*`, publication admin seulement |
 | Déploiement automatique de `main` | Mise en ligne non désirée | Aucune fusion sans accord ; travail sur `refonte-admin` ; retour arrière préparé |
-| Traduction : coût, quota, clé, données envoyées à un tiers | Lot 6 | Comparatif joint, clé serveur, plafond/limite, feature flag, décision utilisateur ; sinon lot reporté |
+| Traduction : coût, quota, clé, données envoyées à un tiers | Sans objet | Lot 6 abandonné : aucune API, aucune clé, aucune donnée envoyée à un tiers ; traduction manuelle |
 | Conflits d'édition simultanée | Perte de texte | Verrou optimiste `rev`, message 409, alerte avant de quitter |
 
 ---
@@ -541,7 +537,7 @@ Pour chaque lot :
 7. **Slug** : OK pour verrouiller le slug dès la première publication (recommandé pour ne jamais changer une URL publique) ?
 8. **Validation bilingue** : faut-il exiger FR **et** EN complets pour soumettre/publier (proposé, hors contenus déjà publiés), ou FR seulement avec EN recommandé ?
 9. **Messages** : OK pour ajouter `handled_at` aux messages de contact afin que le tableau de bord distingue les messages à traiter ?
-10. **Traduction (lot 6)** : après le comparatif joint, quel fournisseur retenez-vous (Google Cloud Translation, LibreTranslate auto-hébergé, autre) et le paiement depuis le Cameroun est-il possible ? Sans réponse adaptée, le lot 6 est reporté.
+10. **Traduction (lot 6)** : **tranché le 28/12/2026 — lot abandonné.** Pas d'API de traduction, pas de bouton « Traduire », pas de clé, aucun code lié ; la traduction FR/EN reste manuelle.
 11. **Hors refonte, toujours en attente** : textes FR/EN de la politique éditoriale, ID GA4 (`G-…`) et propriété/DNS TXT Search Console.
 12. **Fusion/déploiement** : confirmez-vous la livraison lot par lot sur `refonte-admin`, puis fusion sur `main` (déploiement automatique) uniquement après votre accord explicite pour chaque lot ?
 
@@ -553,5 +549,5 @@ Pour chaque lot :
 - `docs/mockups/dashboard.html`, `editor.html`, `media.html`, `pages.html` : maquettes statiques (données fictives).
 - `docs/mockups/assets/mockups.css` : styles des maquettes (jetons de la direction artistique).
 - `docs/mockups/shots/` : captures `dashboard-1440.png`, `dashboard-390.png`, `editor-1440.png`, `editor-390.png`, `editor-full-1440.png`, `editor-full-390.png`, `media-1440.png`, `media-390.png`, `media-fiche-390.png`, `pages-1440.png`, `pages-390.png`, `index-1440.png`.
-- `docs/TRADUCTION-COMPARATIF.md` : comparaison des services de traduction (coût, quota gratuit, disponibilité depuis le Cameroun, clé serveur), consultée le 28/12/2026.
+- `docs/TRADUCTION-COMPARATIF.md` : comparaison des services de traduction, consultée le 28/12/2026 — **archive** : lot 6 abandonné, aucun service retenu.
 - Documents existants à jour : `docs/DESIGN-SYSTEM.md`, `docs/MEDIA-SLOTS.md`, `docs/SEO-DISCOVER.md`, `docs/TEST-REPORT.md`.
