@@ -2,8 +2,8 @@
    1. Ken Burns: large photos zoom in very slowly (scale 1 → 1.09 over ~24s, then back), each with its own start point
       so they never move in sync. Only photos on screen move. Uses the CSS `scale` property, so it adds to any
       GSAP transform already on the photo (scroll drifts, parallax). The film grain itself is pure CSS (tokens.css).
-   2. Tone: the page background eases between Night and deep, flat violet tones chapter by chapter (home, show pages).
-   prefers-reduced-motion: no zoom, and the background stays Night. */
+   2. Tone: the page background stays pure black on every page/chapter (no violet tint).
+   prefers-reduced-motion: no zoom, and the background stays black. */
 import gsap from 'gsap';
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -18,8 +18,8 @@ take(document);mo=new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEa
 mo.observe(document.body,{childList:true,subtree:true})}
 export function stopFilm(){io?.disconnect();mo?.disconnect();io=mo=null}
 
-/* Tones. GUESS: deep violets mixed from ICT Violet #7833D8 into Night (roughly 8-14%), flat, no gradients. */
-export const TONE={night:'#0C0C0E',violet:'#150D22',violetDeep:'#1A0F2C',plum:'#120C1B',red:'#1E0B0C',rose:'#200C18'};
+/* Tones. The page background is pure black everywhere; the keys are kept so pages/shows can still call setTone. */
+export const TONE={night:'#000000',violet:'#000000',violetDeep:'#000000',plum:'#000000',red:'#000000',rose:'#000000'};
 /** Ease the page background to a tone (1.2s). Skipped when the page already targets that tone
     (the initial Night tint is in CSS): avoids a GSAP tween and a full style read on first paint. */
 let toneTarget:string=TONE.night;

@@ -1,7 +1,7 @@
 /* Dot-grid wave backdrop (Dec 2026) — the background the client designed in AIDesigner, rebuilt as a
    self-contained React component: same WebGL shader and parameters (dot grid, slow diagonal wave, magnetic lens +
    ripple under the pointer), no external script, no network call, no watermark.
-   Colours are the brand's Lilac (#C29BFF) and ICT Violet (#7833D8); background is Night (#0C0C0E) instead of the
+   Colours are the brand's Lilac (#C29BFF) and ICT Violet (#7833D8); background is pure black (#000000) instead of the
    demo's navy so it stays on the v1.2 charte. Rendered by App as a fixed layer (.fx, z-index -1, #root is an
    isolated stacking context) on the 3 big pages only: Accueil, Production and Média. Other pages and the admin
    dashboard get the static dotted layer instead (no animation).
@@ -112,7 +112,7 @@ function initWave(cv:HTMLCanvasElement,colors:string[],bg:string,bgAlpha:number,
   cv.removeEventListener('webglcontextlost',onLost);cv.removeEventListener('webglcontextrestored',onRestored);ro?.disconnect()};
 }
 
-export default function DotGridWave({colors=['#c29bff','#7833d8'],bg='#0c0c0e',bgAlpha=.11,spacing=.27,dotSize=.23,waveScale=.92,waveSpeed=.27,angle=41,falloff=1,mouse=.27,className}:DotGridWaveProps){
+export default function DotGridWave({colors=['#c29bff','#7833d8'],bg='#000000',bgAlpha=.11,spacing=.27,dotSize=.23,waveScale=.92,waveSpeed=.27,angle=41,falloff=1,mouse=.27,className}:DotGridWaveProps){
 const ref=useRef<HTMLCanvasElement>(null);
 useEffect(()=>{
  const cv=ref.current;if(!cv)return;

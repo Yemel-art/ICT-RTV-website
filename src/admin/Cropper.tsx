@@ -65,7 +65,7 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
  const confirm=async()=>{const img=imgRef.current;if(!img||!sAbs||busy||tooSmall)return;setBusy(true);setErr('');
   try{const cv=document.createElement('canvas');cv.width=ow;cv.height=oh;const ctx=cv.getContext('2d');if(!ctx)throw new Error('ctx');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   if(!logo){ctx.fillStyle='#0c0c0e';ctx.fillRect(0,0,ow,oh);}/* JPEG: no alpha, Night behind any transparent area; logo: PNG keeps transparency */
+   if(!logo){ctx.fillStyle='#000000';ctx.fillRect(0,0,ow,oh);}/* JPEG: no alpha, black behind any transparent area; logo: PNG keeps transparency */
    const ix=(nat.w-cw)/2-off.x/sAbs,iy=(nat.h-ch)/2-off.y/sAbs;
    if(logo){/* visible part of the logo, centred in the frame with transparent margins when it does not fill the canvas */
     const x0=Math.max(0,ix),y0=Math.max(0,iy),x1=Math.min(nat.w,ix+cw),y1=Math.min(nat.h,iy+ch);
