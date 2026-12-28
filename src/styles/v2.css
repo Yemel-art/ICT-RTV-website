@@ -8,8 +8,15 @@
    ========================================================================== */
 
 :root{
+  /* Élévation dark mode : plus une surface est au-dessus (proche), plus elle est claire.
+     Niveau 0 = fond de page le plus sombre (--night) → Niveau 1 = cartes (--v2-card, survol --v2-card-2)
+     → Niveau 2 = surfaces flottantes : pop-ups, dialogues, menu plein écran, bandeau (--v2-pop). */
   --v2-card:#13131A;
   --v2-card-2:#1A1A22;
+  --v2-pop:#23232E;
+  --v2-pop-2:#2E2E3B;
+  --v2-line-pop:#3D3D4C;
+  --sh-pop:0 18px 48px rgba(0,0,0,.62);
   --r-photo:18px;
   --r-card:24px;
   --r-pill:999px;
@@ -121,8 +128,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 
 /* Listes : news (cartes verticales) */
 .news{max-width:1080px;gap:24px;margin-top:2rem}
-.news article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:26px;transition:transform .4s var(--ease-v2),box-shadow .4s var(--ease-v2)}
-.news article:hover{transform:translateY(-2px);box-shadow:var(--sh-shadow,var(--sh-soft))}
+.news article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:26px;transition:transform .4s var(--ease-v2),box-shadow .4s var(--ease-v2),background-color .4s var(--ease-v2)}
+.news article:hover{transform:translateY(-2px);box-shadow:var(--sh-shadow,var(--sh-soft));background:var(--v2-card-2)}
 .news article img{margin:0 0 20px;aspect-ratio:16/9;border-radius:0}
 .news article>p,.news article>h2{margin-left:28px;margin-right:28px}
 .news article>.label{margin-top:0}
@@ -141,8 +148,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 .pod-feat .vid,.pod-feat .vid-poster,.pods .vid,.pods .vid-poster{border-radius:var(--r-photo);overflow:hidden}
 .pod-feat h2{font:800 clamp(1.7rem,3.6vw,2.8rem)/1 var(--f-main);letter-spacing:-.02em}
 .pods{gap:24px}
-.pods article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:22px;transition:transform .4s var(--ease-v2)}
-.pods article:hover{transform:translateY(-2px)}
+.pods article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:22px;transition:transform .4s var(--ease-v2),background-color .4s var(--ease-v2)}
+.pods article:hover{transform:translateY(-2px);background:var(--v2-card-2)}
 .pods article .vid{aspect-ratio:16/10;border-radius:0}
 .pods article>.label,.pods article>h2,.pods article>p{margin-left:22px;margin-right:22px}
 .pods article>.label{margin-top:16px}
@@ -150,8 +157,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 
 /* Équipe : cartes */
 .team{gap:24px}
-.team article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:24px;transition:transform .4s var(--ease-v2)}
-.team article:hover{transform:translateY(-2px)}
+.team article{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:24px;transition:transform .4s var(--ease-v2),background-color .4s var(--ease-v2)}
+.team article:hover{transform:translateY(-2px);background:var(--v2-card-2)}
 .team article>span.label,.team article>h2,.team article>p,.team article>a{margin-left:22px;margin-right:22px}
 .team article>span.label{display:block;margin-top:16px}
 .team h2{font:800 1.25rem/1.2 var(--f-main);margin:.4rem 22px .3rem}
@@ -238,8 +245,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 .pr-sub{color:var(--chalk-soft);opacity:1}
 .pr-about-ph{border-top:0;border-radius:var(--r-card);box-shadow:var(--sh-card)}
 .pr-tags li{border-radius:var(--r-pill);padding:.55em .9em;background:rgba(245,243,238,.02);font-size:.88rem}
-.pr-svc{border:0;border-top:0;border-radius:var(--r-card);background:var(--v2-card);box-shadow:var(--sh-card);overflow:hidden;transition:transform .5s var(--ease-long),box-shadow .5s var(--ease-long)}
-.pr-svc:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,.6)}
+.pr-svc{border:0;border-top:0;border-radius:var(--r-card);background:var(--v2-card);box-shadow:var(--sh-card);overflow:hidden;transition:transform .5s var(--ease-long),box-shadow .5s var(--ease-long),background-color .5s var(--ease-long)}
+.pr-svc:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,.6);background:var(--v2-card-2)}
 .pr-svc-ph img{transition:transform .6s var(--ease-long)}
 .pr-svc:hover .pr-svc-ph img{transform:scale(1.04)}
 .pr-svc-n{background:rgba(12,12,14,.65);backdrop-filter:blur(10px);border-radius:var(--r-pill);padding:.4em .7em}
@@ -273,8 +280,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 .pr-filters button[aria-pressed=true]{background:var(--chalk);border-color:var(--chalk);color:var(--night)}
 .pr-work-ph{border-top:0;border-radius:var(--r-photo);overflow:hidden}
 .pr-work-it:hover .pr-work-ph{border-top-color:transparent}
-.pr-work-it{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:4px;transition:transform .4s var(--ease-v2)}
-.pr-work-it:hover{transform:translateY(-2px)}
+.pr-work-it{background:var(--v2-card);border-radius:var(--r-card);overflow:hidden;box-shadow:var(--sh-card);padding-bottom:4px;transition:transform .4s var(--ease-v2),background-color .4s var(--ease-v2)}
+.pr-work-it:hover{transform:translateY(-2px);background:var(--v2-card-2)}
 .pr-work-ph{border-radius:0}
 .pr-work-f figcaption{padding:12px 16px}
 .pr-work-b{background:rgba(12,12,14,.7);backdrop-filter:blur(10px);border-radius:var(--r-pill)}
@@ -337,11 +344,18 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
   .author-ph{max-width:150px}
 }
 
+/* ---------- Élévation dark mode : surfaces flottantes (niveau 2, plus claires que les cartes) ---------- */
+/* Menu plein écran (role=dialog) : fond plus clair que les cartes, bordures et motif adaptés au niveau 2. */
+.menu{background:var(--v2-pop);background-image:radial-gradient(rgba(245,243,238,.05) 1px,transparent 1px);background-size:24px 24px;--line:var(--v2-line-pop)}
+/* Dialogue de recadrage admin : surface la plus haute, arrondie comme les cartes, ombre portée. */
+.cr-ov{background:rgba(8,8,10,.86)}
+.cr{background:var(--v2-pop);border-color:var(--v2-line-pop);border-top-color:var(--violet);border-radius:var(--r-card);box-shadow:var(--sh-pop);--line:var(--v2-line-pop)}
+
 /* Bandeau de consentement GA4 (Accepter / Refuser au même niveau ; aucun script avant acceptation) */
-.consent{position:fixed;left:16px;right:16px;bottom:18px;z-index:400;margin:0 auto;max-width:780px;background:var(--v2-card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh-soft);padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between}
+.consent{position:fixed;left:16px;right:16px;bottom:18px;z-index:400;margin:0 auto;max-width:780px;background:var(--v2-pop);border:1px solid var(--v2-line-pop);border-radius:var(--r-card);box-shadow:var(--sh-pop);padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between}
 .consent-t{margin:0;flex:1 1 340px;font:500 .9rem/1.55 var(--f-main);color:var(--chalk-soft)}
 .consent-a{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.consent-btn{appearance:none;cursor:pointer;background:transparent;color:var(--chalk);border:1px solid var(--line);border-radius:var(--r-pill);padding:.72em 1.25em;font:700 .82rem/1 var(--f-main);letter-spacing:.02em;transition:background-color .25s var(--ease-v2),border-color .25s var(--ease-v2),color .25s var(--ease-v2)}
-.consent-btn:hover,.consent-btn:focus-visible{border-color:var(--violet);background:var(--v2-card-2);outline:0}
+.consent-btn{appearance:none;cursor:pointer;background:transparent;color:var(--chalk);border:1px solid var(--v2-line-pop);border-radius:var(--r-pill);padding:.72em 1.25em;font:700 .82rem/1 var(--f-main);letter-spacing:.02em;transition:background-color .25s var(--ease-v2),border-color .25s var(--ease-v2),color .25s var(--ease-v2)}
+.consent-btn:hover,.consent-btn:focus-visible{border-color:var(--violet);background:var(--v2-pop-2);outline:0}
 
 .article .art-lead{font:500 1.12rem/1.65 var(--f-main);color:var(--chalk-soft);margin:0 0 1rem;max-width:62ch}
