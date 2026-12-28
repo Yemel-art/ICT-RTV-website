@@ -1,7 +1,7 @@
 /* Sélecteur de médiathèque (lot 2): réutilise un fichier existant sans nouvel envoi (couvertures d'actualités,
    photos des pages du site, « Utiliser dans… »). Recherche + grille ; Échap ferme ; clic = sélection. */
 import {useEffect,useState} from 'react';
-type M={id:number;kind:string;path:string;thumb:string|null;title:string;credit:string;width:number|null;height:number|null;folderName:string|null};
+type M={id:number;kind:string;path:string;thumb:string|null;title:string;credit:string;altFr?:string;altEn?:string;width:number|null;height:number|null;folderName:string|null};
 const H={'X-Requested-With':'ict-admin'};
 export default function MediaPicker({open,onClose,onPick,title='Choisir une photo dans la médiathèque',kind='image'}:{open:boolean;onClose:()=>void;onPick:(m:M)=>void;title?:string;kind?:string}){
  const [q,setQ]=useState(''),[list,setList]=useState<M[]|null>(null),[err,setErr]=useState('');

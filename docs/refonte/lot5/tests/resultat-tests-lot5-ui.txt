@@ -1,0 +1,34 @@
+  ok  Barre dÔÇÖoutils : tous les outils demand├®s pr├®sents
+  ok  Barre dÔÇÖoutils : aucun tableau, barr├® ni justification
+  ok  ├ëditeur : couverture choisie depuis la m├®diath├¿que
+  ok  ├ëditeur : lien ajout├® sur le texte s├®lectionn├®
+  ok  ├ëditeur : image ins├®r├®e entre paragraphes avec l├®gende et cr├®dit
+  ok  ├ëditeur : s├®parateur et alignement centr├®
+  ok  Correcteur orthographique actif par d├®faut (spellcheck=true)
+  ok  Correcteur orthographique d├®sactivable
+  ok  Collage Word/web nettoy├® (script, table, style, onclick, javascript: retir├®s)
+  ok  ├ëditeur : champ titre vide en anglais (traduction manuelle, EN facultatif)
+  ok  ├ëditeur : retour au fran├ºais, texte conserv├®
+  ok  Enregistrement automatique de la copie de travail (indicateur ┬½ Enregistr├® ├á ÔÇª ┬╗)
+  ok  Panneau : historique mis ├á jour apr├¿s enregistrement
+  ok  Panneau : liste de contr├┤le compl├¿te (7/7)
+  ok  Panneau SEO : adresse publique affich├®e
+  ok  Aper├ºu mobile : titre, sous-titre, gras, image/l├®gende
+  ok  Aper├ºu mobile : cadre 390 px
+  ok  ├ëditeur : publication depuis la barre sup├®rieure ÔåÆ liste mise ├á jour ┬½ Publi├® ┬╗
+  ok  Article enrichi publi├® dans lÔÇÖAPI publique
+  ok  Page publique : HTML enrichi rendu (h2, gras, lien, figure/l├®gende, s├®parateur, alignement)
+  ok  Lien public discret : couleur du texte, soulignement lilas
+  ok  Ancien article texte : ouvrable dans lÔÇÖ├®diteur, paragraphes conserv├®s
+  ok  Ancien article : texte brut et format text conserv├®s apr├¿s ├®dition du titre
+  ok  Ancien article : version publique inchang├®e pendant la r├®vision
+  ok  ├ëditeur mobile 390 : aucun d├®bordement horizontal
+  ok  ├ëditeur mobile : tous les outils accessibles (barre sur plusieurs lignes)
+  ok  ├ëditeur mobile : actions pr├®sentes
+  ok  Stagiaire : ├®diteur complet avec barre dÔÇÖoutils
+  ok  Stagiaire : aucun bouton Publier dans lÔÇÖ├®diteur
+  ok  Stagiaire : bouton ┬½ Demander la publication ┬╗ apr├¿s cr├®ation du brouillon
+  ok  Stagiaire : soumission incompl├¿te bloqu├®e avec la liste des champs manquants
+logs: [["editor-admin", ["console:Executing inline event handler violates the following Content Security Policy directive 'script-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked."]], ["editor-intern", ["console:Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"]]]
+
+R├ëSULTAT: 31 r├®ussis, 0 ├®chou├®s

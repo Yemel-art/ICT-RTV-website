@@ -35,7 +35,7 @@
   ok  Pages : photo existante r├®utilis├®e (aucun nouvel envoi)
   ok  Pages : toujours sur le d├®tail de la page Cr├®atifs
   ok  Pages : aucun fichier ajout├® ├á la m├®diath├¿que
-  ok  R├®daction : couverture choisie depuis la m├®diath├¿que (aper├ºu affich├®)
+  ok  R├®daction : couverture choisie depuis la m├®diath├¿que dans lÔÇÖ├®diteur (aper├ºu affich├®)
   ok  R├®daction : cr├®dit toujours disponible pour un nouvel envoi
   ok  Mobile M├®diath├¿que : aucun d├®bordement horizontal
   ok  Mobile fiche fichier : aucun d├®bordement horizontal

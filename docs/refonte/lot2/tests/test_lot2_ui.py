@@ -188,12 +188,13 @@ try:
     pg.screenshot(path=str(OUT / 'pages-picker-1440.png'))
     # Items : choose cover from mediatheque
     pg.locator('.adm-snav button', has_text='Rédaction').click(); pg.wait_for_selector('.redaction'); pg.wait_for_selector('.item-row-wrap')
-    pg.locator('.red-actions button', has_text='Nouvel article').click(); pg.wait_for_selector('#f-title')
-    pg.get_by_role('button', name='Choisir dans la médiathèque').click(); pg.wait_for_selector('.picker-box')
+    pg.locator('.red-actions button', has_text='Nouvel article').click(); pg.wait_for_selector('.ed'); pg.wait_for_selector('#f-title')
+    pg.locator('.ed-panel').get_by_role('button', name='Choisir une photo').click(); pg.wait_for_selector('.picker-box')
     pg.locator('.picker-box .media-card').first.click(); pg.wait_for_timeout(500)
-    ok(pg.locator('.form.edit .slot-pv img').count() == 1, 'Rédaction : couverture choisie depuis la médiathèque (aperçu affiché)')
-    ok(pg.locator('#cr').is_visible(), 'Rédaction : crédit toujours disponible pour un nouvel envoi')
-    pg.get_by_role('button', name='Annuler').click(); pg.wait_for_selector('.item-row-wrap')
+    ok(pg.locator('.ed-cover img').count() == 1, 'Rédaction : couverture choisie depuis la médiathèque dans l’éditeur (aperçu affiché)')
+    ok(pg.locator('#cr-cover').is_visible(), 'Rédaction : crédit toujours disponible pour un nouvel envoi')
+    pg.once('dialog', lambda d: d.accept())
+    pg.locator('.ed-top-l').get_by_role('button', name='← Retour').click(); pg.wait_for_selector('.item-row-wrap')
     logs.append(('admin', errs))
     stateA = ctx.storage_state(); ctx.close()
     # ================= ADMIN mobile =================

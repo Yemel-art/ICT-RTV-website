@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import MediaPicker from './MediaPicker';import {mediaForm} from './thumb';import {ytId} from '../yt';
+import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import MediaPicker from './MediaPicker';import Editor from './Editor';import {mediaForm} from './thumb';import {ytId} from '../yt';
 type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
 type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;submitted_at?:string|null;hasRevision?:boolean;readOnly?:boolean;media:Media;data:Record<string,any>};
 type AuthorOpt={slug:string;name:string;role?:{fr?:string;en?:string}};
@@ -108,7 +108,7 @@ const action=async(i:Item,path:string,body?:object,okMsg?:string)=>{setBusyId(i.
 const removeItem=async(i:Item)=>{setBusyId(i.id);setErr('');setOk('');try{const r=await call(`/api/admin/items/${type}/${i.id}`,'DELETE');if(!r.ok){fail(r);return}setDelId(null);await load()}catch{setErr('Suppression impossible.')}setBusyId(null)};
 const showHistory=async(i:Item)=>{setErr('');if(hist?.id===i.id){setHist(null);return}try{const r=await call(`/api/admin/items/${type}/${i.id}/history`,'GET');if(!r.ok){fail(r);return}setHist({id:i.id,rows:Array.isArray(r.json)?r.json:[]})}catch{setErr('Historique indisponible.')}};
 const fmtDate=(s?:string|null)=>{if(!s)return '';try{return new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}catch{return s}};
-if(ed)return <Form type={type} item={ed==='new'?null:ed} onDone={()=>{setEd(null);load()}}/>;
+if(ed)return type==='news'?<Editor item={ed==='new'?null:ed} role={role} uid={uid} onDone={()=>{setEd(null);load()}}/>:<Form type={type} item={ed==='new'?null:ed} onDone={()=>{setEd(null);load()}}/>;
 return(<><div className="red-actions"><button className="btn" onClick={()=>setEd('new')}>{type==='news'?'Nouvel article':'+ Ajouter'}</button>{role==='admin'&&type==='news'&&<span className="note">Rédigez un brouillon puis publiez ou soumettez-le à validation.</span>}</div>
 {role==='intern'&&<p className="note">Vos brouillons sont privés. « Demander la publication » envoie le contenu à l’administrateur principal ; il peut le publier ou demander des corrections.</p>}
 {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}{!list.length&&<p className="note">Rien pour le moment.</p>}

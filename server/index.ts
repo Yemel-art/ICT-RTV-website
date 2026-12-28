@@ -3,6 +3,7 @@ import multipart from '@fastify/multipart';import fstatic from '@fastify/static'
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve,PAGES,path as pagePath} from '../src/i18n/routes';import type {Boot} from '../src/boot';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue,hasTranslation} from './editorial';
 import {ytId} from '../src/yt';
+import {sanitizeNewsBodies} from '../src/lib/sanitize';
 import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
 import {validateItemForPublish} from './workflow';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
@@ -274,6 +275,10 @@ function normalizeNews(d:any):string|null{
  if(!getAuthor(d.author))return 'author';
  const cs=cleanSources(d.sources);if(!cs.ok)return 'sources';d.sources=cs.sources;
  if(d.image_alt&&typeof d.image_alt==='object')d.image_alt={fr:String(d.image_alt.fr||'').slice(0,300),en:String(d.image_alt.en||'').slice(0,300)};
+ /* Lot 5 : corps HTML assaini à l'enregistrement (les anciens textes restent en format text). */
+ sanitizeNewsBodies(d);
+ if(d.seo_title&&typeof d.seo_title==='object')d.seo_title={fr:String(d.seo_title.fr||'').slice(0,120),en:String(d.seo_title.en||'').slice(0,120)};
+ if(d.seo_description&&typeof d.seo_description==='object')d.seo_description={fr:String(d.seo_description.fr||'').slice(0,200),en:String(d.seo_description.en||'').slice(0,200)};
  return null}
 const itemLabel=(type:string,d:any)=>{const t=type==='shows'?d?.name:type==='team'?d?.name:type==='stats'?d?.label:d?.title;const s=typeof t==='string'?t:(t?.fr||t?.en||'');return S(s,160)||type};
 /* Full validation (FR required, EN optional); an existing online cover kept unchanged is not re-checked for size. */
@@ -385,9 +390,10 @@ app.post('/api/admin/items/:type/:id/submit',async(req,reply)=>{if(!okType(req,r
 app.post('/api/admin/items/:type/:id/publish',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
  const rev=(req.body as any)?.rev;if(rev!==undefined&&rev!==old.rev)return reply.code(409).send({error:'conflict',rev:old.rev});
- const data=safeParse(old.data);const missing=missingFor(p.type,old,data,old.media_id);
+ const data=safeParse(old.data);if(p.type==='news')sanitizeNewsBodies(data);
+ const missing=missingFor(p.type,old,data,old.media_id);
  if(missing.length)return reply.code(422).send({error:'missing',missing:missing.map(x=>x.code),fields:missing});
- const now=nowIso(),r=db.prepare("UPDATE items SET live_data=data,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,?),published=1,status='published',reviewed_by=?,reviewed_at=?,review_comment=NULL,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(now,u.id,now,u.id,p.id,p.type,old.rev);
+ const now=nowIso(),jdata=JSON.stringify(data),r=db.prepare("UPDATE items SET data=?,live_data=?,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,?),published=1,status='published',reviewed_by=?,reviewed_at=?,review_comment=NULL,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(jdata,jdata,now,u.id,now,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  logHistory(old.id,u.id,'published',old.status,'published',null);logActivity(u,'item.published',p.type,old.id,itemLabel(p.type,data),{revision:!!old.live_at});
  rebuildMediaUsages();return {ok:true,id:old.id,status:'published',rev:old.rev+1}});

@@ -220,6 +220,5 @@ Détail des vérifications : `docs/TEST-REPORT.md` (section SEO / Discover).
 - **Texte FR/EN de la politique éditoriale** : à fournir pour publier la page (actuellement
   brouillon, 404, non liée, hors sitemap).
 - **GA4** : créer la propriété et fournir `G-XXXXXXXXXX` (variable `GA4_MEASUREMENT_ID`).
-- **Search Console** : ajouter l'enregistrement DNS TXT chez GoDaddy (ou fournir le jeton pour
-  `GOOGLE_SITE_VERIFICATION`).
+- **Search Console** : la balise meta fournie (`google-site-verification`, contenu `lzIvNysAmEbWhXZKmrVYI0sD9CV-d9LTgBgkoHpPXLw`) est ajoutée dans `index.html` (`<head>`, avant `<body>`) : présente sur toutes les pages une seule fois. Vérifier la propriété dans Search Console après déploiement (l'ancien jeton par variable `GOOGLE_SITE_VERIFICATION` a été retiré pour éviter un doublon).
 - **Accord explicite** avant fusion dans `main` / déploiement des correctifs finaux.
