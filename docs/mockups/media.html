@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Médiathèque · Administration ICT.RTV</title>
+<link rel="stylesheet" href="assets/mockups.css">
+</head>
+<body class="has-drawer">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L5 21"/></symbol>
+  <symbol id="i-pages" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+      <img src="assets/img/logo.png" alt="">
+      <div><b>ICT.RTV</b><span>Administration</span></div>
+    </a>
+    <nav class="snav" aria-label="Navigation principale">
+      <p class="label snav-lbl">Espace de travail</p>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau de bord</a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="n due" title="3 contenus à valider">3</span></a>
+      <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médiathèque</a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages du site<span class="n due" title="41 emplacements sans photo">41</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Demandes<span class="n due" title="5 demandes en attente">5</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Réglages</a>
+    </nav>
+    <div class="side-spacer"></div>
+    <div class="side-card">
+      <div class="who">
+        <span class="avatar" aria-hidden="true">AN</span>
+        <div><b>Awa Ngo Bell</b><span>Administratrice principale</span></div>
+      </div>
+      <div class="side-links">
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-user"/></svg>Mon compte</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-ext"/></svg>Voir le site</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-out"/></svg>Se déconnecter</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="mtop">
+      <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+        <img src="assets/img/logo.png" alt="">
+        <div><b>ICT.RTV</b><span>Administration</span></div>
+      </a>
+      <div class="mactions">
+        <button class="iconbtn" type="button" aria-label="Recherche dans la médiathèque"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button class="iconbtn" type="button" aria-label="Importer des fichiers"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></button>
+      </div>
+    </header>
+
+    <header class="topbar">
+      <nav class="crumb" aria-label="Fil d'Ariane">
+        <span>Administration</span>
+        <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg>
+        <b>Médiathèque</b>
+      </nav>
+      <div class="gsearch">
+        <svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="gsearch">Recherche globale</label>
+        <input id="gsearch" type="search" placeholder="Rechercher un article, un média, une page…">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <div class="tb-actions">
+        <a class="btn" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-upload"/></svg>Importer</a>
+        <span class="tb-user"><span class="avatar sm" aria-hidden="true">AN</span><span>Awa N.</span></span>
+      </div>
+    </header>
+
+    <main class="content" id="main">
+      <div class="phead med-head">
+        <div>
+          <p class="label">Médiathèque</p>
+          <h1>Médiathèque</h1>
+          <p class="sub">Les visuels et vidéos du site. Chaque fichier est nettoyé à l'import (GPS, appareil, logiciel et dates internes retirés) avant d'être enregistré.</p>
+        </div>
+        <div class="phead-actions">
+          <button class="btn line" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder-plus"/></svg>Nouveau dossier</button>
+          <button class="btn import" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-upload"/></svg>Importer des fichiers</button>
+        </div>
+      </div>
+
+      <div class="med-tools">
+        <div class="med-search">
+          <svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg>
+          <label class="sr" for="med-q">Rechercher dans la médiathèque</label>
+          <input class="input" id="med-q" type="search" placeholder="Rechercher par titre, alt, tag…">
+        </div>
+        <label class="sr" for="med-type">Type de fichier</label>
+        <select class="select" id="med-type"><option>Tous les types</option><option>Images</option><option>Vidéos</option><option>Audios</option></select>
+        <label class="sr" for="med-sort">Trier</label>
+        <select class="select" id="med-sort"><option>Plus récents</option><option>Plus anciens</option><option>Titre A–Z</option><option>Plus utilisés</option></select>
+        <span class="sp"></span>
+        <div class="viewtoggle" role="group" aria-label="Affichage">
+          <button type="button" aria-pressed="true" aria-label="Affichage en grille"><svg class="ic sm" aria-hidden="true"><use href="#i-grid"/></svg></button>
+          <button type="button" aria-pressed="false" aria-label="Affichage en liste"><svg class="ic sm" aria-hidden="true"><use href="#i-list"/></svg></button>
+        </div>
+      </div>
+
+      <div class="med-layout">
+        <nav class="folders" aria-label="Dossiers">
+          <h3 class="label">Dossiers</h3>
+          <button type="button" aria-current="true"><svg class="ic sm" aria-hidden="true"><use href="#i-media"/></svg>Tous les fichiers<span class="n">148</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Non classés<span class="n">12</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Accueil<span class="n">4</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Créatifs<span class="n">22</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Média<span class="n">31</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Services médias<span class="n">9</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>À propos<span class="n">6</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Actualités<span class="n">18</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Événements<span class="n">12</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Équipe<span class="n">8</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Podcasts<span class="n">5</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Menu du site<span class="n">11</span></button>
+          <button type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-folder"/></svg>Contact et devis<span class="n">10</span></button>
+          <button type="button" class="newfolder"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nouveau dossier</button>
+        </nav>
+
+        <div>
+          <div class="tagbar" aria-label="Filtrer par tag">
+            <span class="lbl">Tags</span>
+            <button class="tagchip on" type="button" aria-pressed="true">Tous</button>
+            <button class="tagchip" type="button" aria-pressed="false">tournage</button>
+            <button class="tagchip" type="button" aria-pressed="false">plateau</button>
+            <button class="tagchip" type="button" aria-pressed="false">studio</button>
+            <button class="tagchip" type="button" aria-pressed="false">portrait</button>
+            <button class="tagchip" type="button" aria-pressed="false">événement</button>
+            <button class="tagchip" type="button" aria-pressed="false">interview</button>
+            <button class="tagchip" type="button" aria-pressed="false">concert</button>
+          </div>
+
+          <div class="mediagrid">
+            <button class="mitem sel" type="button" aria-pressed="true" aria-label="Plateau du Journal — spéciale 2026, WebP, 1920 par 1080, utilisé 2 fois">
+              <span class="ph">
+                <img src="assets/img/plateau-studio.webp" alt="">
+                <span class="check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="fmt">WEBP</span>
+              </span>
+              <span class="info">
+                <strong>Plateau du Journal — spéciale 2026</strong>
+                <span class="meta"><span>1920×1080</span><span class="usebadge"><svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-link"/></svg>Utilisé · 2</span></span>
+              </span>
+            </button>
+            <button class="mitem" type="button" aria-pressed="false" aria-label="Studio graphique — habillage du Journal, WebP, 1600 par 1200, libre">
+              <span class="ph">
+                <img src="assets/img/montage-studio.webp" alt="">
+                <span class="check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="fmt">WEBP</span>
+              </span>
+              <span class="info">
+                <strong>Studio graphique — habillage du Journal</strong>
+                <span class="meta"><span>1600×1200</span><span class="usebadge free">Libre</span></span>
+              </span>
+            </button>
+            <button class="mitem" type="button" aria-pressed="false" aria-label="Captation terrain — concert de gala, vidéo MP4 de 48 secondes, libre">
+              <span class="ph">
+                <img src="assets/img/equipe-tournage.webp" alt="">
+                <span class="check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="fmt">MP4</span>
+              </span>
+              <span class="info">
+                <strong>Captation terrain — concert de gala</strong>
+                <span class="meta"><span>00:48</span><span class="usebadge free">Libre</span></span>
+              </span>
+            </button>
+            <button class="mitem" type="button" aria-pressed="false" aria-label="L'équipe créative en répétition, WebP, 2000 par 1500, utilisé 3 fois">
+              <span class="ph">
+                <img src="assets/img/equipe-reunion.webp" alt="">
+                <span class="check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="fmt">WEBP</span>
+              </span>
+              <span class="info">
+                <strong>L'équipe créative en répétition</strong>
+                <span class="meta"><span>2000×1500</span><span class="usebadge"><svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-link"/></svg>Utilisé · 3</span></span>
+              </span>
+            </button>
+            <button class="mitem" type="button" aria-pressed="false" aria-label="Concert de gala — cabine DJ, WebP, 1600 par 1200, libre">
+              <span class="ph">
+                <img src="assets/img/concert-dj.webp" alt="">
+                <span class="check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                <span class="fmt">WEBP</span>
+              </span>
+              <span class="info">
+                <strong>Concert de gala — cabine DJ</strong>
+                <span class="meta"><span>1600×1200</span><span class="usebadge free">Libre</span></span>
+              </span>
+            </button>
+            <button class="mitem add" type="button">
+              <span>
+                <span class="plus" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span>
+                <strong>Déposer ou importer</strong>
+                <span>JPG, PNG, WebP, MP4 · 100 Mo max</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="gridfoot">
+            <span>Affichage 1–24 sur 148 fichiers</span>
+            <nav class="pager" aria-label="Pagination de la médiathèque">
+              <button type="button" aria-label="Page précédente" disabled>‹</button>
+              <button type="button" aria-current="true" aria-label="Page 1">1</button>
+              <button type="button" aria-label="Page 2">2</button>
+              <button type="button" aria-label="Page 3">3</button>
+              <button type="button" aria-label="Page 7">7</button>
+              <button type="button" aria-label="Page suivante">›</button>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== Fiche fichier : surface flottante (ordinateur) / panneau montant (mobile) ===== -->
+<div class="sheet-bg" aria-hidden="true"></div>
+<aside class="drawer" aria-label="Fiche du fichier : Plateau du Journal — spéciale 2026">
+  <span class="dr-handle" aria-hidden="true"></span>
+  <div class="dr-head">
+    <h2>Fiche fichier</h2>
+    <button class="iconbtn" type="button" aria-label="Fermer la fiche"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dr-body">
+    <div class="dr-preview">
+      <img src="assets/img/plateau-studio.webp" alt="Aperçu : l'équipe du Journal sur le plateau">
+      <span class="fmt">WEBP</span>
+      <span class="clean"><svg class="ic" style="width:10px;height:10px" aria-hidden="true"><use href="#i-check"/></svg>Nettoyé</span>
+    </div>
+    <div class="field"><label for="f-title">Titre</label><input id="f-title" class="input" type="text" value="Plateau du Journal — spéciale 2026"></div>
+    <div class="dr-grid">
+      <div class="field"><label for="f-alt-fr">Alt FR</label><input id="f-alt-fr" class="input" type="text" value="L'équipe du Journal sur le plateau, entourée de caméras"></div>
+      <div class="field"><label for="f-alt-en">Alt EN</label><input id="f-alt-en" class="input" type="text" value="The Journal team on set with cameras and tripods"></div>
+    </div>
+    <div class="dr-grid">
+      <div class="field"><label for="f-credit">Crédit</label><input id="f-credit" class="input" type="text" value="Studio ICT.RTV / ICT.RTV"></div>
+      <div class="field"><label for="f-folder">Dossier</label>
+        <select id="f-folder" class="select"><option>Actualités</option><option>Accueil</option><option>Créatifs</option><option>Média</option><option>Événements</option><option>Non classés</option></select></div>
+    </div>
+    <div class="field">
+      <span class="label" id="f-tags-lbl">Tags</span>
+      <div class="dr-tags" role="group" aria-labelledby="f-tags-lbl">
+        <span class="tagchip on">studio</span>
+        <span class="tagchip on">plateau</span>
+        <span class="tagchip">journal</span>
+        <button class="tagchip" type="button"><svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter</button>
+      </div>
+    </div>
+    <p class="dr-meta"><span>WebP · 1920×1080 · 284 Ko</span><span>Ajouté le 28/12/2026 par Awa Ngo Bell</span><span class="ok"><svg class="ic" style="width:11px;height:11px" aria-hidden="true"><use href="#i-check"/></svg>Sans GPS ni EXIF</span></p>
+
+    <section class="dr-sec" aria-labelledby="f-uses">
+      <h3 id="f-uses">Utilisé dans <span>2 endroits</span></h3>
+      <a class="usage" href="#">
+        <svg class="ic sm" aria-hidden="true"><use href="#i-pages"/></svg>
+        <div><strong>Accueil — Écran partagé, côté Créatifs</strong><span>Pages du site › Accueil › Photos</span></div>
+        <svg class="ic sm arr" aria-hidden="true"><use href="#i-chev"/></svg>
+      </a>
+      <a class="usage" href="#">
+        <svg class="ic sm" aria-hidden="true"><use href="#i-pen"/></svg>
+        <div><strong>Le Journal — spéciale fin d'année</strong><span>Actualités › Couverture · en ligne</span></div>
+        <svg class="ic sm arr" aria-hidden="true"><use href="#i-chev"/></svg>
+      </a>
+    </section>
+  </div>
+  <div class="dr-foot">
+    <div class="row">
+      <button class="btn line" type="button" disabled><svg class="ic sm" aria-hidden="true"><use href="#i-trash"/></svg>Supprimer</button>
+      <button class="btn" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Utiliser dans…</button>
+    </div>
+    <p class="blocked"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Suppression bloquée : ce fichier est utilisé à 2 endroits. Retirez-le de ces emplacements ou remplacez-le avant de le supprimer.</span></p>
+  </div>
+</aside>
+
+<nav class="mnav" aria-label="Navigation mobile">
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau</a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="mn">3</span></a>
+  <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médias</a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages<span class="mn">41</span></a>
+  <button type="button" aria-label="Plus de rubriques : Demandes, Réglages"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Plus</button>
+</nav>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Pages du site · Administration ICT.RTV</title>
+<link rel="stylesheet" href="assets/mockups.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L5 21"/></symbol>
+  <symbol id="i-pages" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2Z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+      <img src="assets/img/logo.png" alt="">
+      <div><b>ICT.RTV</b><span>Administration</span></div>
+    </a>
+    <nav class="snav" aria-label="Navigation principale">
+      <p class="label snav-lbl">Espace de travail</p>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau de bord</a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="n due" title="3 contenus à valider">3</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médiathèque</a>
+      <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages du site<span class="n due" title="41 emplacements sans photo">41</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Demandes<span class="n due" title="5 demandes en attente">5</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Réglages</a>
+    </nav>
+    <div class="side-spacer"></div>
+    <div class="side-card">
+      <div class="who">
+        <span class="avatar" aria-hidden="true">AN</span>
+        <div><b>Awa Ngo Bell</b><span>Administratrice principale</span></div>
+      </div>
+      <div class="side-links">
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-user"/></svg>Mon compte</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-ext"/></svg>Voir le site</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-out"/></svg>Se déconnecter</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="mtop">
+      <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+        <img src="assets/img/logo.png" alt="">
+        <div><b>ICT.RTV</b><span>Administration</span></div>
+      </a>
+      <div class="mactions">
+        <button class="iconbtn" type="button" aria-label="Recherche globale"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <a class="iconbtn" href="#" aria-label="Mon compte"><span class="avatar sm">AN</span></a>
+      </div>
+    </header>
+
+    <header class="topbar">
+      <nav class="crumb" aria-label="Fil d'Ariane">
+        <span>Administration</span>
+        <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg>
+        <b>Pages du site</b>
+      </nav>
+      <div class="gsearch">
+        <svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="gsearch">Recherche globale</label>
+        <input id="gsearch" type="search" placeholder="Rechercher un article, un média, une page…">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <div class="tb-actions">
+        <a class="btn" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nouvel article</a>
+        <span class="tb-user"><span class="avatar sm" aria-hidden="true">AN</span><span>Awa N.</span></span>
+      </div>
+    </header>
+
+    <main class="content" id="main">
+      <div class="phead">
+        <div>
+          <p class="label">Organisation du site</p>
+          <h1>Pages du site</h1>
+          <p class="sub">Chaque page publique, ses textes et ses photos. Ouvrez une page pour voir ce qui s'y affiche et ce qu'il manque.</p>
+        </div>
+        <div class="phead-actions">
+          <a class="btn line" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-ext"/></svg>Voir le site</a>
+          <button class="btn" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-media"/></svg>Ouvrir la médiathèque</button>
+        </div>
+      </div>
+
+      <div class="pg-layout">
+        <!-- Liste des pages publiques -->
+        <nav class="card pg-list" aria-label="Pages publiques">
+          <div class="card-h"><h2>Pages publiques <span class="count">15</span></h2></div>
+          <ul>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-home"/></svg><span class="txt"><strong>Accueil</strong><span class="pg-meta">Écran partagé · 2 emplacements</span></span><span class="pg-n warn">2 sans photo</span></a></li>
+            <li><a class="pg-item" href="#" aria-current="true"><svg class="ic sm" aria-hidden="true"><use href="#i-spark"/></svg><span class="txt"><strong>Créatifs</strong><span class="pg-meta">9 textes · 16 photos</span></span><span class="pg-n">15 sans photo</span></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-pages"/></svg><span class="txt"><strong>Services médias</strong><span class="pg-meta">5 services · 5 photos</span></span><span class="pg-n">5 / 5 photos</span></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-media"/></svg><span class="txt"><strong>Média</strong><span class="pg-meta">4 chapitres · 18 photos</span></span><span class="pg-n warn">13 sans photo</span></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>À propos</strong><span class="pg-meta">1 texte · 1 photo</span></span><span class="pg-n warn">1 sans photo</span></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Actualités</strong><span class="pg-meta">18 articles publiés · 3 en attente</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-cal"/></svg><span class="txt"><strong>Événements</strong><span class="pg-meta">0 événement publié</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-mic"/></svg><span class="txt"><strong>Podcasts</strong><span class="pg-meta">0 épisode publié</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-user"/></svg><span class="txt"><strong>Équipe</strong><span class="pg-meta">0 membre publié</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-radio"/></svg><span class="txt"><strong>Programmes</strong><span class="pg-meta">Grille radio · 0 rendez-vous</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-tv"/></svg><span class="txt"><strong>Émissions</strong><span class="pg-meta">0 émission publiée</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-mail"/></svg><span class="txt"><strong>Contact</strong><span class="pg-meta">Formulaire · coordonnées</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Devis</strong><span class="pg-meta">Formulaire · tarifs</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-shield"/></svg><span class="txt"><strong>Politique éditoriale</strong><span class="pg-meta">Texte FR / EN</span></span><span class="pg-n warn">À compléter</span></a></li>
+            <li><a class="pg-item" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-music"/></svg><span class="txt"><strong>Musique</strong><span class="pg-meta">Page « bientôt »</span></span><span class="pg-n">Inactive</span></a></li>
+            <li><a class="pg-item" href="#" style="border-top:1px solid var(--line);background:rgba(0,0,0,.22)"><svg class="ic sm" aria-hidden="true"><use href="#i-list"/></svg><span class="txt"><strong>Menu du site</strong><span class="pg-meta">11 aperçus du menu · hors pages publiques</span></span><span class="pg-n warn">10 sans photo</span></a></li>
+          </ul>
+        </nav>
+
+        <!-- Détail de la page sélectionnée -->
+        <section class="card pg-detail" aria-labelledby="pg-title">
+          <div class="pg-hero">
+            <div>
+              <h2 id="pg-title">Créatifs <span class="tag pub" style="height:22px">Page publiée</span></h2>
+              <p class="paths"><b>FR</b> /fr/production · <b>EN</b> /en/production</p>
+              <p class="sub">Studio de production et de communication d'ICT.RTV : héros, présentation, services, packs, community management, réalisations, forces et appel à l'action.</p>
+              <div class="acts">
+                <a class="btn line sm" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-ext"/></svg>Ouvrir la page publique</a>
+                <button class="btn line sm" type="button"><svg class="ic sm" aria-hidden="true"><use href="#i-eye"/></svg>Aperçu</button>
+              </div>
+            </div>
+            <figure class="pg-shot">
+              <img src="assets/img/plateau-studio.webp" alt="">
+              <span class="mini">Aperçu de la page</span>
+              <figcaption>Créatifs — Studio de production &amp; communication</figcaption>
+            </figure>
+          </div>
+
+          <div class="pg-sec">
+            <div class="pg-sec-h">
+              <h3><svg class="ic sm" aria-hidden="true"><use href="#i-pen"/></svg>Textes de la page</h3>
+              <span class="r">9 groupes · 105 champs · modifiés le 27 déc.</span>
+            </div>
+            <div class="pg-txt">
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Héros et slogan</strong><span>6 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>À propos du studio</strong><span>8 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Services — 5 cartes</strong><span>25 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Packs créatifs</strong><span>18 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Community management</strong><span>12 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Réalisations — portfolio</strong><span>14 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Pourquoi ICT.RTV</strong><span>8 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Appel à l'action final</strong><span>4 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-doc"/></svg><span class="txt"><strong>Pages service (5 pages)</strong><span>10 champs · FR, EN</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+            </div>
+          </div>
+
+          <div class="pg-sec">
+            <div class="pg-sec-h">
+              <h3><svg class="ic sm" aria-hidden="true"><use href="#i-media"/></svg>Photos de la page</h3>
+              <span class="r">1 sur 16 en place</span>
+            </div>
+            <div class="pg-photos">
+              <a class="pg-photo" href="#">
+                <span class="th has"><img src="assets/img/equipe-reunion.webp" alt=""></span>
+                <span class="txt"><strong>À propos — photo du studio</strong><span>Format 4:3 · Crédit : Studio ICT.RTV / ICT.RTV</span></span>
+                <span class="act">Remplacer</span>
+              </a>
+              <a class="pg-photo" href="#">
+                <span class="th"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg></span>
+                <span class="txt"><strong>Service Audiovisuel</strong><span>Format 4:3 · Aucune photo pour le moment</span></span>
+                <span class="act">Choisir une photo</span>
+              </a>
+              <a class="pg-photo" href="#">
+                <span class="th"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg></span>
+                <span class="txt"><strong>Couverture d'événements</strong><span>Format 16:10 · Aucune photo pour le moment</span></span>
+                <span class="act">Choisir une photo</span>
+              </a>
+              <a class="pg-photo" href="#">
+                <span class="th"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg></span>
+                <span class="txt"><strong>Portfolio n°1 — Photographie</strong><span>Format 4:3 · Aucune photo pour le moment</span></span>
+                <span class="act">Choisir une photo</span>
+              </a>
+              <a class="pg-photo" href="#">
+                <span class="th"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg></span>
+                <span class="txt"><strong>Portfolio n°2 — Couverture d'événements</strong><span>Format 4:3 · Aucune photo pour le moment</span></span>
+                <span class="act">Choisir une photo</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="pg-sec">
+            <div class="pg-sec-h">
+              <h3><svg class="ic sm" aria-hidden="true"><use href="#i-tag"/></svg>Contenus liés à cette page</h3>
+            </div>
+            <div class="pg-txt">
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-sliders"/></svg><span class="txt"><strong>Tarifs des services médias</strong><span>Réglages › Tarifs</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+              <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-sliders"/></svg><span class="txt"><strong>Partenaires</strong><span>Réglages › Partenaires</span></span><svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+            </div>
+          </div>
+
+          <p class="pg-note"><svg class="ic sm" aria-hidden="true"><use href="#i-info"/></svg><span>« Choisir une photo » ouvre la médiathèque sans quitter la page : le fichier est réutilisé, jamais renvoyé. « Remplacer » ne change pas les autres pages qui utilisent la même photo. Les 11 aperçus du menu (format 4:5) sont regroupés dans « Menu du site », en bas de la liste.</span></p>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<nav class="mnav" aria-label="Navigation mobile">
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau</a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="mn">3</span></a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médias</a>
+  <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages<span class="mn">41</span></a>
+  <button type="button" aria-label="Plus de rubriques : Demandes, Réglages"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Plus</button>
+</nav>
+</body>
+</html>

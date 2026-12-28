@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Tableau de bord · Administration ICT.RTV</title>
+<link rel="stylesheet" href="assets/mockups.css">
+</head>
+<body>
+<!-- Pictogrammes (maquette statique, données fictives) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L5 21"/></symbol>
+  <symbol id="i-pages" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6Z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+</svg>
+
+<div class="shell">
+  <!-- ===== Barre latérale (ordinateur) ===== -->
+  <aside class="side">
+    <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+      <img src="assets/img/logo.png" alt="">
+      <div><b>ICT.RTV</b><span>Administration</span></div>
+    </a>
+    <nav class="snav" aria-label="Navigation principale">
+      <p class="label snav-lbl">Espace de travail</p>
+      <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau de bord</a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="n due" title="3 contenus à valider">3</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médiathèque</a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages du site<span class="n due" title="41 emplacements sans photo">41</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Demandes<span class="n due" title="5 demandes en attente">5</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Réglages</a>
+    </nav>
+    <div class="side-spacer"></div>
+    <div class="side-card">
+      <div class="who">
+        <span class="avatar" aria-hidden="true">AN</span>
+        <div><b>Awa Ngo Bell</b><span>Administratrice principale</span></div>
+      </div>
+      <div class="side-links">
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-user"/></svg>Mon compte</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-ext"/></svg>Voir le site</a>
+        <a href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-out"/></svg>Se déconnecter</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- ===== En-tête mobile ===== -->
+    <header class="mtop">
+      <a class="brand" href="#" aria-label="Administration ICT.RTV — Tableau de bord">
+        <img src="assets/img/logo.png" alt="">
+        <div><b>ICT.RTV</b><span>Administration</span></div>
+      </a>
+      <div class="mactions">
+        <button class="iconbtn" type="button" aria-label="Recherche globale"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <a class="iconbtn" href="#" aria-label="Mon compte"><span class="avatar sm">AN</span></a>
+      </div>
+    </header>
+
+    <!-- ===== Barre supérieure (ordinateur) ===== -->
+    <header class="topbar">
+      <nav class="crumb" aria-label="Fil d'Ariane">
+        <span>Administration</span>
+        <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg>
+        <b>Tableau de bord</b>
+      </nav>
+      <div class="gsearch">
+        <svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="gsearch">Recherche globale</label>
+        <input id="gsearch" type="search" placeholder="Rechercher un article, un média, une page…">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <div class="tb-actions">
+        <a class="btn" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nouvel article</a>
+        <span class="tb-user"><span class="avatar sm" aria-hidden="true">AN</span><span>Awa N.</span></span>
+      </div>
+    </header>
+
+    <!-- ===== Contenu ===== -->
+    <main class="content" id="main">
+      <div class="phead">
+        <div>
+          <p class="label">Lundi 28 décembre 2026</p>
+          <h1>Bonjour Awa.</h1>
+          <p class="sub">Voici ce qui attend une action de votre part aujourd'hui : 3 contenus à valider, 5 demandes en attente et 41 emplacements sans photo.</p>
+        </div>
+        <div class="phead-actions">
+          <a class="btn line" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-upload"/></svg>Importer</a>
+          <a class="btn" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nouvel article</a>
+        </div>
+      </div>
+
+      <div class="dash-top">
+        <div class="stack">
+        <!-- À valider -->
+        <section class="card" aria-labelledby="h-valid">
+          <div class="card-h">
+            <h2 id="h-valid">À valider <span class="count lilac">3</span></h2>
+            <a class="more" href="#">Voir la rédaction <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+          </div>
+          <a class="arow" href="#">
+            <span class="thumb"><img src="assets/img/plateau-studio.webp" alt=""></span>
+            <span class="txt">
+              <strong>Le Journal — spéciale fin d'année</strong>
+              <span><span class="tag wait" style="height:20px">En attente</span> Proposé par Dimitri Fotso · il y a 12 min</span>
+            </span>
+            <span class="go primary"><span>Relire</span> <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+          </a>
+          <a class="arow" href="#">
+            <span class="thumb"><img src="assets/img/montage-studio.webp" alt=""></span>
+            <span class="txt">
+              <strong>Nouvelle grille des programmes de janvier</strong>
+              <span><span class="tag wait" style="height:20px">En attente</span> Modification d'un article publié · en ligne inchangée</span>
+            </span>
+            <span class="go"><span>Comparer</span> <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+          </a>
+          <a class="arow" href="#">
+            <span class="thumb"><img src="assets/img/concert-dj.webp" alt=""></span>
+            <span class="txt">
+              <strong>Gala de fin d'année : les coulisses en images</strong>
+              <span><span class="tag wait" style="height:20px">En attente</span> Proposé par Dimitri Fotso · il y a 2 h</span>
+            </span>
+            <span class="go"><span>Relire</span> <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></span>
+          </a>
+          <p class="panel-note"><svg class="ic sm" aria-hidden="true"><use href="#i-shield"/></svg>Rien n'est publié sans votre validation. La version en ligne reste affichée en attendant.</p>
+        </section>
+
+        <!-- Médiathèque à classer -->
+          <section class="card" aria-labelledby="h-media">
+            <div class="card-h">
+              <h2 id="h-media">Médiathèque à classer</h2>
+              <a class="more" href="#">Ouvrir <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+            </div>
+            <div class="dlist">
+              <a href="#">
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-folder"/></svg>
+                <span class="txt"><strong>12 fichiers sans dossier</strong><span class="meta">À ranger dans Créatifs, Média, Événements…</span></span>
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+              </a>
+              <a href="#">
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-tag"/></svg>
+                <span class="txt"><strong>23 fichiers sans texte alternatif</strong><span class="meta">Alt FR / EN à compléter pour l'accessibilité</span></span>
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+              </a>
+              <a href="#">
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-copy"/></svg>
+                <span class="txt"><strong>2 doublons potentiels</strong><span class="meta">Même empreinte que des fichiers déjà en ligne</span></span>
+                <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+              </a>
+            </div>
+            <div class="card-foot"><span>148 fichiers · 214 Mo · tous nettoyés</span></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <!-- Demandes en attente -->
+          <section class="card" aria-labelledby="h-req">
+            <div class="card-h">
+              <h2 id="h-req">Demandes en attente <span class="count lilac">5</span></h2>
+              <a class="more" href="#">Tout voir <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+            </div>
+            <div class="qsplit">
+              <div class="qbox"><b>3</b><span>Devis à traiter</span></div>
+              <div class="qbox"><b>2</b><span>Messages non lus</span></div>
+            </div>
+            <a class="mini-row" href="#">
+              <span class="avatar sm line" aria-hidden="true">NM</span>
+              <span class="txt"><strong>Mariage — 120 invités, Douala</strong><span>Devis · Nadine Mbarga · il y a 25 min</span></span>
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+            </a>
+            <a class="mini-row" href="#">
+              <span class="avatar sm line" aria-hidden="true">YT</span>
+              <span class="txt"><strong>Question sur vos tarifs de couverture</strong><span>Message · Yann T. · il y a 1 h</span></span>
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+            </a>
+            <a class="mini-row" href="#">
+              <span class="avatar sm line" aria-hidden="true">SB</span>
+              <span class="txt"><strong>Couverture — gala de fin d'année</strong><span>Devis · Sandrine B. · il y a 3 h</span></span>
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+            </a>
+            <div class="card-foot"><span>Dernière demande reçue il y a 25 min</span><a class="link" href="#">Ouvrir</a></div>
+          </section>
+
+          <!-- Brouillons -->
+          <section class="card" aria-labelledby="h-draft">
+            <div class="card-h">
+              <h2 id="h-draft">Vos brouillons <span class="count">2</span></h2>
+              <a class="more" href="#"><svg class="ic sm" aria-hidden="true"><use href="#i-plus"/></svg>Nouveau</a>
+            </div>
+            <a class="mini-row" href="#">
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-doc"/></svg>
+              <span class="txt"><strong>Podcast — Coulisses du studio (épisode 4)</strong><span>Modifié il y a 2 h · non soumis</span></span>
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+            </a>
+            <a class="mini-row" href="#">
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-doc"/></svg>
+              <span class="txt"><strong>Événement — Gala de fin d'année ICT</strong><span>Créé hier · non soumis</span></span>
+              <svg class="ic sm muted" aria-hidden="true"><use href="#i-chev"/></svg>
+            </a>
+            <div class="card-foot"><span>2 brouillons en attente d'envoi</span><a class="link" href="#">Reprendre</a></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="dash-bottom">
+        <!-- Emplacements sans photo -->
+        <section class="card" aria-labelledby="h-slots">
+          <div class="card-h">
+            <h2 id="h-slots">Emplacements sans photo <span class="count lilac">41</span></h2>
+            <a class="more" href="#">Pages du site <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+          </div>
+          <div class="slot-stat">
+            <div class="big"><b>41</b><span>sur 58 emplacements publics</span></div>
+            <div class="progress" role="progressbar" aria-label="Emplacements remplis" aria-valuemin="0" aria-valuemax="58" aria-valuenow="17"><i style="width:29.3%"></i></div>
+            <div class="slot-chips">
+              <a class="chip" href="#">Créatifs · 15</a>
+              <a class="chip" href="#">Média · 13</a>
+              <a class="chip" href="#">Menu · 10</a>
+              <a class="chip" href="#">Accueil · 2</a>
+              <a class="chip" href="#">À propos · 1</a>
+            </div>
+          </div>
+          <div class="card-foot"><span>17 photos déjà en place</span><a class="link" href="#">Ouvrir</a></div>
+        </section>
+
+        <!-- Activité récente -->
+        <section class="card" aria-labelledby="h-log">
+          <div class="card-h">
+            <h2 id="h-log">Activité récente</h2>
+            <a class="more" href="#">Historique <svg class="ic sm" aria-hidden="true"><use href="#i-chev"/></svg></a>
+          </div>
+          <div class="timeline">
+            <div class="tl">
+              <span class="tlic"><svg class="ic sm" aria-hidden="true"><use href="#i-pen"/></svg></span>
+              <div class="txt"><p><b>Dimitri Fotso</b> a proposé « Le Journal — spéciale fin d'année »</p><span>il y a 12 min</span></div>
+            </div>
+            <div class="tl">
+              <span class="tlic"><svg class="ic sm" aria-hidden="true"><use href="#i-check"/></svg></span>
+              <div class="txt"><p><b>Vous</b> avez publié « Nouvelle grille des programmes de janvier »</p><span>hier, 18:40</span></div>
+            </div>
+            <div class="tl">
+              <span class="tlic"><svg class="ic sm" aria-hidden="true"><use href="#i-media"/></svg></span>
+              <div class="txt"><p><b>Awa Ngo Bell</b> a remplacé la photo du côté Créatifs</p><span>hier, 11:05</span></div>
+            </div>
+            <div class="tl">
+              <span class="tlic"><svg class="ic sm" aria-hidden="true"><use href="#i-sliders"/></svg></span>
+              <div class="txt"><p><b>Vous</b> avez mis à jour les tarifs des services médias</p><span>27 déc., 09:12</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== Navigation mobile ===== -->
+<nav class="mnav" aria-label="Navigation mobile">
+  <a href="#" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Tableau</a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Rédaction<span class="mn">3</span></a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-media"/></svg>Médias</a>
+  <a href="#"><svg class="ic" aria-hidden="true"><use href="#i-pages"/></svg>Pages<span class="mn">41</span></a>
+  <button type="button" aria-label="Plus de rubriques : Demandes, Réglages"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Plus</button>
+</nav>
+</body>
+</html>
