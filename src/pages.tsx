@@ -16,7 +16,7 @@ function ServicesPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),pr=usePr
 const price=(id:string,i:number)=>fcfaFull((pr[id]?.[i]??DEFAULTS[id][i]),lang);
 return(<main id="main" className="page"><PageCrumbs lang={lang} k="services"/><p className="label">ICT.RTV</p><h1>{NAV[lang].services}</h1>
 <p className="lead">{lang==='fr'?x.tagFr:x.tag}</p><Split lang={lang} slots={sl} cls="split-page"/><h2 className="sub svc-all">{lang==='fr'?'Toute la grille tarifaire':'Full price list'}</h2><p className="note">{x.note}</p>
-{CATS.map(c=>(<section key={c.id} className="cat"><SlotImg s={sl[`services.${c.id}.photo`]} cls="cat-img"/><h2>{c[lang]}</h2><dl>{PKGS[lang].map((n,i)=><div key={i}><dt>{n}</dt><dd className="price">{x.from} {price(c.id,i)}</dd></div>)}</dl>
+{CATS.map(c=>(<section key={c.id} className="cat"><SlotImg s={sl[`services.${c.id}.photo`]} cls="cat-img" alt={c[lang]}/><h2>{c[lang]}</h2><dl>{PKGS[lang].map((n,i)=><div key={i}><dt>{n}</dt><dd className="price">{x.from} {price(c.id,i)}</dd></div>)}</dl>
 <L to={`${path('quote',lang)}?cat=${c.id}`} className="block btn">{x.quote} · {c[lang]}</L></section>))}
 <section className="cat"><h2>{x.more}</h2><dl>{EXTRA[lang].map((n,i)=><div key={i}><dt>{n}</dt><dd className="price">{x.nego}</dd></div>)}</dl></section></main>)}
 export default function Page({k,lang}:{k:PageKey;lang:Lang}){const x=X[lang];

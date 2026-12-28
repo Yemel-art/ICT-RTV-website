@@ -39,12 +39,12 @@ const hello=()=>{/* subscribe to the player's events, then start (muted unless t
 const sound=()=>{const m=!muted;setMuted(m);if(yt){cmd(m?'mute':'unMute');if(!m)cmd('setVolume',[100])}else if(vid.current)vid.current.muted=m;if(!m)play()};
 const origin=typeof location!=='undefined'?location.origin:'';
 const src=yt?`${YT}/embed/${yt}?autoplay=1&mute=${loud?0:1}&playsinline=1&loop=1&playlist=${yt}&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`:'';
-if(err&&yt)return(<div className={'vid is-err '+(cls||'')}>{pic&&<img src={pic} alt="" loading="lazy"/>}<p className="vid-err"><span>{t.err}</span> <a className="btn line" href={`https://www.youtube.com/watch?v=${yt}`} target="_blank" rel="noopener noreferrer">{t.yt} ↗</a></p></div>);
+if(err&&yt)return(<div className={'vid is-err '+(cls||'')}>{pic&&<img src={pic} alt={title} loading="lazy"/>}<p className="vid-err"><span>{t.err}</span> <a className="btn line" href={`https://www.youtube.com/watch?v=${yt}`} target="_blank" rel="noopener noreferrer">{t.yt} ↗</a></p></div>);
 if(err)return <div className={'vid is-err '+(cls||'')}><p className="vid-err err" role="alert">{t.bad}</p></div>;
 return(<div ref={box} className={'vid'+(ready?' is-ready':'')+(cls?' '+cls:'')} data-cursor={load?'':'play'}>
 {load&&yt&&<iframe ref={frame} src={src} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen onLoad={hello} loading="lazy"/>}
 {load&&mp4&&<video ref={vid} src={mp4} poster={pic||undefined} muted={muted} loop playsInline autoPlay={!manual||loud} preload="metadata" controls={!muted||manual}
  onCanPlay={()=>{setReady(true);if(!manual||loud)play()}} onError={()=>setErr(true)} aria-label={title}/>}
-{pic&&<img className="vid-poster" src={pic} alt="" loading="lazy"/>}
+{pic&&<img className="vid-poster" src={pic} alt={title} loading="lazy"/>}
 {!load&&<button type="button" className="vid-play" aria-label={`${t.play} : ${title}`} onClick={()=>{setLoud(true);setMuted(false);setLoad(true)}}><span className="play" aria-hidden="true"/></button>}
 {load&&!loud&&<button type="button" className="vid-snd label" aria-pressed={!muted} onClick={sound}><i aria-hidden="true" className={muted?'is-off':'is-on'}/>{muted?t.on:t.off}</button>}</div>)}

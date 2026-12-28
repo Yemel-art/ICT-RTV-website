@@ -5,7 +5,7 @@ export function initSlots(){if(typeof document==='undefined')return getBoot()?.s
  const s=bootHere()?.slots;if(s){cached=s;return s}return null}
 export function useSlots(){const [s,setS]=useState<Record<string,Slot>>(()=>initSlots()||{});
 useEffect(()=>{if(initSlots())return;fetch('/api/slots').then(r=>r.json()).then((j:Record<string,Slot>)=>{cached=j;setS(j)}).catch(()=>setS({}))},[]);return s}
-export const SlotImg=({s,cls}:{s?:Slot;cls?:string})=>s?<figure className={cls}><img src={s.thumb||s.path} alt="" loading="lazy"/>{s.credit&&<figcaption className="label">{s.credit}</figcaption>}</figure>:null;
+export const SlotImg=({s,cls,alt=''}:{s?:Slot;cls?:string;alt?:string})=>s?<figure className={cls}><img src={s.thumb||s.path} alt={alt} loading="lazy"/>{s.credit&&<figcaption className="label">{s.credit}</figcaption>}</figure>:null;
 
 /* Responsive picture: phones (<=700 px) get the light 800 px WebP thumb, larger screens the original.
    `picture{display:contents}` in tokens.css keeps the image in place of the old direct <img>. */
