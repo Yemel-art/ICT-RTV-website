@@ -29,8 +29,8 @@ useEffect(()=>{if(!isNews)return;fetch('/api/admin/items/team',{headers:H}).then
 const get=(f:Fd)=>f.i18n?(data[f.k]?.[lang]||''):(data[f.k]||'');
 const set=(f:Fd,v:string)=>setData(d=>({...d,[f.k]:f.i18n?{...d[f.k],[lang]:v}:v}));
 const up=async(file:File)=>{setBusy(true);setErr('');const fd=await mediaForm(credit,file);
-try{const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!r.ok)throw new Error(String(r.status));setMedia(await r.json())}
-catch(x){const m=(x as Error).message;setErr(m==='415'?'Format refusé (JPEG, PNG, WebP ou MP4 uniquement).':m==='413'?'Fichier trop volumineux.':'Téléversement impossible.')}setBusy(false)};
+try{const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!r.ok){let j:any={};try{j=await r.json()}catch{};throw new Error(j.message||(r.status===415?'Format refusé (JPEG, PNG, WebP ou MP4 uniquement).':r.status===413?'Fichier trop volumineux.':'Téléversement impossible.'))}setMedia(await r.json())}
+catch(x){setErr((x as Error).message||'Téléversement impossible.')}setBusy(false)};
 const cleanSrc=()=>sources.map(s=>({name:s.name.trim(),title:s.title.trim(),url:s.url.trim(),date:s.date.trim()})).filter(s=>s.name||s.title||s.url||s.date);
 const save=async()=>{setBusy(true);setErr('');
  const body:any={data, published:pub, date, mediaId:media?.id};

@@ -78,7 +78,7 @@ function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;sho
   if(vid)apply(f);else setCrop(f)};/* photos open in the cropper first; the upload only starts after the crop is confirmed (or skipped) */
  const cancel=()=>{setFile(null);setUrl('');setCrop(null)};
  const confirm=async()=>{if(!file)return;setBusy(true);setErr('');try{const fd=await mediaForm(credit,file);
-  const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok)throw new Error(u.status===415?(vid?'Format refusé (MP4 attendu).':'Format refusé (JPEG, PNG ou WebP).'):u.status===413?'Fichier trop volumineux.':'Téléversement impossible.');
+  const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok){let j:any={};try{j=await u.json()}catch{};throw new Error(j.message||(u.status===415?(vid?'Format refusé (MP4 attendu).':'Format refusé (JPEG, PNG ou WebP).'):u.status===413?'Fichier trop volumineux.':'Téléversement impossible.'));}
   const md=await u.json();if(md.kind!==r.kind)throw new Error(vid?'Une vidéo MP4 est attendue.':'Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
   cancel();setOk('Remplacé. C’est en ligne.');onDone()}catch(x){setErr((x as Error).message)}setBusy(false)};
  const size=file?(file.size<1048576?Math.max(1,Math.round(file.size/1024))+' Ko':(file.size/1048576).toFixed(1)+' Mo'):'';

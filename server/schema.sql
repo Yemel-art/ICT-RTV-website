@@ -1,7 +1,7 @@
 -- SQLite (portable to MySQL/Postgres). Translatable text lives in `translations`.
 CREATE TABLE admin_users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,recovery_hash TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT);                       -- site name, contact, social URLs
-CREATE TABLE media_assets(id INTEGER PRIMARY KEY,kind TEXT CHECK(kind IN('image','video')),path TEXT,youtube_id TEXT,thumb_path TEXT,credit TEXT,source_url TEXT,licence TEXT,is_placeholder INTEGER DEFAULT 1);
+CREATE TABLE media_assets(id INTEGER PRIMARY KEY,kind TEXT CHECK(kind IN('image','video','audio')),path TEXT,youtube_id TEXT,thumb_path TEXT,credit TEXT,source_url TEXT,licence TEXT,is_placeholder INTEGER DEFAULT 1,bytes INTEGER,width INTEGER,height INTEGER,duration_ms INTEGER,mime TEXT,sha256_stored TEXT,clean_version INTEGER NOT NULL DEFAULT 0,cleaned_at TEXT);
 CREATE TABLE media_slots(slot_id TEXT PRIMARY KEY,page TEXT,aspect TEXT,asset_id INTEGER REFERENCES media_assets(id));
 CREATE TABLE translations(entity TEXT,entity_id INTEGER,field TEXT,lang TEXT CHECK(lang IN('en','fr')),value TEXT,PRIMARY KEY(entity,entity_id,field,lang));
 CREATE TABLE shows(id INTEGER PRIMARY KEY,slug TEXT UNIQUE,accent TEXT,image_id INTEGER,video_id INTEGER,position INTEGER,published INTEGER DEFAULT 0);

@@ -7,6 +7,25 @@ db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8').replace(/CR
 const cols=(t:string)=>(db.prepare(`PRAGMA table_info(${t})`).all() as {name:string}[]).map(c=>c.name);
 if(!cols('admin_users').includes('recovery_hash'))db.exec('ALTER TABLE admin_users ADD COLUMN recovery_hash TEXT');
 if(!cols('media_assets').includes('thumb_path'))db.exec('ALTER TABLE media_assets ADD COLUMN thumb_path TEXT');
+/* ---- Lot 3a (media cleaning): stored file metadata, audio kind, historical files marked clean_version=0. ---- */
+const MEDIA_NEW_COLS:[string,string][]=[['bytes','INTEGER'],['width','INTEGER'],['height','INTEGER'],['duration_ms','INTEGER'],['mime','TEXT'],['sha256_stored','TEXT'],['clean_version','INTEGER NOT NULL DEFAULT 0'],['cleaned_at','TEXT']];
+for(const [c,d] of MEDIA_NEW_COLS)if(!cols('media_assets').includes(c))db.exec(`ALTER TABLE media_assets ADD COLUMN ${c} ${d}`);
+{const maSql=String((db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='media_assets'").get() as any)?.sql||'');
+ if(!/kind\s+TEXT\s+CHECK\s*\(\s*kind\s+IN\s*\(\s*'image'\s*,\s*'video'\s*,\s*'audio'\s*\)\s*\)/i.test(maSql)){
+  /* SQLite cannot alter a CHECK constraint: rebuild the table once to allow kind='audio' (rows preserved). */
+  const keep=['id','kind','path','youtube_id','thumb_path','credit','source_url','licence','is_placeholder',...MEDIA_NEW_COLS.map(x=>x[0])];
+  db.pragma('foreign_keys=OFF');
+  try{
+   db.transaction(()=>{
+    db.exec("CREATE TABLE media_assets_new(id INTEGER PRIMARY KEY,kind TEXT CHECK(kind IN('image','video','audio')),path TEXT,youtube_id TEXT,thumb_path TEXT,credit TEXT,source_url TEXT,licence TEXT,is_placeholder INTEGER DEFAULT 1,bytes INTEGER,width INTEGER,height INTEGER,duration_ms INTEGER,mime TEXT,sha256_stored TEXT,clean_version INTEGER NOT NULL DEFAULT 0,cleaned_at TEXT)");
+    db.exec(`INSERT INTO media_assets_new(${keep.join(',')}) SELECT ${keep.join(',')} FROM media_assets`);
+    db.exec('DROP TABLE media_assets');
+    db.exec('ALTER TABLE media_assets_new RENAME TO media_assets');
+   })();
+   const bad=db.pragma('foreign_key_check') as any[];
+   if(Array.isArray(bad)&&bad.length)throw new Error('media_assets migration: foreign key check failed');
+  }finally{db.pragma('foreign_keys=ON')}
+ }};
 for(const c of ['service','budget','contact_method'])if(!cols('quotes').includes(c))db.exec(`ALTER TABLE quotes ADD COLUMN ${c} TEXT`);
 /* ---- SEO / editorial model (Dec 2026) ----
    updated_at: real last-modified date (existing rows keep their publication date); default author "Rédaction ICT.RTV"

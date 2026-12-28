@@ -1,6 +1,6 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
-import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
-import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
+import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue} from './editorial';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
@@ -123,33 +123,36 @@ app.patch('/api/admin/quotes/:id',async(req,reply)=>{const st=S((req.body as any
 app.delete('/api/admin/quotes/:id',async(req)=>({ok:db.prepare('DELETE FROM quotes WHERE id=?').run((req.params as any).id).changes===1}));
 app.get('/api/admin/messages',async()=>db.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC,id DESC').all());
 
-const UP=rp(process.env.UPLOAD_DIR||'uploads');mkdirSync(UP,{recursive:true});
 const DIST=rp('dist');
 /* Pixel dimensions of an image URL (uploads or public/dist files), for srcset/preload/width-height. */
 const imgDims=(u:string|null)=>{if(!u)return null;const f=u.startsWith('/uploads/')?join(UP,u.slice(9)):join(DIST,u);const d=fileDim(f);return d?{w:d.w,h:d.h}:null};
-await app.register(multipart,{limits:{fileSize:Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100))*1048576,files:2}});
-/* Uploaded files and generated thumbs always get a new random name on upload, so their content never changes
-   under a given URL: they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache. */
+await app.register(multipart,{limits:{fileSize:MAX_UPLOAD_MB*1048576,files:2}});
+/* Uploaded files always get a new random name on upload, so their content never changes under a given URL:
+   they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache.
+   Only cleaned files (server/media.ts) are ever written here; originals stay in a private temp folder. */
 await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,cacheControl:false,setHeaders:(res)=>res.header('Cache-Control','public, max-age=31536000, immutable')});
-const sniff=(b:Buffer):[string,string]|null=>b.subarray(0,3).equals(Buffer.from([255,216,255]))?['jpg','image']:b.subarray(0,4).equals(Buffer.from([137,80,78,71]))?['png','image']:(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')?['webp','image']:b.subarray(4,8).toString()==='ftyp'?['mp4','video']:null;
-/* Images may arrive with an optional light preview copy ("thumb", made in the admin: max 800 px WebP) kept in
-   media_assets.thumb_path. The admin and the site's small thumbnails use it; the original stays for full-size views. */
-app.post('/api/admin/media',async(req,reply)=>{try{
- let buf:Buffer|null=null,thumb:Buffer|null=null,credit='';
- for await(const part of req.parts()){
-  if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
-  const b=await part.toBuffer();
-  if(part.fieldname==='thumb'){if(b.length<=1536*1024)thumb=b}
-  else if(part.fieldname==='file'&&!buf)buf=b;
- }
- if(!buf)return reply.code(400).send({error:'nofile'});
- const t=sniff(buf);if(!t)return reply.code(415).send({error:'type'});
- const name=randomBytes(12).toString('hex')+'.'+t[0];writeFileSync(join(UP,name),buf);
- let thumbPath:string|null=null;
- if(t[1]==='image'&&thumb){const tt=sniff(thumb);if(tt&&tt[1]==='image'){const tn=randomBytes(10).toString('hex')+'-t.'+tt[0];writeFileSync(join(UP,tn),thumb);thumbPath='/uploads/'+tn}}
- const r=db.prepare('INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder) VALUES(?,?,?,?,0)').run(t[1],'/uploads/'+name,credit,thumbPath);
- return {id:Number(r.lastInsertRowid),path:'/uploads/'+name,thumb:thumbPath,kind:t[1],credit};
-}catch{return reply.code(413).send({error:'size'})}});
+/* Unique entry point for every upload (media library, article cover, pages, slots, partners): the file is streamed
+   to a private temp file, cleaned by processUpload() (WebP image + thumbnail; MP4/MP3 via ffmpeg; metadata stripped)
+   and only the cleaned result is written to uploads/ and recorded in media_assets with the admin's credit.
+   The old optional client-made "thumb" part is ignored (the server makes its own thumbnails). Failure = upload refused. */
+app.post('/api/admin/media',async(req,reply)=>{
+ let input:string|null=null,credit='';
+ try{
+  for await(const part of req.parts()){
+   if(part.type==='field'){if(part.fieldname==='credit')credit=S(part.value,200);continue}
+   if(part.fieldname==='file'&&!input){input=await receiveUploadPart(part);continue}
+   try{await part.toBuffer()}catch{/* ignored legacy part (e.g. "thumb") */}
+  }
+  if(!input)return reply.code(400).send({error:'nofile',message:'Aucun fichier reçu.'});
+  return await processUpload(input,credit);
+ }catch(e:any){
+  if(e instanceof UploadError)return reply.code(e.status).send({error:e.code,message:e.message});
+  if(e?.code==='FST_REQ_FILE_TOO_LARGE'||e?.statusCode===413)return reply.code(413).send({error:'size',message:sizeMessage()});
+  if(e?.code==='FST_FILES_LIMIT'||e?.code==='FST_FIELDS_LIMIT'||e?.code==='FST_PARTS_LIMIT')return reply.code(400).send({error:'invalid',message:'Un seul fichier à la fois.'});
+  req.log.error(e,'media upload failed');
+  return reply.code(500).send({error:'upload_failed',message:'Envoi impossible. Réessayez.'});
+ }finally{removeTemp(input)}
+});
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
 const SEL='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
