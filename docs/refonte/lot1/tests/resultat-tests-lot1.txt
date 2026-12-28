@@ -1,0 +1,71 @@
+  ok  auteur de test cr├®├®
+  ok  emplacement about.main rempli pour le test
+
+== GET /api/admin/items/:type : r├®trocompatible + filtres/tri/pagination ==
+  ok  sans param├¿tres : tableau complet r├®trocompatible (15 contenus)
+  ok  pagination : 5 par page, total 15, 3 pages
+  ok  tri date d├®croissante (contenus r├®cents dÔÇÖabord)
+  ok  page 2 distincte
+  ok  page hors limite ramen├®e ├á la derni├¿re page
+  ok  pageSize plafonn├® ├á 50
+  ok  recherche q (titre/texte) : 4 r├®sultats Gamma
+  ok  recherche plein texte dans le corps
+  ok  filtre statut draft : 2 brouillons (admin + stagiaire)
+  ok  filtre statut pending : 1 contenu
+  ok  filtre rubrique Sport : 5 contenus
+  ok  filtre rubrique insensible ├á la casse
+  ok  filtre auteur : 6 contenus de awa-test
+  ok  filtre date du/au : 4 contenus
+  ok  tri titre AÔåÆZ
+  ok  tri derni├¿re modification
+  ok  type sans contenu : pagination vide valide
+
+== Droits dans les listes et la recherche ==
+  ok  liste stagiaire : 14 contenus, jamais le brouillon admin
+  ok  publi├® dÔÇÖautrui marqu├® readOnly pour le stagiaire
+  ok  recherche stagiaire : le brouillon secret admin ne remonte pas
+  ok  recherche admin : brouillon accessible
+
+== Recherche globale /api/admin/search ==
+  ok  recherche globale contenus (4 Gamma)
+  ok  r├®sultat contenu : type, statut, live
+  ok  recherche admin : pages (M├®dia) et emplacements
+  ok  recherche admin : demandes (devis Client Alpha)
+  ok  recherche m├®dias (cr├®dit Photo)
+  ok  recherche stagiaire : ni demandes, ni pages, ni emplacements
+  ok  recherche stagiaire : brouillon admin absent
+  ok  recherche vide : groupes vides
+  ok  recherche sans session => 401
+
+== Pages du site /api/admin/pages ==
+  ok  16 pages : 15 pages publiques + Menu du site
+  ok  ordre et cl├®s des pages
+  ok  libell├®s Accueil ÔÇª Menu du site
+  ok  58 emplacements publics compt├®s une seule fois
+  ok  r├®partition : Accueil 2, Cr├®atifs 21, M├®dia 18, Menu 11, Services 5, ├Ç propos 1, Actualit├®s 0
+  ok  emplacements masqu├®s (vid├®o/image fixe dÔÇÖouverture) exclus
+  ok  M├®dia : photo partag├®e split.media signal├®e ├á part
+  ok  Accueil : les 2 emplacements partag├®s
+  ok  compteur global des emplacements remplis (1 sur about.main)
+  ok  Cr├®atifs : URL FR/EN et groupe de textes vers lÔÇÖonglet Cr├®atifs
+  ok  Actualit├®s : URLs et compteur r├®el des contenus
+  ok  Menu du site : 11 aper├ºus, URLs FR/EN
+  ok  Pages du site : stagiaire => 403
+  ok  Pages du site sans session => 401
+
+== Tableau de bord /api/admin/overview (champs lot 1) ==
+  ok  overview admin : drafts, slotsByPage, media ajout├®s
+  ok  overview admin : brouillons r├®cents
+  ok  slotsByPage : 15 pages + Menu, total 58, r├®partition r├®elle
+  ok  media : total, sans titre/alt, non nettoy├®es
+  ok  overview admin : ├á valider
+  ok  overview admin : devis en attente et messages ├á traiter
+  ok  overview stagiaire : ses brouillons seulement
+  ok  overview stagiaire : ni demandes ni brouillons dÔÇÖautrui
+
+== Non-r├®gression publique ==
+  ok  API publique inchang├®e : 12 articles publi├®s, sans champs de workflow
+  ok  page publique article 200
+  ok  sitemap public toujours g├®n├®r├®
+
+R├ëSULTAT: 57 r├®ussis, 0 ├®chou├®s

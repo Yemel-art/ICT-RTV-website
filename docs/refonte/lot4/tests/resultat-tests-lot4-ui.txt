@@ -1,10 +1,11 @@
   ok  Admin : en-t├¬te indique Administrateur principal
-  ok  Admin : entr├®e de navigation ┬½ Demandes de devis ┬╗ pr├®sente
-  ok  Admin : entr├®e de navigation ┬½ Messages ┬╗ pr├®sente
-  ok  Admin : entr├®e de navigation ┬½ Coordonn├®es ┬╗ pr├®sente
-  ok  Admin : entr├®e de navigation ┬½ Politique ├®ditoriale ┬╗ pr├®sente
-  ok  Admin : entr├®e de navigation ┬½ Photos et vid├®os du site ┬╗ pr├®sente
-  ok  Admin : entr├®e de navigation ┬½ Mon compte ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Tableau de bord ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ R├®daction ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ M├®diath├¿que ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Pages du site ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ Demandes ┬╗ pr├®sente
+  ok  Admin : entr├®e de navigation ┬½ R├®glages ┬╗ pr├®sente
+  ok  Admin : Mon compte dans la carte de compte
   ok  Admin Aper├ºu : panneau ┬½ ├Ç valider ┬╗ liste lÔÇÖarticle en attente
   ok  Admin Aper├ºu : activit├® r├®cente affich├®e
   ok  Admin Actualit├®s : tous les contenus list├®s (publi├®, en attente, brouillons)
@@ -23,26 +24,17 @@
   ok  Admin Mon compte : s├®lecteur de r├┤le
   ok  Admin mobile 390 : aucun d├®bordement horizontal (liste)
   ok  Stagiaire : en-t├¬te indique Stagiaire et son nom
-  ok  Stagiaire : entr├®e ┬½ Aper├ºu ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ Actualit├®s ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ ├ëv├®nements ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ Podcasts ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ ├ëquipe ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ Statistiques ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ Programmes ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e ┬½ ├ëmissions ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ Tableau de bord ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ R├®daction ┬╗ pr├®sente
+  ok  Stagiaire : entr├®e ┬½ M├®diath├¿que ┬╗ pr├®sente
   ok  Stagiaire : entr├®e ┬½ Mon compte ┬╗ pr├®sente
-  ok  Stagiaire : entr├®e interdite ┬½ Demandes de devis ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Messages ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Coordonn├®es ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Politique ├®ditoriale ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Cr├®atifs ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Tarifs ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Partenaires ┬╗ absente
-  ok  Stagiaire : entr├®e interdite ┬½ Photos et vid├®os du site ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Pages du site ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ Demandes ┬╗ absente
+  ok  Stagiaire : entr├®e interdite ┬½ R├®glages ┬╗ absente
   ok  Stagiaire : note expliquant ses droits
   ok  Stagiaire Aper├ºu : ni cartes devis ni messages
   ok  Stagiaire Aper├ºu : section validation
+  ok  Stagiaire R├®daction : les 7 onglets de contenus pr├®sents
   ok  Stagiaire : voit publi├®s + ses propres contenus
   ok  Stagiaire : ne voit jamais le brouillon priv├® de lÔÇÖadmin
   ok  Stagiaire : publi├® dÔÇÖautrui en lecture seule (aucune action)
@@ -54,4 +46,4 @@
   ok  Stagiaire mobile 390 : aucun d├®bordement horizontal
 logs: [["admin", ["console:Failed to load resource: the server responded with a status of 401 (Unauthorized)"]], ["intern", ["console:Failed to load resource: the server responded with a status of 401 (Unauthorized)", "console:Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"]]]
 
-R├ëSULTAT: 54 r├®ussis, 0 ├®chou├®s
+R├ëSULTAT: 46 r├®ussis, 0 ├®chou├®s
