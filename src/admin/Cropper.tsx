@@ -12,7 +12,7 @@ import {createPortal} from 'react-dom';
 export type CropDone={file:File;width:number;height:number};
 const MAXW=2400,MAXW_LOGO=1200;
 
-export default function Cropper({file,ratio,label,variant='photo',onCancel,onDone}:{file:File;ratio:string;label?:string;variant?:'photo'|'logo';onCancel:()=>void;onDone:(r:CropDone)=>void}){
+export default function Cropper({file,ratio,label,variant='photo',minW,minH,requireAspect,onCancel,onDone}:{file:File;ratio:string;label?:string;variant?:'photo'|'logo';minW?:number;minH?:number;requireAspect?:boolean;onCancel:()=>void;onDone:(r:CropDone)=>void}){
  const logo=variant==='logo',maxW=logo?MAXW_LOGO:MAXW;
  const [rw,rh]=ratio.split('/').map(Number),ar=rw>0&&rh>0?rw/rh:3/2;
  const [src,setSrc]=useState(''),[nat,setNat]=useState({w:0,h:0}),[fr,setFr]=useState({w:0,h:0}),[ready,setReady]=useState(false),[loadErr,setLoadErr]=useState(false);
@@ -58,11 +58,14 @@ export default function Cropper({file,ratio,label,variant='photo',onCancel,onDon
  const dw=nat.w*sAbs,dh=nat.h*sAbs,left=(fr.w-dw)/2+off.x,top=(fr.h-dh)/2+off.y;
  const cw=sAbs?fr.w/sAbs:0,ch=sAbs?fr.h/sAbs:0;
  const ow=cw?Math.max(1,Math.round(Math.min(cw,maxW))):0,oh=ow?Math.max(1,Math.round(ow/ar)):0;
+ const tooSmall=!!(minW&&minH)&&ready&&(ow<minW||oh<minH);
+ const minLabel=minW&&minH?`${minW} × ${minH} px minimum (sans agrandir l’image)`:'';
+ const wholeOk=ready&&nat.w>0&&(!(minW&&minH)||(nat.w>=minW&&nat.h>=minH))&&(!requireAspect||Math.abs(nat.w/nat.h-ar)<=ar*0.02);
 
- const confirm=async()=>{const img=imgRef.current;if(!img||!sAbs||busy)return;setBusy(true);setErr('');
+ const confirm=async()=>{const img=imgRef.current;if(!img||!sAbs||busy||tooSmall)return;setBusy(true);setErr('');
   try{const cv=document.createElement('canvas');cv.width=ow;cv.height=oh;const ctx=cv.getContext('2d');if(!ctx)throw new Error('ctx');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   if(!logo){ctx.fillStyle='#0c0c0e';ctx.fillRect(0,0,ow,oh);}/* JPEG: no alpha, Night behind any transparent area; logo: PNG keeps transparency */
+   if(!logo){ctx.fillStyle='#000000';ctx.fillRect(0,0,ow,oh);}/* JPEG: no alpha, black behind any transparent area; logo: PNG keeps transparency */
    const ix=(nat.w-cw)/2-off.x/sAbs,iy=(nat.h-ch)/2-off.y/sAbs;
    if(logo){/* visible part of the logo, centred in the frame with transparent margins when it does not fill the canvas */
     const x0=Math.max(0,ix),y0=Math.max(0,iy),x1=Math.min(nat.w,ix+cw),y1=Math.min(nat.h,iy+ch);
@@ -92,9 +95,10 @@ export default function Cropper({file,ratio,label,variant='photo',onCancel,onDon
     <button type="button" className="btn line" aria-label="Zoom avant" disabled={!ready||z>=4} onClick={()=>zoomBy(z+.25)}>+</button>
     <button type="button" className="btn line" disabled={!ready||(z===1&&off.x===0&&off.y===0)} onClick={()=>zoomBy(1)}>Recentrer</button>
     {ready&&<span className="note cr-out">{ow} × {oh} px</span>}</div>
+   {tooSmall&&<p className="err" role="alert">Image trop petite : {minLabel}. Choisissez une image plus grande (elle ne sera pas agrandie).</p>}
    {err&&<p className="err" role="alert">{err}</p>}
-   <div className="cr-acts"><button type="button" className="btn" disabled={!ready||busy} onClick={confirm} autoFocus>{busy?'Préparation…':'Utiliser ce cadrage'}</button>
-    <button type="button" className="btn line" disabled={!ready||busy} onClick={whole}>{logo?'Sans recadrage (logo entier)':'Sans recadrage (photo entière)'}</button>
+   <div className="cr-acts"><button type="button" className="btn" disabled={!ready||busy||tooSmall} onClick={confirm} autoFocus>{busy?'Préparation…':'Utiliser ce cadrage'}</button>
+    <button type="button" className="btn line" disabled={!wholeOk||busy} onClick={whole}>{logo?'Sans recadrage (logo entier)':'Sans recadrage (photo entière)'}</button>
     <button type="button" className="btn line" disabled={busy} onClick={onCancel}>Annuler</button></div>
   </div>
  </div>,document.body);

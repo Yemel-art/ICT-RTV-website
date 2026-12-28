@@ -40,11 +40,11 @@ const [motion,setMotion]=useState(false);useEffect(()=>{if(!reduced())setMotion(
 const hasVid=!!(ytId(vids.media||'')||ytId(vids.production||''));
 /* identity strip: slogan + cue (+ pause/play when a video plays) in one slim bar above the halves */
 const head=(<div className="sp-top">
- <p className="sp-top-k"><i className="dot" aria-hidden="true"/><strong>{SLOGAN[lang]}</strong><span className="sp-top-sub">{lang==='fr'?SLOGAN.en:SLOGAN.fr}</span></p>
+ <h1 className="sp-top-k"><i className="dot" aria-hidden="true"/><strong>{SLOGAN[lang]}</strong><span className="sp-top-sub">{lang==='fr'?SLOGAN.en:SLOGAN.fr}</span></h1>
  <p className="label sp-top-cue" aria-hidden="true">{tap?c.tap:c.hover}</p>
  {hasVid&&motion&&<button type="button" className="hero-pp label" aria-pressed={paused} aria-label={paused?c.play:c.pause} onClick={()=>setPaused(p=>!p)}><i aria-hidden="true" className={paused?'is-play':'is-pause'}/><span className="hero-pp-t">{paused?c.play:c.pause}</span></button>}
  </div>);
-return(<section className="ch ch-hero is-split"><h1 className="sr">{SLOGAN.fr} {SLOGAN.en}</h1>
+return(<section className="ch ch-hero is-split">
 <Split lang={lang} slots={slots} cls="split-hero" vids={vids} paused={paused} head={head}/></section>)}
 
 /* Social accounts: link from the admin Settings when filled, else the official account URL. */
@@ -81,7 +81,7 @@ return(<section className="ch ha" aria-labelledby="h-about">
    <L to={path('contact',lang)} className="btn line">{c.contact}</L></section></div></div></section>)}
 
 /* 03 Footer: contact, every page, logo and back to the top. No "keep scrolling" loop any more. */
-function End({lang}:{lang:Lang}){const c=C[lang],pages=PAGES.filter(k=>k!=='home') as PageKey[];
+function End({lang}:{lang:Lang}){const c=C[lang],flags=bootHere()?.flags?.policy,pages=PAGES.filter(k=>k!=='home'&&(k!=='policy'||!!flags?.[lang])) as PageKey[];
 return(<footer className="ch ch-end" aria-labelledby="h-end"><p className="label">{c.endK}</p><h2 id="h-end">{c.endH[0]} <span className="block">{c.endH[1]}</span></h2>
 <div className="end-grid"><div><ContactInfo lang={lang}/><L to={path('contact',lang)} className="block btn">{NAV[lang].contact}</L></div>
 <nav aria-label={c.pages}><p className="label">{c.pages}</p><ul className="end-pages">{pages.map(k=><li key={k}><L to={path(k,lang)}>{NAV[lang][k]}</L></li>)}</ul></nav></div>

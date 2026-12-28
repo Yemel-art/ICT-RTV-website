@@ -1,18 +1,22 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {mkdirSync,writeFileSync,readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
+import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue} from './editorial';
+import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
 const tp=process.env.TRUST_PROXY;
 const app=Fastify({logger:true,bodyLimit:100_000,trustProxy:tp==='true'?true:tp&&/^\d+$/.test(tp)&&Number(tp)>0?Number(tp):false}),secureCookie=process.env.COOKIE_SECURE==='true';
 /* Preview deployments (env PREVIEW_NOINDEX=1) are never indexed: robots.txt, meta robots and X-Robots-Tag on every response. */
 const NOINDEX=process.env.PREVIEW_NOINDEX==='1'||process.env.NOINDEX==='1';
+/* GA4 is loaded only after explicit consent and only when a valid measurement ID is provided by the environment. */
+const GA_RAW=String(process.env.GA4_MEASUREMENT_ID||'').trim(),GA_ID=/^G-[A-Z0-9]{4,20}$/i.test(GA_RAW)?GA_RAW:'';
 /* Tolerate an empty JSON body (e.g. logout sent with a JSON content-type); invalid JSON is still a 400. */
 app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{try{done(null,body?JSON.parse(body as string):{})}catch(e){(e as any).statusCode=400;done(e as Error,undefined)}});
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
-const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
 /* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
    expires (date-based lists such as upcoming events move on without a content edit); static files keep their
    precompressed .br/.gz copies. */
@@ -149,23 +153,45 @@ app.post('/api/admin/media',async(req,reply)=>{try{
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
 const SEL='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
-const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:JSON.parse(r.data)});
+const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,updated_at:r.updated_at||null,media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:JSON.parse(r.data)});
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
  return d&&j.length<50000?{d,j,pub:b.published?1:0,date:S(b.date,30)||null,m:Number(b.mediaId)||null}:null};
-/* Public item shape: published items only, without the admin publish flag (never in #ict-init / public API). */
-const publicRow=(r:any)=>{const {published:_p,...rest}=row(r);return rest};
+/* News rules: author must be a team author (default Rédaction ICT.RTV); at least one valid source for every new article
+   (old articles stay editable without inventing sources); new picture 16:9 >= 1200x675, existing pictures not recropped. */
+const nowIso=()=>new Date().toISOString();
+function validateNews(d:any,oldData:any,mediaId:number|null,isNew:boolean,mediaChanged:boolean):string|null{
+ const a=typeof d.author==='string'?d.author.trim():'';d.author=a||DEFAULT_AUTHOR;
+ if(!getAuthor(d.author))return 'author';
+ const cs=cleanSources(d.sources);if(!cs.ok)return 'sources';
+ const oldSources=oldData?cleanSources(oldData.sources).sources:[];
+ if(isNew){if(!cs.sources.length)return 'sources';if(!mediaId)return 'image';const issue=newsImageIssue(mediaId);if(issue)return issue}
+ else{if(oldSources.length>0&&!cs.sources.length)return 'sources';if(mediaChanged&&mediaId){const issue=newsImageIssue(mediaId);if(issue)return issue}}
+ d.sources=cs.sources;
+ if(d.image_alt&&typeof d.image_alt==='object')d.image_alt={fr:String(d.image_alt.fr||'').slice(0,300),en:String(d.image_alt.en||'').slice(0,300)};
+ return null}
+/* Public item shape: published items only, without the admin publish flag (never in #ict-init / public API).
+   News items carry their resolved author (team row: name, role, bio, photo, author page slug). */
+const publicRow=(r:any)=>{const {published:_p,...rest}=row(r);if(r.type==='news')(rest as any).author=authorForItem(rest.data);return rest};
 const publicItems=(type:string)=> (db.prepare(SEL+' WHERE i.type=? AND i.published=1 ORDER BY i.date DESC,i.id DESC').all(type) as any[]).map(publicRow);
 const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL+' WHERE i.type=? AND i.slug=? AND i.published=1').get(type,slug);return r?publicRow(r):null};
 app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return publicItems((req.params as any).type)});
 app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const it=publicItem(p.type,p.slug);return it||reply.code(404).send({error:'notfound'})});
+/* Author page data (only for authors with at least one published news item). */
+app.get('/api/authors/:slug',async(req,reply)=>{const slug=S((req.params as any).slug,120);const author=getAuthor(slug);if(!author||!authorHasArticles(slug))return reply.code(404).send({error:'notfound'});
+ return {author,items:publicItems('news').filter((it:any)=>it.author?.slug===slug)}});
 app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return (db.prepare(SEL+' WHERE i.type=? ORDER BY i.date DESC,i.id DESC').all((req.params as any).type) as any[]).map(row)});
 app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});
- const type=(req.params as any).type,base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
+ const type=(req.params as any).type;
+ if(type==='news'){const err=validateNews(b.d,null,b.m,true,true);if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
+ const base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
  while(db.prepare('SELECT 1 FROM items WHERE type=? AND slug=?').get(type,slug))slug=base+'-'+(++n);
- const r=db.prepare('INSERT INTO items(type,slug,published,date,media_id,data) VALUES(?,?,?,?,?,?)').run(type,slug,b.pub,b.date,b.m,b.j);return {ok:true,id:Number(r.lastInsertRowid),slug}});
+ const r=db.prepare('INSERT INTO items(type,slug,published,date,media_id,data,updated_at) VALUES(?,?,?,?,?,?,?)').run(type,slug,b.pub,b.date,b.m,b.j,nowIso());return {ok:true,id:Number(r.lastInsertRowid),slug}});
 app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any;
- return {ok:db.prepare('UPDATE items SET published=?,date=?,media_id=?,data=? WHERE id=? AND type=?').run(b.pub,b.date,b.m,b.j,p.id,p.type).changes===1}});
+ const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return {ok:false};
+ if(p.type==='news'){let oldData:any=null;try{oldData=JSON.parse(old.data)}catch{}
+  const err=validateNews(b.d,oldData,b.m,false,(old.media_id||0)!==(b.m||0));if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
+ return {ok:db.prepare('UPDATE items SET published=?,date=?,media_id=?,data=?,updated_at=? WHERE id=? AND type=?').run(b.pub,b.date,b.m,b.j,nowIso(),p.id,p.type).changes===1}});
 app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;return {ok:db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type).changes===1}});
 
 const PUB=['site_name','email','phone','whatsapp','facebook','instagram','youtube','tiktok'],ALL=[...PUB,'notify_email'];
@@ -176,6 +202,12 @@ app.get('/api/admin/settings',async()=>getS(ALL));
 app.put('/api/admin/settings',async(req,reply)=>{const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
  for(const k of ALL)if(k in b&&!okVal(k,S(b[k],200)))return reply.code(400).send({error:k});
  for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));return {ok:true}});
+/* Editorial policy (admin > Politique éditoriale): draft text, not public until published AND non-empty. */
+app.get('/api/editorial-policy',async()=>{const p=readPolicy();return p.published?{published:true,fr:p.fr,en:p.en}:{published:false,fr:'',en:''}});
+app.get('/api/admin/editorial-policy',async()=>readPolicy());
+app.put('/api/admin/editorial-policy',{bodyLimit:200000},async(req,reply)=>{const b=(req.body??{}) as any,fr=S(b.fr,100000),en=S(b.en,100000),published=!!b.published;
+ if(published&&!fr.trim()&&!en.trim())return reply.code(400).send({error:'empty'});
+ db.prepare("INSERT INTO settings(key,value) VALUES('editorial_policy',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({fr,en,published}));return {ok:true}});
 
 
 const PRICE_IDS=['weddings','birthdays','meetings','conferences','concerts'];
@@ -279,8 +311,11 @@ app.get('/api/admin/overview',async()=>{
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k])}}});
 const seo=await import('./seo');
-app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\n`));
+app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
+app.get('/news-sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.newsSitemap()));
+app.get('/fr/rss.xml',async(_q,reply)=>reply.type('application/rss+xml; charset=utf-8').send(seo.rss('fr')));
+app.get('/en/rss.xml',async(_q,reply)=>reply.type('application/rss+xml; charset=utf-8').send(seo.rss('en')));
 /* dist/index.html is read again whenever a rebuild changes it: a running server must never keep pointing at
    script files that `npm run build` has replaced (that showed a blank page until restart). The main CSS file
    is inlined in the page (no render-blocking stylesheet request; CSP allows inline styles). */
@@ -300,14 +335,19 @@ const escAttr=(s:string)=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace
 /* Cached pages that list events expire at the next event time as well (an event never stays "upcoming" once past). */
 const entryExpiry=(b:Boot,at:number)=>{let min=Infinity;for(const e of [...(b.items?.events||[]),...(b.chapters?.events||[])]){if(!e.date)continue;const t=Date.parse(e.date);if(!Number.isNaN(t)&&t>=at&&t<min)min=t}return Math.min(at+PAGE_CACHE_TTL,min)};
 const bootFor=(url:string):Boot=>{
- const p=url.split('?')[0],r=resolve(p.replace(/\/$/,'')||'/');if(!r)return {path:p};
- const {key,rest}=r,slots=publicSlots(),now=Date.now();
- const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB)};
+ const p=url.split('?')[0],now=Date.now(),slots=publicSlots(),pol=readPolicy();
+ const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB),flags:{policy:{fr:!!(pol.published&&pol.fr.trim()),en:!!(pol.published&&pol.en.trim())}}};
+ if(GA_ID)b.ga=GA_ID;
+ const am=p.match(/^\/(fr|en)\/(?:auteurs|authors)\/([^/]+)$/);
+ if(am){const slug=decodeURIComponent(am[2]);if(authorHasArticles(slug)){const author=getAuthor(slug),items=publicItems('news').filter((it:any)=>it.author?.slug===slug);if(author&&items.length){b.authorPage={author,items} as any;return b}}b.notFound=true;return b}
+ const r=resolve(p.replace(/\/$/,'')||'/');if(!r){b.notFound=true;return b}
+ const {key,rest}=r;
+ if(key==='policy'){const text=policyFor(r.lang);if(!text){b.notFound=true;return b}b.policyPage={lang:r.lang,text};return b}
  if(rest){
-  if(key==='news'){const it=publicItem('news',rest);if(it)b.item=it as any}
-  else if(key==='events'){const it=publicItem('events',rest);if(it)b.item=it as any}
-  else if(key==='tv')b.items={shows:publicItems('shows') as any};
-  else if(key==='production')b.prod=prodContent();
+  if(key==='news'){const it=publicItem('news',rest);if(it)b.item=it as any;else b.notFound=true}
+  else if(key==='events'){const it=publicItem('events',rest);if(it)b.item=it as any;else b.notFound=true}
+  else if(key==='tv'){b.items={shows:publicItems('shows') as any};if(!publicItems('shows').some((s:any)=>s.slug===rest))b.notFound=true}
+  else if(key==='production'){b.prod=prodContent();if(!prodServiceExists(rest))b.notFound=true}
   return b;
  }
  if(key==='home'){b.hero=readHero();b.partners=publicPartners()}
@@ -322,6 +362,8 @@ const bootFor=(url:string):Boot=>{
  else if(key==='radio')b.items={radio:publicItems('radio') as any};
  else if(key==='quote')b.prod=prodContent();
  return b};
+/* True when the Créatifs service exists (same rule as seo.head, which returns 404 otherwise). */
+const prodServiceExists=(slug:string)=>buildProdContent(prodOverridesFrom(db)).services.some((x:any)=>x.id===slug);
 /* Optional server renderer (dist/server/entry-server.js, built by `npm run build`). Without it the server still
    sends the SPA shell (plus its boot data) like before. */
 let ssrRender:((url:string,boot:Boot)=>string)|null=null;
@@ -349,7 +391,7 @@ app.setNotFoundHandler(async(req,reply)=>{const u=req.url.split('?')[0];
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
  if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
  const h=seo.head(req.url);
- if(!ssrRender||h.status!==200||u.startsWith('/admin')){
+ if(!ssrRender||(h.status!==200&&h.status!==404)||u.startsWith('/admin')){
   /* Admin, unknown paths and 404 pages stay client-only; the JSON data block still avoids the /api/slots call. */
   const init=`<script id="ict-init" type="application/json">${jsonSafe({slots:publicSlots()})}</script>`;
   const robots=NOINDEX&&!h.html.includes('name="robots"')?'<meta name="robots" content="noindex,nofollow">':'';
