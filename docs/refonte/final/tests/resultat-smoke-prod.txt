@@ -1,0 +1,51 @@
+  ok  prod-copy /fr => 200
+  ok  prod-copy accueil : balise GSC dans head
+  ok  prod-copy accueil : balise GSC une seule fois
+  ok  prod-copy accueil : pas de noindex quand PREVIEW_NOINDEX=0
+  ok  prod-copy /en => 200
+  ok  prod-copy /fr/actualites => 200
+  ok  prod-copy /en/news => 200
+  ok  prod-copy /fr/evenements => 200
+  ok  prod-copy /en/events => 200
+  ok  prod-copy /fr/podcasts => 200
+  ok  prod-copy /en/podcasts => 200
+  ok  prod-copy /fr/equipe => 200
+  ok  prod-copy /en/team => 200
+  ok  prod-copy /fr/tv-emissions => 200
+  ok  prod-copy /en/tv-shows => 200
+  ok  prod-copy /fr/radio => 200
+  ok  prod-copy /fr/media => 200
+  ok  prod-copy /fr/production => 200
+  ok  prod-copy /fr/services-medias => 200
+  ok  prod-copy /fr/a-propos => 200
+  ok  prod-copy /fr/contact => 200
+  ok  prod-copy /fr/demande-de-devis => 200
+  ok  prod-copy /fr/musique => 200
+  ok  prod-copy en-t├¬te X-Robots-Tag sans noindex
+  ok  prod-copy robots.txt public
+  ok  prod-copy /sitemap.xml => 200
+  ok  prod-copy /news-sitemap.xml => 200
+  ok  prod-copy /fr/rss.xml => 200
+  ok  prod-copy /en/rss.xml => 200
+  ok  article public prod-copy 200
+  ok  article prod-copy : titre publi├® pr├®sent dans le HTML
+  ok  article prod-copy : page EN seulement si traduction compl├¿te
+  ok  prod-copy image existante /uploads/e65025ba66793ab5b4585267.webp => 200
+  ok  prod-copy miniature /uploads/e65025ba66793ab5b4585267-t.webp => 200
+  ok  prod-copy image existante /uploads/a86f851e3a7f9e26ef7bf637.webp => 200
+  ok  prod-copy miniature /uploads/a86f851e3a7f9e26ef7bf637-t.webp => 200
+  ok  prod-copy image existante /uploads/22ca503f76787d12c45db453.webp => 200
+  ok  prod-copy : toutes les tables de la refonte cr├®├®es
+  ok  prod-copy : migrations l2_media et l4_workflow enregistr├®es
+  ok  prod-copy : dossiers m├®diath├¿que initialis├®s
+  ok  prod-copy : integrity_check et foreign_key_check ok
+  ok  prod-copy admin : /me admin
+  ok  prod-copy admin : overview complet
+  ok  prod-copy admin : Pages du site 16 pages / 58 emplacements
+  ok  prod-copy admin : m├®diath├¿que liste + dossiers
+  ok  prod-copy admin : articles repris avec statut published
+  ok  prod-copy admin : recherche globale op├®rationnelle
+  ok  prod-copy /admin accessible
+  ok  prod-copy /admin : balise GSC pr├®sente
+
+R├ëSULTAT: 49 r├®ussis, 0 ├®chou├®s
