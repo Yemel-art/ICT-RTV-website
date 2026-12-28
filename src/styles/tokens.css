@@ -381,6 +381,16 @@ background:linear-gradient(90deg,#8309DD 0%,#8A10E4 35%,#9318ED 70%,#9E23F8 100%
 .sp-yt{position:absolute;top:0;height:100%;width:100%;overflow:hidden;opacity:0;transition:opacity 1.4s var(--ease-in),filter 1.2s var(--ease-in);pointer-events:none;background:transparent}
 .sp-yt.on{opacity:1}.sp-media .sp-yt{left:0}.sp-production .sp-yt{right:0}
 .sp-yt iframe{position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;min-height:100svh;min-width:177.78svh;transform:translate(-50%,-50%);border:0;pointer-events:none}
+/* click-to-load YouTube on the home split (src/Split.tsx): a pill button over the photo, then the youtube-nocookie player only after the click */
+.sp-vidbtn{position:absolute;z-index:3;left:50%;top:46%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:.55rem;padding:.65rem 1rem;border-radius:999px;border:1px solid rgba(245,243,238,.65);background:rgba(12,12,14,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--chalk);cursor:pointer;pointer-events:auto;white-space:nowrap;transition:background-color .25s,border-color .25s}
+.sp-vidbtn:hover,.sp-vidbtn:focus-visible{background:var(--violet);border-color:var(--violet);color:var(--chalk)}
+.sp-vidbtn-i{display:inline-block;width:0;height:0;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.split:not(.hot-production) .sp-production .sp-vidbtn,.split.hot-production .sp-media .sp-vidbtn{display:none}/* only on the wide side */
+.sp-yt.is-playing{z-index:4;opacity:1;pointer-events:auto;filter:none!important;background:var(--night)}
+.sp-yt.is-playing iframe{left:0;top:0;width:100%;height:100%;min-width:0;min-height:0;transform:none;pointer-events:auto}
+.sp-vidclose{position:absolute;z-index:6;left:50%;bottom:1rem;transform:translateX(-50%);padding:.5rem .9rem;border-radius:999px;border:1px solid rgba(245,243,238,.65);background:rgba(12,12,14,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--chalk);cursor:pointer;pointer-events:auto;white-space:nowrap}
+.sp-vidclose:hover,.sp-vidclose:focus-visible{border-color:var(--chalk)}
+@media (hover:none),(pointer:coarse),(max-width:639px){.sp-vidbtn{top:34%;padding:.55rem .85rem}}
 .sp-veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(12,12,14,.85),rgba(12,12,14,.25) 60%,rgba(12,12,14,.12))}
 .sp-in{position:absolute;bottom:0;width:min(56vw,640px);padding:clamp(1.4rem,4vw,3.4rem);display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;transition:transform 1.2s var(--ease-in),opacity 1.2s var(--ease-in)}
 .sp-media .sp-in{left:0;align-items:flex-start;text-align:left}

@@ -3,10 +3,10 @@
   ok  POST media sans session => 401
   ok  POST media sans X-Requested-With => 403
 
-== Image GPS + orientation EXIF 6 ==
-  ok  avant : EXIF/GPS pr├®sents dans le fichier source
-  ok  avant : appareil, logiciel et auteur pr├®sents
+== Image GPS + orientation EXIF 6 (sharp, inchang├®) ==
+  ok  avant : EXIF, appareil, logiciel, auteur et GPS pr├®sents
   ok  avant : orientation 6 et EXIF lus par sharp
+  ok  avant : bloc EXIF (avec GPS) lisible dans le fichier source
   ok  envoi accept├® (200)
   ok  stock├® en .webp
   ok  dimensions apr├¿s orientation 675x1200
@@ -20,7 +20,7 @@
   ok  orientation appliqu├®e : haut = rouge
   ok  orientation appliqu├®e : bas = bleu
   ok  miniature WebP <= 800 px sans EXIF
-  ok  ligne media_assets compl├¿te (clean_version, cleaned_at, sha256, dimensions, cr├®dit)
+  ok  ligne media_assets compl├¿te (kind image, clean_version, cleaned_at, sha256, dimensions, cr├®dit)
   ok  fichier servi par /uploads/
   ok  dossier temporaire vide apr├¿s envoi
   ok  aucun original .jpg dans uploads/
@@ -44,86 +44,94 @@
   ok  miniature 800x450 WebP
   ok  cr├®dit vide accept├®
 
-== Refus : corrompu, non reconnu, trop gros, vide ==
+== Vid├®os et audios refus├®s : ┬½ Publiez sur YouTube et collez le lien. ┬╗ ==
+  ok  MP4 H.264/AAC => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  WebM VP9 => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  MP4 tourn├® => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  MP3 => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  WAV => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  M4A AAC => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  MP4 corrompu (signature ftyp) => 415, message exact ┬½ Publiez sur YouTube et collez le lien. ┬╗
+  ok  MP3 d├®guis├® en .jpg (type image/jpeg) => refus├® par signature
+  ok  MP3 sans ID3 (en-t├¬te de trame) => refus├®
+  ok  AAC ADTS => refus├®
+  ok  aucune ligne ni aucun fichier cr├®├®s par les envois refus├®s
+  ok  dossier temporaire vide apr├¿s les refus
+  ok  aucun nouveau fichier vid├®o/audio dans uploads/
+
+== Autres refus dÔÇÖimages ==
   ok  JPEG corrompu => 422 message clair
-  ok  MP4 corrompu => 422 message clair
-  ok  format non reconnu => 415 message clair
+  ok  fichier texte non reconnu => 415 format, sans confusion avec YouTube
   ok  fichier > limite => 413 message avec limite
   ok  aucun fichier => 400
-  ok  aucun fichier ni ligne cr├®├®s apr├¿s les refus
-  ok  dossier temporaire vide apr├¿s les refus
-
-== Vid├®o compatible MP4 H.264/AAC (copie sans r├®encodage) ==
-  ok  avant : titre, auteur, lieu, date de cr├®ation pr├®sents
-  ok  envoi accept├®
-  ok  vid├®o MP4 nettoy├®e
-  ok  dimensions et dur├®e conserv├®es
-  ok  miniature vid├®o WebP g├®n├®r├®e
-  ok  cr├®dit conserv├®
-  ok  conteneur MP4
-  ok  flux H.264 + AAC
-  ok  toutes les m├®tadonn├®es vid├®o supprim├®es
-  ok  aucune trace texte des m├®tadonn├®es dans le fichier
-  ok  flux copi├®s sans r├®encodage (empreintes identiques)
-  ok  miniature vid├®o WebP sans m├®tadonn├®es
-  info tags apr├¿s: {"major_brand":"isom","minor_version":"512","compatible_brands":"isomiso2avc1mp41"}[{"language":"und","handler_name":"VideoHandler"},{"language":"und","handler_name":"SoundHandler"}]
-
-== Vid├®o non compatible WebM VP9/Opus 2560x1440 (r├®encodage + r├®duction) ==
-  ok  envoi accept├®
-  ok  convertie en MP4
-  ok  r├®duite ├á 1920x1080 (dimensions paires)
-  ok  H.264 yuv420p + AAC
-  ok  m├®tadonn├®es supprim├®es apr├¿s r├®encodage
-  ok  miniature g├®n├®r├®e pour la vid├®o r├®encod├®e
-  ok  temporaires nettoy├®s
-
-== Vid├®o tourn├®e (matrice dÔÇÖaffichage 90┬░) ==
-  ok  avant : rotation 90 dans la matrice dÔÇÖaffichage
-  ok  envoi accept├®
-  ok  rotation appliqu├®e : 720x1280
-  ok  plus de rotation r├®siduelle dans le fichier nettoy├®
-  ok  m├®tadonn├®es supprim├®es
-
-== Audio MP3 avec ID3 (copie sans r├®encodage) ==
-  ok  avant : ID3, titre et artiste pr├®sents
-  ok  envoi accept├®
-  ok  audio MP3 nettoy├®, sans miniature
-  ok  dur├®e audio conserv├®e
-  ok  ID3 et m├®tadonn├®es supprim├®s du fichier
-  ok  ffprobe : aucun tag restant
-  ok  audio copi├® sans r├®encodage (empreinte identique)
-  ok  cr├®dit conserv├®
-
-== Audio WAV avec m├®tadonn├®es (r├®encodage MP3) ==
-  ok  avant : titre dans le WAV
-  ok  envoi accept├®
-  ok  WAV converti en MP3
-  ok  m├®tadonn├®es WAV absentes apr├¿s r├®encodage
-  ok  codec MP3
-
-== Audio M4A AAC (copie) ==
-  ok  avant : m├®tadonn├®es M4A pr├®sentes
-  ok  envoi accept├®
-  ok  M4A AAC conserv├®
-  ok  m├®tadonn├®es M4A supprim├®es
-  ok  aucune trace texte dans le M4A
-  ok  audio M4A copi├® sans r├®encodage
+  ok  aucune ligne cr├®├®e apr├¿s ces refus
+  ok  dossier temporaire vide apr├¿s ces refus
 
 == Ancien champ "thumb" client ignor├® ==
-  ok  le serveur g├®n├¿re sa propre miniature et ignore le thumb client
-  ok  miniature serveur valide (pas les octets client)
+  ok  le serveur g├®n├¿re sa propre miniature
+  ok  miniature serveur valide
+
+== Anciennes vid├®os/audios conserv├®s et lisibles ==
+  ok  lignes vid├®o et audio historiques toujours pr├®sentes en base
+  ok  ancienne vid├®o toujours servie par /uploads/ (200, video/mp4, octets intacts)
+  ok  podcast avec ancienne vid├®o cr├®├® (m├®dia conserv├®)
+  ok  vid├®o existante toujours renvoy├®e par lÔÇÖAPI publique
+  ok  emplacement archive accepte encore lÔÇÖancienne vid├®o existante
+  ok  emplacement home.hero.video relu avec sa vid├®o (archive intacte)
+
+== Liens YouTube : validation serveur (podcasts, ├®missions, ├®v├®nements) ==
+  ok  podcasts : 6 liens YouTube valides accept├®s (watch, youtu.be, shorts, mobile, nocookie, identifiant)
+  ok  podcasts : lien invalide refus├® ┬½ https://vimeo.com/123456 ┬╗
+  ok  podcasts : lien invalide refus├® ┬½ https://example.com/video ┬╗
+  ok  podcasts : lien invalide refus├® ┬½ https://www.youtube.com/watch?v=short ┬╗
+  ok  podcasts : lien invalide refus├® ┬½ pas un lien ┬╗
+  ok  podcasts : lien invalide refus├® ┬½ <script>alert(1)</script> ┬╗
+  ok  podcasts : lien invalide refus├® ┬½ https://youtube.com.evil.example/watch?v ┬╗
+  ok  shows : 6 liens YouTube valides accept├®s (watch, youtu.be, shorts, mobile, nocookie, identifiant)
+  ok  shows : lien invalide refus├® ┬½ https://vimeo.com/123456 ┬╗
+  ok  shows : lien invalide refus├® ┬½ https://example.com/video ┬╗
+  ok  shows : lien invalide refus├® ┬½ https://www.youtube.com/watch?v=short ┬╗
+  ok  shows : lien invalide refus├® ┬½ pas un lien ┬╗
+  ok  shows : lien invalide refus├® ┬½ <script>alert(1)</script> ┬╗
+  ok  shows : lien invalide refus├® ┬½ https://youtube.com.evil.example/watch?v ┬╗
+  ok  events : 6 liens YouTube valides accept├®s (watch, youtu.be, shorts, mobile, nocookie, identifiant)
+  ok  events : lien invalide refus├® ┬½ https://vimeo.com/123456 ┬╗
+  ok  events : lien invalide refus├® ┬½ https://example.com/video ┬╗
+  ok  events : lien invalide refus├® ┬½ https://www.youtube.com/watch?v=short ┬╗
+  ok  events : lien invalide refus├® ┬½ pas un lien ┬╗
+  ok  events : lien invalide refus├® ┬½ <script>alert(1)</script> ┬╗
+  ok  events : lien invalide refus├® ┬½ https://youtube.com.evil.example/watch?v ┬╗
+  ok  ├®v├®nement avec lien YouTube (espaces autour) accept├®
+  ok  lien nettoy├® (espaces retir├®s) et renvoy├® par lÔÇÖAPI publique
+  ok  modification avec lien invalide refus├®e
+  ok  lien YouTube retirable (champ vide accept├®)
+  ok  hero : lien invalide refus├® ┬½ https://vimeo.com/123456 ┬╗
+  ok  hero : lien invalide refus├® ┬½ https://example.com/video ┬╗
+  ok  hero : lien invalide refus├® ┬½ https://www.youtube.com/watch?v=sho ┬╗
+  ok  hero : lien invalide refus├® ┬½ pas un lien ┬╗
+  ok  hero : lien invalide refus├® ┬½ <script>alert(1)</script> ┬╗
+  ok  hero : lien invalide refus├® ┬½ https://youtube.com.evil.example/wa ┬╗
+  ok  hero : lien valide enregistr├® et renvoy├®
+  ok  hero public renvoie le lien
+  ok  hero : lien retirable
+
+== Pages publiques (SSR) : aucun lecteur charg├® avant le clic, youtube-nocookie ==
+  ok  contenus de test cr├®├®s
+  ok  /fr/podcasts 200
+  ok  /fr/podcasts : aucun iframe dans le HTML initial (lecteur non charg├® avant le clic)
+  ok  /fr/podcasts : aucune source de lecteur /embed dans le HTML initial (le JSON-LD SEO garde lÔÇÖURL)
+  ok  /fr/podcasts : bouton de lecture pr├®sent sur la vignette (poster i.ytimg.com ou image)
+  ok  /fr/podcasts : lÔÇÖancienne vid├®o est r├®f├®renc├®e sans ├¬tre charg├®e (pas de balise <video> avant le clic)
+  ok  ├®v├®nement avec lien YouTube : section vid├®o (bouton), sans iframe initial
+  ok  page ├®mission : bande-annonce avec bouton de lecture, sans iframe initial
+  ok  /fr (accueil) : aucun iframe YouTube dans le HTML initial
+  ok  CSP : frame-src limit├® ├á youtube-nocookie.com
 
 == Int├®grit├® base de test ==
   ok  integrity_check ok
   ok  foreign_key_check vide
   ok  temporaires vides
-  ok  toutes les lignes cr├®├®es sont marqu├®es nettoy├®es
-
-== ffmpeg/ffprobe absents (simulation) ==
-  ok  image accept├®e sans ffmpeg
-  ok  vid├®o refus├®e 503 avec message clair
-  ok  audio refus├® 503 avec message clair
-  ok  aucun fichier vid├®o/audio conserv├®, temporaires vides
+  ok  toutes les images cr├®├®es sont marqu├®es nettoy├®es
 
 == Migration dÔÇÖune copie de la base locale (ancien sch├®ma) ==
   ok  avant migration : colonnes lot 3a absentes
@@ -135,4 +143,4 @@
   ok  nouveau sch├®ma media_assets (audio + colonnes)
   ok  int├®grit├® et cl├®s ├®trang├¿res ok apr├¿s migration
 
-R├ëSULTAT: 103 r├®ussis, 0 ├®chou├®s
+R├ëSULTAT: 118 r├®ussis, 0 ├®chou├®s

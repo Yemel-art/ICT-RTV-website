@@ -98,7 +98,9 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   if(!e)return notFound(lang);
   const d=JSON.parse(e.data);title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   jsonLd.push({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:doualaIso(e.date),location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang,description:desc,url:SITE+path('events',lang)+'/'+rest});
-  if(e.mp&&/\.mp4$/i.test(e.mp))jsonLd.push(videoLd({name:tr(d.title,lang),description:desc,thumbnailUrl:e.mt?SITE+e.mt:img,uploadDate:e.date,url:SITE+path('events',lang)+'/'+rest,inLanguage:lang,mp4:e.mp}));
+  {const evYt=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
+   if(evYt||mp4v){const hasImg=e.mp&&!/\.mp4$/i.test(e.mp),thumb=hasImg?SITE+(e.mt||e.mp):evYt?`https://i.ytimg.com/vi/${evYt}/hqdefault.jpg`:img;
+    jsonLd.push(videoLd({name:tr(d.title,lang),description:desc,thumbnailUrl:thumb,uploadDate:e.date,url:SITE+path('events',lang)+'/'+rest,inLanguage:lang,yt:evYt,mp4:mp4v||undefined}))}}
   jsonLd.push(crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang].events,url:SITE+path('events',lang)},{name:tr(d.title,lang),url:SITE+path('events',lang)+'/'+rest}]));
   const hasFr=hasTranslation(d,EVENT_FIELDS,'fr'),hasEn=hasTranslation(d,EVENT_FIELDS,'en');customHreflang=hasFr&&hasEn?{fr:baseFr,en:baseEn}:{};
  }

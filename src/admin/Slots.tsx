@@ -1,8 +1,10 @@
 import {useEffect,useMemo,useState} from 'react';import {ytId} from '../yt';import Cropper from './Cropper';import {mediaForm} from './thumb';
-/* « Photos et vidéos du site »: every image and video slot of the public site, each shown exactly as the site shows it
-   right now (your photo, or the example photo / borrowed photo / tile shown while it is empty), at its real shape,
+/* « Photos et vidéos du site »: every image slot of the public site, each shown exactly as the site shows it right
+   now (your photo, or the example photo / borrowed photo / tile shown while it is empty), at its real shape,
    with where it appears and a link to that page. Replacing shows the current and the new picture side by side
-   before anything changes on the site. */
+   before anything changes on the site.
+   Videos are no longer hosted on the server (28 Dec 2026): the old video slot is read-only (an existing file stays
+   readable and is never deleted); a YouTube link replaces a photo on the home split (click-to-load, youtube-nocookie). */
 type Media={id:number;path:string;thumb?:string|null;credit:string};
 type Row={id:string;label:string;page:string;kind:'image'|'video';media:Media|null};
 type Show={slug:string;published:boolean;media:{path:string;thumb?:string|null}|null;data:Record<string,any>};
@@ -24,19 +26,19 @@ function meta(id:string,all:Record<string,Row>,shows:Show[]):{title:string;where
  if(id.startsWith('split.')){const s=id.slice(6),t=s==='production'?'Créatifs':'Média';
   m={title:`Photo principale · ${t}`,where:`Accueil, premier écran : photo du côté ${t} (${s==='production'?'à droite':'à gauche'}). Aussi en haut de la page ${t}. Sur téléphone, les deux côtés restent côte à côte : gardez le sujet au centre. Une vidéo YouTube peut remplacer cette photo sur l’accueil (champ sous la photo).`,ratio:'16/9',url:'/fr/'+s,
    empty:{path:`/placeholders/split-${s}.jpg`,kind:'example',note:'Photo d’exemple affichée en attendant la vôtre.'}}}
- else if(id==='home.hero.video'||id==='home.hero.still')m={title:id.endsWith('video')?'Vidéo d’ouverture':'Image fixe d’ouverture',where:'Plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil. Gardée pour plus tard.',ratio:'16/9',url:'/fr',empty:{kind:'off',note:'Non affichée sur le site.'}};
+ else if(id==='home.hero.video'||id==='home.hero.still')m={title:id.endsWith('video')?'Vidéo d’ouverture (archive)':'Image fixe d’ouverture',where:id.endsWith('video')?'Plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil. Les vidéos ne sont plus hébergées sur le site ; un éventuel fichier existant reste lisible et n’est pas supprimé.':'Plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil. Gardée pour plus tard.',ratio:'16/9',url:'/fr',empty:{kind:'off',note:'Non affichée sur le site.'}};
  else if(id.startsWith('home.shows.')){const nm=SHOWN[n-1],it=shows.find(x=>x.published&&(x.slug===slug(nm)||slug(String(x.data.name||''))===slug(nm))),mm=it?.media&&!/\.mp4$/i.test(it.media.path)?it.media:null;
   m={title:`Émission · ${nm}`,where:`Page Média, galerie des émissions : carte n°${n} « ${nm} ». Le menu « Émissions » reprend la carte 1 s’il n’a pas son propre aperçu.`,ratio:'4/5',url:'/fr/media',
    empty:mm?{path:mm.path,thumb:mm.thumb||undefined,kind:'borrowed',note:`Vide : la photo de l’émission (onglet Émissions) s’affiche à la place.`}:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}}}
  else if(id.startsWith('home.moments.'))m={title:`Moments · n°${n}`,where:`Page Média, chapitre « Moments » : tuile n°${n} des deux rangées qui défilent.`,ratio:'3/2',url:'/fr/media',empty:{kind:'tile',note:'Vide : une tuile « photo à venir » s’affiche.'}};
  else if(id==='about.main')m={title:'À propos · image principale',where:'Page À propos, sous le texte d’introduction.',ratio:'16/9',url:'/fr/a-propos',empty:{kind:'none',note:'Vide : rien ne s’affiche à cet endroit.'}};
  else if(id==='production.about')m={title:'Créatifs · À propos',where:'Page Créatifs, section « À propos » : grande photo à côté du texte.',ratio:'4/3',url:'/fr/production',
-   empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
+  empty:{path:'/production/about.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
  else if(id.startsWith('production.svc.')){const v=PSVC[id.slice(15)]||{n:id.slice(15),id:id.slice(15),fb:''};
   m={title:`Créatifs · Service ${v.n}`,where:`Page Créatifs, carte du service « ${v.n} » et en tête de sa page de détail.`,ratio:'4/3',url:'/fr/production/'+v.id,
    empty:{path:v.fb,kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}}}
  else if(id==='production.event')m={title:'Créatifs · Couverture d’événements',where:'Page Créatifs, section « Couverture d’événements » : photo d’illustration. Aussi sur la page détail Audiovisuel.',ratio:'16/10',url:'/fr/production#event-coverage',
-   empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
+  empty:{path:'/production/event-coverage.webp',kind:'example',note:'Photo d’exemple (Nappy.co) affichée en attendant la vôtre.'}};
  else if(id.startsWith('production.work.')){const c=PWORK[n-1]||'';
   m={title:`Créatifs · Portfolio n°${n}`,where:`Page Créatifs, portfolio « Nos réalisations » : visuel n°${n}${c?` (${c})`:''}.`,ratio:'4/3',url:'/fr/production#work',
    empty:{path:`/production/work-${n}.webp`,kind:'example',note:'Visuel d’exemple (Nappy.co) affiché en attendant votre propre projet.'}}}
@@ -53,15 +55,15 @@ function Preview({live,ratio,video,label}:{live:Live;ratio:string;video?:boolean
  {live.path?(video?<video src={live.path} muted playsInline controls preload="metadata" aria-label={'Vidéo actuelle : '+label}/>:<a href={live.path} target="_blank" rel="noreferrer" title="Ouvrir en grand"><img src={live.thumb||live.path} alt={'Actuellement : '+label} loading="lazy" decoding="async"/></a>)
   :<div className="slot-empty"><span className="label">{live.kind==='tile'?'Photo à venir':live.kind==='off'?'Non utilisé':'Rien ici'}</span></div>}
  <figcaption className="slot-badge">{BADGE[live.kind]}</figcaption></figure>)}
-/* Home screen: an optional YouTube video per side (Production / Media) played automatically instead of the photo. */
+/* Home screen: an optional YouTube video per side (Production / Media), loaded only on click (youtube-nocookie) instead of the photo. */
 function HeroYt({side,value,onSaved}:{side:'media'|'production';value:string;onSaved:(v:string)=>void}){
  const [v,setV]=useState(value),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[ok,setOk]=useState(''),[url,setUrl]=useState(value);
  useEffect(()=>{setV(value);setUrl(value)},[value]);
  const name=side==='media'?'Média':'Créatifs',id=ytId(v),bad=!!v.trim()&&!id;
  const save=async(val:string)=>{setBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/hero',{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({side,url:val})});
-  if(!r.ok)throw new Error(r.status===400?'Lien YouTube non reconnu.':'Enregistrement impossible.');const j=await r.json();const u=side==='media'?j.media||'':j.production||'';onSaved(u);setUrl(u);setOk(u?'Vidéo enregistrée : elle se lance automatiquement (sans son, en boucle) sur l’accueil à la place de la photo.':'Vidéo retirée : la photo est affichée sur l’accueil.');}catch(x){setErr((x as Error).message)}setBusy(false)};
+  if(!r.ok)throw new Error(r.status===400?'Lien YouTube non reconnu.':'Enregistrement impossible.');const j=await r.json();const u=side==='media'?j.media||'':j.production||'';onSaved(u);setUrl(u);setOk(u?'Vidéo enregistrée : un bouton « Lire la vidéo » s’affiche sur l’accueil, du côté '+name+'. Le lecteur YouTube ne se charge qu’au clic (youtube-nocookie.com).':'Vidéo retirée : la photo est affichée sur l’accueil.');}catch(x){setErr((x as Error).message)}setBusy(false)};
  return(<div className="slot-yt"><p className="label">Vidéo YouTube à la place de la photo (facultatif)</p>
- <p className="note">Collez un lien YouTube (youtube.com/watch?v=…, youtu.be/… ou Shorts). La vidéo se lit automatiquement, en boucle et sans son sur l’accueil, du côté {name}. Sans vidéo, ou avec le bouton Pause (et si les animations sont réduites), c’est la photo qui s’affiche.</p>
+ <p className="note">Collez un lien YouTube (youtube.com/watch?v=…, youtu.be/… ou Shorts). La vidéo est proposée sur l’accueil du côté {name} : la photo reste affichée et le lecteur (youtube-nocookie.com, sans cookie publicitaire) n’est chargé qu’au clic sur « Lire la vidéo ». Sans vidéo, la photo seule s’affiche.</p>
  {url&&<p className="note">Vidéo en ligne actuellement : <span className="mono">{url}</span></p>}
  <div className="f"><label htmlFor={'yt-'+side}>Lien de la vidéo YouTube</label><input id={'yt-'+side} value={v} onChange={e=>{setV(e.target.value);setErr('');setOk('')}} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" spellCheck={false}/></div>
  {bad&&<p className="err">Lien YouTube non reconnu.</p>}{err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}
@@ -74,25 +76,30 @@ function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;sho
  useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url]);
  const put=(mediaId:number|null)=>fetch('/api/admin/slots/'+r.id,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({mediaId})});
  const apply=(f:File)=>{setFile(f);setUrl(URL.createObjectURL(f));setCredit(r.media?.credit||'')};
- const pick=(f?:File)=>{setErr('');setOk('');if(!f)return;if(vid?f.type!=='video/mp4':!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr(vid?'Une vidéo MP4 est attendue.':'Format refusé (JPEG, PNG ou WebP).');return}
-  if(vid)apply(f);else setCrop(f)};/* photos open in the cropper first; the upload only starts after the crop is confirmed (or skipped) */
+ const pick=(f?:File)=>{setErr('');setOk('');if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (JPEG, PNG ou WebP). Les vidéos ne sont plus hébergées sur le site : publiez sur YouTube et collez le lien.');return}
+  setCrop(f)};/* photos open in the cropper first; the upload only starts after the crop is confirmed (or skipped) */
  const cancel=()=>{setFile(null);setUrl('');setCrop(null)};
  const confirm=async()=>{if(!file)return;setBusy(true);setErr('');try{const fd=await mediaForm(credit,file);
-  const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok){let j:any={};try{j=await u.json()}catch{};throw new Error(j.message||(u.status===415?(vid?'Format refusé (MP4 attendu).':'Format refusé (JPEG, PNG ou WebP).'):u.status===413?'Fichier trop volumineux.':'Téléversement impossible.'));}
-  const md=await u.json();if(md.kind!==r.kind)throw new Error(vid?'Une vidéo MP4 est attendue.':'Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
+  const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok){let j:any={};try{j=await u.json()}catch{};throw new Error(j.message||(u.status===415?'Format refusé (JPEG, PNG ou WebP).':u.status===413?'Fichier trop volumineux.':'Téléversement impossible.'));}
+  const md=await u.json();if(md.kind!=='image')throw new Error('Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
   cancel();setOk('Remplacé. C’est en ligne.');onDone()}catch(x){setErr((x as Error).message)}setBusy(false)};
  const size=file?(file.size<1048576?Math.max(1,Math.round(file.size/1024))+' Ko':(file.size/1048576).toFixed(1)+' Mo'):'';
+ if(vid)return(<><article className="slot" id={'slot-'+r.id}>
+  <div className="slot-media"><Preview live={m.live} ratio={m.ratio} video label={m.title}/></div>
+  <div className="slot-info"><h4>{m.title}</h4><p className="slot-where">{m.where}</p><p className="note">{m.live.note}{r.media?.credit?` · Crédit : ${r.media.credit}`:''}</p>
+  <p className="note">Les vidéos ne sont plus hébergées sur le site : publiez sur YouTube et collez le lien (champs « Lien YouTube » de l’accueil et des contenus). Un éventuel fichier existant reste lisible et n’est pas supprimé.</p>
+  <p className="slot-meta"><span>Format {m.ratio.replace('/',':')}</span><span>Archive (lecture seule)</span><a href={r.media?.path||m.url} target="_blank" rel="noreferrer">Voir sur le site ↗</a></p></div></article></>);
  return(<><article className={'slot'+(file?' cmp':'')} id={'slot-'+r.id}>
- <div className="slot-media">{file?<><div><p className="label">Actuellement</p><Preview live={m.live} ratio={m.ratio} video={vid} label={m.title}/></div><span className="slot-arrow" aria-hidden="true">→</span>
-  <div><p className="label">Nouvelle {vid?'vidéo':'photo'} · pas encore en ligne</p><figure className="slot-pv k-new" style={{aspectRatio:m.ratio}}>{vid?<video src={url} muted playsInline controls/>:<img src={url} alt="Nouvelle photo choisie"/>}<figcaption className="slot-badge">Aperçu au format du site</figcaption></figure></div></>
-  :<Preview live={m.live} ratio={m.ratio} video={vid} label={m.title}/>}</div>
+ <div className="slot-media">{file?<><div><p className="label">Actuellement</p><Preview live={m.live} ratio={m.ratio} label={m.title}/></div><span className="slot-arrow" aria-hidden="true">→</span>
+  <div><p className="label">Nouvelle photo · pas encore en ligne</p><figure className="slot-pv k-new" style={{aspectRatio:m.ratio}}><img src={url} alt="Nouvelle photo choisie"/><figcaption className="slot-badge">Aperçu au format du site</figcaption></figure></div></>
+  :<Preview live={m.live} ratio={m.ratio} label={m.title}/>}</div>
  <div className="slot-info"><h4>{m.title}</h4><p className="slot-where">{m.where}</p><p className="note">{m.live.note}{r.media?.credit?` · Crédit : ${r.media.credit}`:''}</p>
- <p className="slot-meta"><span>Format {m.ratio.replace('/',':')}</span><span>{vid?'Vidéo MP4, sans son':'JPEG, PNG ou WebP'}</span><a href={m.url} target="_blank" rel="noreferrer">Voir sur le site ↗</a></p>
+ <p className="slot-meta"><span>Format {m.ratio.replace('/',':')}</span><span>JPEG, PNG ou WebP</span><a href={m.url} target="_blank" rel="noreferrer">Voir sur le site ↗</a></p>
  {r.id.startsWith('split.')&&onYt&&<HeroYt side={r.id.slice(6) as 'media'|'production'} value={yt||''} onSaved={onYt}/>}
  {file?<div className="slot-act"><p className="note">{file.name} · {size}</p>
-  <div className="f"><label htmlFor={'c-'+r.id}>{vid?'Crédit vidéo':'Crédit photo'} (affiché sur le site)</label><input id={'c-'+r.id} value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
+  <div className="f"><label htmlFor={'c-'+r.id}>Crédit photo (affiché sur le site)</label><input id={'c-'+r.id} value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
   <div className="acts"><button className="btn" disabled={busy} onClick={confirm}>{busy?'Envoi…':'Confirmer le remplacement'}</button><button className="btn line" disabled={busy} onClick={cancel}>Annuler</button></div></div>
- :<div className="acts"><label className="btn file">{r.media?'Remplacer…':'Ajouter…'}<input type="file" accept={vid?'video/mp4':'image/jpeg,image/png,image/webp'} aria-label={(r.media?'Remplacer ':'Ajouter ')+m.title} onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/></label>
+ :<div className="acts"><label className="btn file">{r.media?'Remplacer…':'Ajouter…'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={(r.media?'Remplacer ':'Ajouter ')+m.title} onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/></label>
   {r.media&&(rm?<><button className="btn line" disabled={busy} onClick={async()=>{setBusy(true);await put(null);setRm(false);setBusy(false);onDone()}}>Confirmer le retrait</button><button className="btn line" onClick={()=>setRm(false)}>Annuler</button><span className="note">Après retrait : {meta(r.id,{...all,[r.id]:{...r,media:null}},shows).live.note.replace(/^Vide : /,'')}</span></>:<button className="btn line" onClick={()=>setRm(true)}>Retirer</button>)}</div>}
  {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}</div></article>
  {crop&&<Cropper file={crop} ratio={m.ratio} label={m.title} onCancel={()=>setCrop(null)} onDone={({file:f})=>{setCrop(null);apply(f)}}/>}</>)}
@@ -102,10 +109,9 @@ export default function Slots(){const [rows,setRows]=useState<Row[]>([]),[shows,
   fetch('/api/admin/hero',{headers:H}).then(r=>r.ok?r.json():null).then(h=>h&&setHero({media:h.media||'',production:h.production||''})).catch(()=>{})},[]);
  const all=useMemo(()=>Object.fromEntries(rows.map(r=>[r.id,r])),[rows]);
  const used=rows.filter(r=>!r.id.startsWith('home.hero.video')&&r.id!=='home.hero.still'),mine=used.filter(r=>r.media).length;
- const off=(r:Row)=>r.id==='home.hero.video'||r.id==='home.hero.still';
  const vis=(r:Row)=>(pg==='all'||r.page===pg)&&(!only||!r.media);
  return(<div className="slots"><h2>Photos et vidéos du site</h2>
- <p className="note">Chaque emplacement est montré tel qu’il apparaît sur le site en ce moment, au bon format. Quand vous choisissez une photo, un cadre de recadrage s’ouvre d’abord à ce format : glissez et zoomez pour choisir la partie visible avant l’envoi. Ensuite l’actuel et le nouveau s’affichent côte à côte : rien ne change sur le site avant « Confirmer ». Crédit visible sur le site ; consentement des personnes photographiées requis.</p>
+ <p className="note">Chaque emplacement est montré tel qu’il apparaît sur le site en ce moment, au bon format. Quand vous choisissez une photo, un cadre de recadrage s’ouvre d’abord à ce format : glissez et zoomez pour choisir la partie visible avant l’envoi. Ensuite l’actuel et le nouveau s’affichent côte à côte : rien ne change sur le site avant « Confirmer ». Crédit visible sur le site ; consentement des personnes photographiées requis. Les vidéos ne sont plus hébergées sur le serveur : utilisez un lien YouTube (lecteur chargé au clic, youtube-nocookie.com).</p>
  <p className="slot-sum"><strong>{mine}</strong> / {used.length} emplacements avec vos propres photos.</p>
  <div className="tabs" role="group" aria-label="Filtrer par page"><button aria-pressed={pg==='all'} onClick={()=>setPg('all')}>Tout</button>{PAGES.map(([k,l])=><button key={k} aria-pressed={pg===k} onClick={()=>setPg(k)}>{l} ({used.filter(r=>r.page===k&&r.media).length}/{used.filter(r=>r.page===k).length})</button>)}
  <label className="chk"><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>Seulement les emplacements sans votre photo</label></div>

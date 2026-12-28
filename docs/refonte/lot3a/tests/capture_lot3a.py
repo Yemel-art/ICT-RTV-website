@@ -74,7 +74,7 @@ try:
         dims = pg.evaluate("({w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight})")
         pg.screenshot(path=str(OUT / 'envoi-apercu-1440.png'))
         logs.append(('envoi-apercu', '1440', dims, errs))
-        # Podcasts -> MP4 corrompu -> message d'erreur clair
+        # Podcasts -> fichier vidéo refusé dans le formulaire -> message clair (YouTube)
         errs2 = []
         pg.on('pageerror', lambda e: errs2.append(str(e)))
         pg.click('.adm-nav button:has-text("Podcasts")')

@@ -3,11 +3,9 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 
 # better-sqlite3 needs build tools if no prebuilt binary matches.
-# ffmpeg/ffprobe (Debian bookworm main, 7:5.1.9-0+deb12u1) clean uploaded videos and audios (lot 3a).
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ffmpeg \
+# Videos and audios are not hosted on the server (YouTube links only, see server/media.ts): no ffmpeg needed.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
  && rm -rf /var/lib/apt/lists/*
-# Fail the image build early if ffmpeg/ffprobe are missing or unusable.
-RUN ffmpeg -version >/dev/null && ffprobe -version >/dev/null
 
 COPY package.json package-lock.json ./
 RUN npm ci

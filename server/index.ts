@@ -2,6 +2,7 @@ import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate f
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve} from '../src/i18n/routes';import type {Boot} from '../src/boot';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue} from './editorial';
+import {ytId} from '../src/yt';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
@@ -16,7 +17,7 @@ app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
-const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com https://www.youtube.com";
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com";
 /* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
    expires (date-based lists such as upcoming events move on without a content edit); static files keep their
    precompressed .br/.gz copies. */
@@ -131,9 +132,10 @@ await app.register(multipart,{limits:{fileSize:MAX_UPLOAD_MB*1048576,files:2}});
    they can be cached for a year. Unhashed public files (brand, placeholders) keep a short cache.
    Only cleaned files (server/media.ts) are ever written here; originals stay in a private temp folder. */
 await app.register(fstatic,{root:UP,prefix:'/uploads/',decorateReply:false,cacheControl:false,setHeaders:(res)=>res.header('Cache-Control','public, max-age=31536000, immutable')});
-/* Unique entry point for every upload (media library, article cover, pages, slots, partners): the file is streamed
-   to a private temp file, cleaned by processUpload() (WebP image + thumbnail; MP4/MP3 via ffmpeg; metadata stripped)
+/* Unique entry point for every image upload (article cover, pages, slots, partners): the file is streamed to a
+   private temp file, sniffed and cleaned by processUpload() (WebP image + thumbnail with sharp, metadata stripped)
    and only the cleaned result is written to uploads/ and recorded in media_assets with the admin's credit.
+   The server no longer hosts videos or audios: they are refused with « Publiez sur YouTube et collez le lien. »
    The old optional client-made "thumb" part is ignored (the server makes its own thumbnails). Failure = upload refused. */
 app.post('/api/admin/media',async(req,reply)=>{
  let input:string|null=null,credit='';
@@ -154,6 +156,16 @@ app.post('/api/admin/media',async(req,reply)=>{
  }finally{removeTemp(input)}
 });
 const TYPES=['news','events','podcasts','team','shows','stats','radio'];
+/* Content types that can carry a YouTube link (the only way to put a video on the site now). */
+const YT_TYPES=['podcasts','shows','events'],YT_ERR='Lien YouTube non reconnu. Collez un lien youtube.com/watch?v=…, youtu.be/… ou youtube.com/shorts/… (ou l’identifiant à 11 caractères).';
+/* Optional YouTube link: trimmed; empty removes it; anything that is not a valid YouTube URL / 11-character id is refused. */
+function cleanYouTube(d:any,type:string):string|null{
+ if(!YT_TYPES.includes(type))return null;
+ const raw=typeof d.video_url==='string'?d.video_url.trim():'';
+ if(raw&&!ytId(raw))return 'youtube';
+ if('video_url' in d||raw)d.video_url=raw;
+ return null;
+}
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
 const SEL='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id';
 const row=(r:any)=>({id:r.id,slug:r.slug,published:!!r.published,date:r.date,updated_at:r.updated_at||null,media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:JSON.parse(r.data)});
@@ -187,6 +199,7 @@ app.get('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return
 app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});
  const type=(req.params as any).type;
  if(type==='news'){const err=validateNews(b.d,null,b.m,true,true);if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
+ const ytErr=cleanYouTube(b.d,type);if(ytErr)return reply.code(400).send({error:ytErr,message:YT_ERR});b.j=JSON.stringify(b.d);
  const base=slugify(S(b.d.title?.en||b.d.title?.fr||b.d.name||b.d.label?.en||b.d.label?.fr,120));let slug=base,n=1;
  while(db.prepare('SELECT 1 FROM items WHERE type=? AND slug=?').get(type,slug))slug=base+'-'+(++n);
  const r=db.prepare('INSERT INTO items(type,slug,published,date,media_id,data,updated_at) VALUES(?,?,?,?,?,?,?)').run(type,slug,b.pub,b.date,b.m,b.j,nowIso());return {ok:true,id:Number(r.lastInsertRowid),slug}});
@@ -194,6 +207,7 @@ app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))re
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return {ok:false};
  if(p.type==='news'){let oldData:any=null;try{oldData=JSON.parse(old.data)}catch{}
   const err=validateNews(b.d,oldData,b.m,false,(old.media_id||0)!==(b.m||0));if(err)return reply.code(400).send({error:err});b.j=JSON.stringify(b.d)}
+ const ytErr=cleanYouTube(b.d,p.type);if(ytErr)return reply.code(400).send({error:ytErr,message:YT_ERR});b.j=JSON.stringify(b.d);
  return {ok:db.prepare('UPDATE items SET published=?,date=?,media_id=?,data=?,updated_at=? WHERE id=? AND type=?').run(b.pub,b.date,b.m,b.j,nowIso(),p.id,p.type).changes===1}});
 app.delete('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;return {ok:db.prepare('DELETE FROM items WHERE id=? AND type=?').run(p.id,p.type).changes===1}});
 
@@ -238,8 +252,8 @@ app.put('/api/admin/production-content',{bodyLimit:400000},async(req,reply)=>{
 const CATN:Record<string,string>={weddings:'Mariages',birthdays:'Anniversaires',meetings:'Réunions',conferences:'Conférences',concerts:'Concerts'};
 const MENUN:Record<string,string>={home:'Accueil',about:'À propos',radio:'Programmes',tv:'Émissions',news:'Actualités',events:'Événements',podcasts:'Podcasts',music:'Musique',team:'Notre équipe',services:'Services médias',contact:'Contact'};
 const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
- /* home hero (chapter 01): a silent looping MP4 behind the slogan + the still shown first, on reduced motion, on data saver and while the video loads */
- {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (plus affichée depuis que l’écran partagé Créatifs / Média ouvre l’accueil ; gardée pour plus tard)',page:'home',kind:'video'},
+ /* home hero (chapter 01): legacy slot kept for an old uploaded MP4 (no longer displayed; new video uploads are refused) */
+ {id:'home.hero.video',label:'Accueil · vidéo d’ouverture (archive : les vidéos ne sont plus hébergées ; un éventuel fichier existant reste lisible)',page:'home',kind:'video'},
  /* 25 Dec 2026 (3rd pass): the home hero has one photo per side (split.media / split.production) instead of a
     slideshow; a YouTube video can replace that photo on the home screen (admin > Photos et vidéos du site, /api/hero). */
  /* Production / Media split (home first screen, top of Media Services, and the two pages' heroes) */

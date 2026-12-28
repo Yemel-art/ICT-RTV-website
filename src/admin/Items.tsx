@@ -1,11 +1,12 @@
-import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import {mediaForm} from './thumb';
+import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import {mediaForm} from './thumb';import {ytId} from '../yt';
 type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
 type Item={id:number;slug:string;published:boolean;date:string|null;updated_at?:string|null;media:Media;data:Record<string,any>};
 type AuthorOpt={slug:string;name:string;role?:{fr?:string;en?:string}};
 const ALT:Fd={k:'image_alt',l:'Texte alternatif de l’image (accessibilité, SEO)',i18n:true};
+/* New uploads are images only (cleaned to WebP by the server); videos are YouTube links (video_url) on podcasts, shows and events. */
 export const CFG:Record<string,{label:string;fields:Fd[];date?:string;dt?:boolean}>={
  news:{label:'Actualités',date:'Date de publication',fields:[{k:'title',l:'Titre',i18n:true},{k:'excerpt',l:'Extrait',i18n:true,area:true},{k:'body',l:'Texte complet',i18n:true,area:true},{k:'category',l:'Catégorie',i18n:true},ALT]},
- events:{label:'Événements',date:'Date et heure',dt:true,fields:[{k:'title',l:'Titre',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'location',l:'Lieu'},{k:'link',l:'Lien d’inscription ou d’information (facultatif)'},ALT]},
+ events:{label:'Événements',date:'Date et heure',dt:true,fields:[{k:'title',l:'Titre',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'location',l:'Lieu'},{k:'link',l:'Lien d’inscription ou d’information (facultatif)'},{k:'video_url',l:'Lien YouTube (facultatif)'},ALT]},
  podcasts:{label:'Podcasts',date:'Date de publication',fields:[{k:'title',l:'Titre',i18n:true},{k:'description',l:'Description',i18n:true,area:true},{k:'video_url',l:'Lien YouTube (facultatif)'},ALT]},
  team:{label:'Équipe',fields:[{k:'name',l:'Nom complet'},{k:'role',l:'Fonction',i18n:true},{k:'bio',l:'Biographie',i18n:true,area:true},{k:'link',l:'Lien (facultatif)'},ALT]},
  stats:{label:'Statistiques',fields:[{k:'label',l:'Libellé',i18n:true},{k:'value',l:'Valeur (nombre)'},{k:'suffix',l:'Suffixe (%, +, … facultatif)'},{k:'source',l:'Source du chiffre (obligatoire : nom, date)'}]},
@@ -15,7 +16,7 @@ const H={'X-Requested-With':'ict-admin'};
 /* Where an item's picture shows on the site, and its shape there. News pictures: 16:9, 1200 × 675 px minimum. */
 const WHERE:Record<string,[string,string]>={news:['Page Actualités (liste et article)','16/9'],events:['Page Événements','3/2'],podcasts:['Page Podcasts : vignette (image) ou lecteur (MP4)','16/9'],team:['Page Notre équipe : portrait','4/5'],shows:['Page Média, chapitre Émissions (liste, puis recadrée en 16:9 en haut de la page de l’émission)','3/2'],radio:['Page Média, chapitre Programmes','3/2'],stats:['Non affichée (les statistiques sont du texte)','3/2']};
 const NEWS_MIN_W=1200,NEWS_MIN_H=675;
-const ERR:Record<string,string>={sources:'Ajoutez au moins une source valide (nom ou titre ; URL facultative en https://…).',author:'Choisissez un auteur.',image:'Choisissez une image pour cette actualité.',image_size:'Image trop petite : 1200 × 675 px minimum, sans agrandir l’image.',image_ratio:'Image non conforme : recadrage 16:9 obligatoire pour une actualité.',invalid:'Données invalides.'};
+const ERR:Record<string,string>={sources:'Ajoutez au moins une source valide (nom ou titre ; URL facultative en https://…).',author:'Choisissez un auteur.',image:'Choisissez une image pour cette actualité.',image_size:'Image trop petite : 1200 × 675 px minimum, sans agrandir l’image.',image_ratio:'Image non conforme : recadrage 16:9 obligatoire pour une actualité.',youtube:'Lien YouTube non reconnu. Collez un lien youtube.com/watch?v=…, youtu.be/… ou youtube.com/shorts/… (ou l’identifiant à 11 caractères).',invalid:'Données invalides.'};
 const isVid=(p:string)=>/\.mp4$/i.test(p);
 const Pv=({m,ratio,tag}:{m:NonNullable<Media>;ratio:string;tag:string})=><figure className="slot-pv" style={{aspectRatio:ratio}}>{isVid(m.path)?<video src={m.path} controls preload="metadata"/>:<a href={m.path} target="_blank" rel="noreferrer"><img src={m.thumb||m.path} alt="Aperçu" decoding="async"/></a>}<figcaption className="slot-badge">{tag}</figcaption></figure>;
 const call=async(u:string,m:string,b?:object)=>{const r=await fetch(u,{method:m,headers:b?{...H,'Content-Type':'application/json'}:H,body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(String(r.status));return r.json()};
@@ -29,7 +30,7 @@ useEffect(()=>{if(!isNews)return;fetch('/api/admin/items/team',{headers:H}).then
 const get=(f:Fd)=>f.i18n?(data[f.k]?.[lang]||''):(data[f.k]||'');
 const set=(f:Fd,v:string)=>setData(d=>({...d,[f.k]:f.i18n?{...d[f.k],[lang]:v}:v}));
 const up=async(file:File)=>{setBusy(true);setErr('');const fd=await mediaForm(credit,file);
-try{const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!r.ok){let j:any={};try{j=await r.json()}catch{};throw new Error(j.message||(r.status===415?'Format refusé (JPEG, PNG, WebP ou MP4 uniquement).':r.status===413?'Fichier trop volumineux.':'Téléversement impossible.'))}setMedia(await r.json())}
+try{const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!r.ok){let j:any={};try{j=await r.json()}catch{};throw new Error(j.message||(r.status===415?'Format refusé (JPEG, PNG ou WebP).':r.status===413?'Fichier trop volumineux.':'Téléversement impossible.'))}setMedia(await r.json())}
 catch(x){setErr((x as Error).message||'Téléversement impossible.')}setBusy(false)};
 const cleanSrc=()=>sources.map(s=>({name:s.name.trim(),title:s.title.trim(),url:s.url.trim(),date:s.date.trim()})).filter(s=>s.name||s.title||s.url||s.date);
 const save=async()=>{setBusy(true);setErr('');
@@ -37,16 +38,20 @@ const save=async()=>{setBusy(true);setErr('');
  if(isNews){const cs=cleanSrc();if(isNew&&!cs.some(s=>s.name||s.title)){setErr(ERR.sources);setBusy(false);return}
   if(cs.some(s=>(!s.name&&!s.title)|| (s.url&&!/^https?:\/\/\S+$/i.test(s.url)))){setErr(ERR.sources);setBusy(false);return}
   body.data={...data,sources:cs,author:String(data.author||'redaction-ictrtv')}}
+ /* Optional YouTube link (podcasts, shows, events): validated here and again on the server. */
+ if(c.fields.some(f=>f.k==='video_url')){const u=String(data.video_url||'').trim();if(u&&!ytId(u)){setErr(ERR.youtube);setBusy(false);return}body.data={...(body.data||data),video_url:u}}
  try{const url=item?`/api/admin/items/${type}/${item.id}`:'/api/admin/items/'+type;
   const r=await fetch(url,{method:item?'PUT':'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){let j:any={};try{j=await r.json()}catch{};setErr(ERR[j.error]||'Enregistrement impossible.');setBusy(false);return}
+  if(!r.ok){let j:any={};try{j=await r.json()}catch{};setErr(ERR[j.error]||j.message||'Enregistrement impossible.');setBusy(false);return}
   onDone()}catch{setErr('Enregistrement impossible.')}setBusy(false)};
 const remove=async()=>{try{await call(`/api/admin/items/${type}/${item!.id}`,'DELETE');onDone()}catch{setErr('Suppression impossible.')}};
 const srcRow=(i:number,k:'name'|'title'|'url'|'date',label:string,ph?:string)=><div className="f"><label htmlFor={`s-${k}-${i}`}>{label}</label><input id={`s-${k}-${i}`} value={sources[i][k]} placeholder={ph} onChange={e=>setSources(a=>a.map((s,j)=>j===i?{...s,[k]:e.target.value}:s))}/></div>;
 return(<div className="form edit"><h2>{item?'Modifier':'Nouveau'} · {c.label}</h2>
 <div className="tabs" role="group" aria-label="Langue modifiée">{(['fr','en'] as const).map(l=><button key={l} aria-pressed={lang===l} onClick={()=>setLang(l)}>{l==='fr'?'Français':'English'}</button>)}</div>
 {c.fields.map(f=>(<div className="f" key={f.k}><label htmlFor={'f-'+f.k}>{f.l}{f.i18n?` (${lang.toUpperCase()})`:''}</label>
-{f.area?<textarea id={'f-'+f.k} rows={f.k==='body'?10:4} value={get(f)} onChange={e=>set(f,e.target.value)}/>:<input id={'f-'+f.k} value={get(f)} onChange={e=>set(f,e.target.value)}/>}</div>))}
+{f.area?<textarea id={'f-'+f.k} rows={f.k==='body'?10:4} value={get(f)} onChange={e=>set(f,e.target.value)}/>:<input id={'f-'+f.k} value={get(f)} onChange={e=>set(f,e.target.value)} placeholder={f.k==='video_url'?'https://www.youtube.com/watch?v=…':undefined} inputMode={f.k==='video_url'?'url':undefined} spellCheck={f.k==='video_url'?false:undefined}/>}
+{f.k==='video_url'&&(<> <p className="note">Collez le lien de la vidéo publiée sur YouTube (youtube.com/watch?v=…, youtu.be/… ou youtube.com/shorts/…). Le lecteur ne se charge qu’au clic du visiteur, via youtube-nocookie.com (sans cookie publicitaire).</p>
+ {String(get(f)).trim()&&!ytId(String(get(f)))&&<p className="err" role="alert">Lien YouTube non reconnu.</p>}</>)}</div>))}
 {isNews&&<div className="f"><label htmlFor="a-author">Auteur</label>
  <select id="a-author" value={String(data.author||'redaction-ictrtv')} onChange={e=>setData(d=>({...d,author:e.target.value}))}>
   {authors.map(a=><option key={a.slug} value={a.slug}>{a.name}{a.role?.fr?` — ${a.role.fr}`:''}</option>)}
@@ -65,13 +70,14 @@ return(<div className="form edit"><h2>{item?'Modifier':'Nouveau'} · {c.label}</
  <button type="button" className="btn line" onClick={()=>setSources(a=>[...a,emptySource()])}>+ Ajouter une source</button>
  <p className="note">« Reportage de terrain ICT.RTV » est accepté comme nom de source (URL facultative).</p></fieldset>}
 {c.date&&<div className="f"><label htmlFor="dt">{c.date}</label><input id="dt" type={c.dt?'datetime-local':'date'} value={date} onChange={e=>setDate(e.target.value)}/></div>}
-<fieldset><legend>Image (JPEG, PNG, WebP) ou vidéo (MP4)</legend>
-<p className="slot-where">Où elle apparaît : {WHERE[type]?.[0]||'sur la page de cet élément'}. Format affiché {ratio.replace('/',':')}.{isNews?' Minimum 1200 × 675 px, sans agrandir une image trop petite ; les anciennes images ne sont pas recadrées.':''} Une photo choisie s’ouvre d’abord dans un cadre de recadrage à ce format ; une vidéo MP4 est envoyée telle quelle.</p>
+<fieldset><legend>Image (JPEG, PNG, WebP)</legend>
+<p className="slot-where">Où elle apparaît : {WHERE[type]?.[0]||'sur la page de cet élément'}. Format affiché {ratio.replace('/',':')}.{isNews?' Minimum 1200 × 675 px, sans agrandir une image trop petite ; les anciennes images ne sont pas recadrées.':''} Une photo choisie s’ouvre d’abord dans un cadre de recadrage à ce format ; le serveur la convertit ensuite en WebP sans métadonnées. Les vidéos ne sont plus hébergées sur le site : publiez sur YouTube et collez le lien{c.fields.some(f=>f.k==='video_url')?' dans le champ « Lien YouTube »':''}.</p>
+{item?.media&&isVid(item.media.path)&&<p className="note">Ancienne vidéo hébergée sur le site : elle reste lisible et n’est pas supprimée.</p>}
 <div className="slot-media">{item?.media&&media?.id!==item.media.id&&<><div><p className="label">Actuellement{item.published?' sur le site':' (brouillon)'}</p><Pv m={item.media} ratio={ratio} tag={item.published?'En ligne':'Brouillon'}/></div><span className="slot-arrow" aria-hidden="true">→</span></>}
 {media?<div><p className="label">{item?.media&&media.id===item.media.id?(item.published?'Actuellement sur le site':'Actuellement (brouillon)'):'Nouvelle · en ligne après « Enregistrer »'}</p><Pv m={media} ratio={ratio} tag={item?.media&&media.id===item.media.id?(item.published?'En ligne':'Brouillon'):'Pas encore enregistrée'}/>{media.credit&&<p className="note">Crédit : {media.credit}</p>}</div>
 :<div><p className="label">{item?.media?'Retirée · effectif après « Enregistrer »':'Aucune image'}</p><figure className="slot-pv k-none" style={{aspectRatio:ratio}}><div className="slot-empty"><span className="label">Rien ici</span></div></figure></div>}</div>
 <div className="f"><label htmlFor="cr">Crédit photo (saisir avant de choisir le fichier)</label><input id="cr" value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
-<div className="acts"><label className="btn file">{media?'Remplacer…':'Choisir un fichier…'}<input type="file" aria-label="Choisir un fichier" accept="image/jpeg,image/png,image/webp,video/mp4" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f){if(/^image\/(jpeg|png|webp)$/.test(f.type))setCrop(f);else up(f)}e.target.value=''}}/></label>
+<div className="acts"><label className="btn file">{media?'Remplacer…':'Choisir un fichier…'}<input type="file" aria-label="Choisir un fichier" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f){if(/^image\/(jpeg|png|webp)$/.test(f.type))setCrop(f);else setErr('Format refusé (JPEG, PNG ou WebP). Publiez sur YouTube et collez le lien.')}e.target.value=''}}/></label>
 {media&&<button type="button" className="btn line" onClick={()=>setMedia(null)}>Retirer</button>}{item?.media&&media?.id!==item.media.id&&<button type="button" className="btn line" onClick={()=>setMedia(item.media)}>Revenir à l’actuelle</button>}</div></fieldset>
 <label className="chk"><input type="checkbox" checked={pub} onChange={e=>setPub(e.target.checked)}/>Publié (visible sur le site)</label>
 {err&&<p className="err" role="alert">{err}</p>}

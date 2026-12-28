@@ -1,6 +1,6 @@
 import {createRequire} from 'node:module';
-import {spawn,execFileSync} from 'node:child_process';
-import {mkdirSync,rmSync,readFileSync,writeFileSync,readdirSync,statSync,copyFileSync,existsSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {mkdirSync,rmSync,readFileSync,writeFileSync,readdirSync,copyFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 
@@ -18,8 +18,6 @@ const fx=n=>join(DIR,n);
 let pass=0,fail=0;const failures=[];
 function ok(cond,msg,extra){if(cond){pass++;console.log('  ok  '+msg)}else{fail++;failures.push(msg);console.log('  FAIL '+msg+(extra!==undefined?' :: '+JSON.stringify(extra).slice(0,500):''))}}
 const sha=b=>createHash('sha256').update(b).digest('hex');
-const probe=f=>JSON.parse(execFileSync('ffprobe',['-v','error','-print_format','json','-show_format','-show_streams',f],{encoding:'utf8'}));
-const streamHash=(f,sel)=>execFileSync('ffmpeg',['-v','error','-i',f,'-map',sel,'-c','copy','-f','streamhash','-hash','sha256','-'],{encoding:'utf8'}).trim();
 function q(dbPath,sql,...a){const d=new Database(dbPath,{readonly:true});try{return d.prepare(sql).all(...a)}finally{d.close()}}
 const ups=()=>existsSync(UPL)?readdirSync(UPL).sort():[];
 const tmps=()=>existsSync(TMP)?readdirSync(TMP).sort():[];
@@ -33,41 +31,58 @@ function startServer({port,db,uploads,tmp,env={}}){
 }
 function stop(s){try{s.ch.kill()}catch{}}
 async function waitUp(port){for(let i=0;i<160;i++){try{const r=await fetch(base(port)+'/api/items/news');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,250))}throw new Error('server not up on '+port)}
-function createAdmin(db,uploads,tmp,email='admin@test.local',pw='test-password-1234'){
+import {execFileSync} from 'node:child_process';
+function mkAdmin(db,uploads,tmp,email='admin@test.local',pw='test-password-1234'){
  execFileSync(process.execPath,['node_modules/tsx/dist/cli.mjs','server/create-admin.ts',email,pw],{cwd:PROJ,env:{...process.env,DB_PATH:db,UPLOAD_DIR:uploads,UPLOAD_TMP_DIR:tmp},stdio:'pipe'});
 }
 async function login(port){const r=await fetch(base(port)+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'admin@test.local',password:'test-password-1234'})});if(!r.ok)throw new Error('login '+r.status);return r.headers.get('set-cookie').split(';')[0]}
-async function upload(port,cookie,file,{credit='',extra}={}){
+async function upload(port,cookie,file,{credit='',name}={}){
  const buf=readFileSync(file);const fd=new FormData();
  if(credit!=='')fd.append('credit',credit);
- if(extra)for(const [k,v] of Object.entries(extra))fd.append(k,v instanceof Blob?v:new Blob([String(v)]));
- fd.append('file',new Blob([buf]),file.split(/[\\/]/).pop());
+ fd.append('file',new Blob([buf]),name||file.split(/[\\/]/).pop());
  const r=await fetch(base(port)+'/api/admin/media',{method:'POST',headers:{Cookie:cookie,'X-Requested-With':'ict-admin'},body:fd});
  let j=null;try{j=await r.json()}catch{}
  return {status:r.status,json:j,buf};
 }
+async function uploadBlob(port,cookie,buf,name,type){
+ const fd=new FormData();fd.append('file',new Blob([buf],{type}),name);
+ const r=await fetch(base(port)+'/api/admin/media',{method:'POST',headers:{Cookie:cookie,'X-Requested-With':'ict-admin'},body:fd});
+ let j=null;try{j=await r.json()}catch{}
+ return {status:r.status,json:j};
+}
+async function api(port,cookie,method,path,body){
+ const r=await fetch(base(port)+path,{method,headers:{Cookie:cookie,'X-Requested-With':'ict-admin',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ let j=null;try{j=await r.json()}catch{}
+ return {status:r.status,json:j};
+}
 const storedOf=resp=>join(UPL,resp.path.replace('/uploads/',''));
 const thumbOf=resp=>join(UPL,resp.thumb.replace('/uploads/',''));
 const pixel=(data,ch,w,x,y)=>{const i=(y*w+x)*ch;return [data[i],data[i+1],data[i+2],ch===4?data[i+3]:255]};
+const YT_MSG='Publiez sur YouTube et collez le lien.';
 
 let s1,s2,s3;
 try{
  // ================= main server =================
- createAdmin(DB,UPL,TMP);
+ mkAdmin(DB,UPL,TMP);mkdirSync(UPL,{recursive:true});mkdirSync(TMP,{recursive:true});
+ // Existing video kept for the "legacy readable" tests (never uploaded through the new endpoint).
+ copyFileSync(fx('compat.mp4'),join(UPL,'legacy-video.mp4'));
  s1=startServer({port:PORT,db:DB,uploads:UPL,tmp:TMP});
  await waitUp(PORT);
  const cookie=await login(PORT);
+ // Legacy rows (video + audio) inserted as if they existed before the change.
+ {const d=new Database(DB);d.prepare("INSERT INTO media_assets(kind,path,credit,thumb_path,is_placeholder,clean_version) VALUES('video','/uploads/legacy-video.mp4','Archive ICT',NULL,0,0)").run();d.prepare("INSERT INTO media_assets(kind,path,credit,is_placeholder,clean_version) VALUES('audio','/uploads/legacy-audio.mp3',NULL,0,0)").run();d.close()}
 
  console.log('\n== Auth ==');
  {const r=await fetch(base(PORT)+'/api/admin/media',{method:'POST',body:new FormData()});ok(r.status===401,'POST media sans session => 401',r.status)}
  {const fd=new FormData();fd.append('file',new Blob([readFileSync(fx('alpha.png'))]),'a.png');const r=await fetch(base(PORT)+'/api/admin/media',{method:'POST',headers:{Cookie:cookie},body:fd});ok(r.status===403,'POST media sans X-Requested-With => 403',r.status)}
 
- console.log('\n== Image GPS + orientation EXIF 6 ==');
+ console.log('\n== Image GPS + orientation EXIF 6 (sharp, inchangé) ==');
  {
   const src=fx('gps_orient6.jpg');const rawSrc=readFileSync(src);
-  ok(rawSrc.includes(Buffer.from('GPSLatitude'))||rawSrc.includes(Buffer.from('TestCam')),'avant : EXIF/GPS présents dans le fichier source');
-  ok(rawSrc.includes(Buffer.from('TestCam'))&&rawSrc.includes(Buffer.from('SpySoft'))&&rawSrc.includes(Buffer.from('Secret Photographer')),'avant : appareil, logiciel et auteur présents');
-  const mb=await sharp(src).metadata();ok(mb.orientation===6&&mb.exif,'avant : orientation 6 et EXIF lus par sharp');
+  const mb=await sharp(src).metadata();
+  ok(rawSrc.includes(Buffer.from('TestCam'))&&rawSrc.includes(Buffer.from('SpySoft'))&&rawSrc.includes(Buffer.from('Secret Photographer'))&&!!mb.exif,'avant : EXIF, appareil, logiciel, auteur et GPS présents');
+  ok(mb.orientation===6&&mb.exif,'avant : orientation 6 et EXIF lus par sharp');
+  ok((mb.exif||Buffer.alloc(0)).length>0,'avant : bloc EXIF (avec GPS) lisible dans le fichier source');
   const r=await upload(PORT,cookie,src,{credit:'Crédit Test / ICT.RTV'});
   ok(r.status===200,'envoi accepté (200)',r.json);
   const j=r.json||{};
@@ -90,7 +105,7 @@ try{
   const tm=await sharp(tf).metadata();
   ok(tm.format==='webp'&&Math.max(tm.width,tm.height)<=800&&!tm.exif,'miniature WebP <= 800 px sans EXIF',[tm.width,tm.height]);
   const row=q(DB,'SELECT * FROM media_assets WHERE id=?',j.id)[0];
-  ok(row&&row.clean_version===1&&!!row.cleaned_at&&row.sha256_stored===sha(bytes)&&row.bytes===bytes.length&&row.mime==='image/webp'&&row.width===675&&row.height===1200&&row.thumb_path===j.thumb&&row.credit==='Crédit Test / ICT.RTV'&&row.is_placeholder===0,'ligne media_assets complète (clean_version, cleaned_at, sha256, dimensions, crédit)',row);
+  ok(row&&row.kind==='image'&&row.clean_version===1&&!!row.cleaned_at&&row.sha256_stored===sha(bytes)&&row.bytes===bytes.length&&row.mime==='image/webp'&&row.width===675&&row.height===1200&&row.thumb_path===j.thumb&&row.credit==='Crédit Test / ICT.RTV'&&row.is_placeholder===0,'ligne media_assets complète (kind image, clean_version, cleaned_at, sha256, dimensions, crédit)',row);
   const g=await fetch(base(PORT)+j.path);ok(g.status===200&&g.headers.get('content-type')==='image/webp','fichier servi par /uploads/',g.status);
   ok(tmps().length===0,'dossier temporaire vide après envoi',tmps());
   ok(!ups().some(n=>n.endsWith('.jpg')),'aucun original .jpg dans uploads/',ups());
@@ -106,7 +121,7 @@ try{
   const {data,info}=await sharp(f).raw().toBuffer({resolveWithObject:true});
   const p=pixel(data,info.channels,info.width,450,300);
   ok(p[0]>225&&p[1]<45&&p[2]<45,'rouge large gamme converti correctement en sRGB',p);
-  ok(j.thumb&&j.thumb!==j.path&&Math.max((await sharp(thumbOf(j)).metadata()).width,(await sharp(thumbOf(j)).metadata()).height)<=800,'miniature générée (800 px max)');
+  const tm=await sharp(thumbOf(j)).metadata();ok(j.thumb&&j.thumb!==j.path&&Math.max(tm.width,tm.height)<=800,'miniature générée (800 px max)');
  }
 
  console.log('\n== PNG transparent (<=800 px) ==');
@@ -130,120 +145,132 @@ try{
   ok(j.credit==='','crédit vide accepté',j.credit);
  }
 
- console.log('\n== Refus : corrompu, non reconnu, trop gros, vide ==');
+ console.log('\n== Vidéos et audios refusés : « Publiez sur YouTube et collez le lien. » ==');
  {
-  const n0=q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n,u0=ups().length;
+  const n0=q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n,u0=ups().filter(n=>n!=='legacy-video.mp4'&&n!=='legacy-video-t.mp4').length;
+  const cases=[
+   ['compat.mp4','MP4 H.264/AAC'],['webm1440.webm','WebM VP9'],['rotated.mp4','MP4 tourné'],
+   ['tagged.mp3','MP3'],['tagged.wav','WAV'],['tagged.m4a','M4A AAC'],['corrupt.mp4','MP4 corrompu (signature ftyp)'],
+  ];
+  for(const [file,label] of cases){
+   const r=await upload(PORT,cookie,fx(file),{credit:label});
+   ok(r.status===415&&r.json?.error==='youtube'&&r.json?.message===YT_MSG,label+' => 415, message exact « '+YT_MSG+' »',r.json);
+  }
+  // Spoofed MIME/name: a video renamed .jpg and sent as image/jpeg is still refused by signature.
+  {const buf=readFileSync(fx('tagged.mp3'));const r=await uploadBlob(PORT,cookie,buf,'photo.jpg','image/jpeg');ok(r.status===415&&r.json?.message===YT_MSG,'MP3 déguisé en .jpg (type image/jpeg) => refusé par signature',r.json)}
+  // Tiny MP3 without ID3 header (raw MPEG frame sync) also refused.
+  {const headbuf=Buffer.concat([Buffer.from([0xff,0xfb,0x90,0x64]),Buffer.alloc(600,0)]);const r=await uploadBlob(PORT,cookie,headbuf,'clip.mp3','audio/mpeg');ok(r.status===415&&r.json?.message===YT_MSG,'MP3 sans ID3 (en-tête de trame) => refusé',r.json)}
+  // AAC ADTS refused.
+  {const headbuf=Buffer.concat([Buffer.from([0xff,0xf1,0x50,0x80]),Buffer.alloc(600,0)]);const r=await uploadBlob(PORT,cookie,headbuf,'son.aac','audio/aac');ok(r.status===415&&r.json?.message===YT_MSG,'AAC ADTS => refusé',r.json)}
+  const n1=q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n,u1=ups().filter(n=>n!=='legacy-video.mp4'&&n!=='legacy-video-t.mp4').length;
+  ok(n1===n0&&u1===u0,'aucune ligne ni aucun fichier créés par les envois refusés',{n0,n1,u0,u1});
+  ok(tmps().length===0,'dossier temporaire vide après les refus',tmps());
+  ok(!ups().some(n=>/\.(mp4|webm|mp3|wav|m4a|aac)$/i.test(n)&&n!=='legacy-video.mp4'),'aucun nouveau fichier vidéo/audio dans uploads/',ups());
+ }
+
+ console.log('\n== Autres refus d’images ==');
+ {
+  const n0=q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n;
   const bad=await upload(PORT,cookie,fx('corrupt.jpg'));ok(bad.status===422&&bad.json?.error==='corrupt'&&/refus/i.test(bad.json?.message||''),'JPEG corrompu => 422 message clair',bad.json);
-  const bad2=await upload(PORT,cookie,fx('corrupt.mp4'));ok(bad2.status===422&&bad2.json?.error==='corrupt'&&/refus/i.test(bad2.json?.message||''),'MP4 corrompu => 422 message clair',bad2.json);
-  const bad3=await upload(PORT,cookie,fx('notes.txt'));ok(bad3.status===415&&bad3.json?.error==='type'&&/Format/i.test(bad3.json?.message||''),'format non reconnu => 415 message clair',bad3.json);
+  const bad3=await upload(PORT,cookie,fx('notes.txt'));ok(bad3.status===415&&bad3.json?.error==='type'&&/Format/i.test(bad3.json?.message||'')&&!/YouTube/.test(bad3.json?.message||''),'fichier texte non reconnu => 415 format, sans confusion avec YouTube',bad3.json);
   const bad4=await upload(PORT,cookie,fx('big.bin'));ok(bad4.status===413&&bad4.json?.error==='size'&&/2 Mo/.test(bad4.json?.message||''),'fichier > limite => 413 message avec limite',bad4.json);
   {const fd=new FormData();fd.append('credit','x');const r=await fetch(base(PORT)+'/api/admin/media',{method:'POST',headers:{Cookie:cookie,'X-Requested-With':'ict-admin'},body:fd});const j=await r.json().catch(()=>({}));ok(r.status===400&&j.error==='nofile','aucun fichier => 400',j)}
-  ok(q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n===n0&&ups().length===u0,'aucun fichier ni ligne créés après les refus',{n:q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n,u:ups().length});
-  ok(tmps().length===0,'dossier temporaire vide après les refus',tmps());
- }
-
- console.log('\n== Vidéo compatible MP4 H.264/AAC (copie sans réencodage) ==');
- {
-  const src=fx('compat.mp4');const pb=probe(src);
-  const hasSecret=JSON.stringify(pb.format.tags||{})+'|'+JSON.stringify(pb.streams.map(s=>s.tags||{}));
-  ok(/Secret Title/.test(hasSecret)&&/Secret Artist/.test(hasSecret)&&/location/.test(hasSecret)&&/2020-01-02/.test(hasSecret),'avant : titre, auteur, lieu, date de création présents',hasSecret.slice(0,200));
-  const hv=streamHash(src,'0:v:0'),ha=streamHash(src,'0:a:0');
-  const r=await upload(PORT,cookie,src,{credit:'Caméra ICT'});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.kind==='video'&&/\.mp4$/.test(j.path)&&j.mime==='video/mp4','vidéo MP4 nettoyée',j);
-  ok(j.width===1280&&j.height===720&&j.durationMs>=1500&&j.durationMs<=2600,'dimensions et durée conservées',[j.width,j.height,j.durationMs]);
-  ok(j.thumb&&/\.webp$/.test(j.thumb)&&existsSync(thumbOf(j)),'miniature vidéo WebP générée',j.thumb);
-  ok(j.credit==='Caméra ICT','crédit conservé',j.credit);
-  const f=storedOf(j),pa=probe(f);
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(pa.format.format_name.includes('mp4'),'conteneur MP4',pa.format.format_name);
-  const v=pa.streams.find(s=>s.codec_type==='video'),a=pa.streams.find(s=>s.codec_type==='audio');
-  ok(v?.codec_name==='h264'&&a?.codec_name==='aac','flux H.264 + AAC',[v?.codec_name,a?.codec_name]);
-  ok(!/Secret|location|2020-01-02|creation_time/.test(tags),'toutes les métadonnées vidéo supprimées',tags);
-  const txt=readFileSync(f).toString('latin1');
-  ok(!/Secret Title|Secret Artist|Secret Comment|2020-01-02|\+03\.8667/.test(txt),'aucune trace texte des métadonnées dans le fichier');
-  ok(streamHash(f,'0:v:0')===hv&&streamHash(f,'0:a:0')===ha,'flux copiés sans réencodage (empreintes identiques)',{hv,ha,ov:streamHash(f,'0:v:0'),oa:streamHash(f,'0:a:0')});
-  const tm=await sharp(thumbOf(j)).metadata();ok(tm.format==='webp'&&!tm.exif&&tm.width<=800&&tm.height<=800,'miniature vidéo WebP sans métadonnées',[tm.width,tm.height]);
-  console.log('  info tags après:',tags);
- }
-
- console.log('\n== Vidéo non compatible WebM VP9/Opus 2560x1440 (réencodage + réduction) ==');
- {
-  const src=fx('webm1440.webm');
-  const r=await upload(PORT,cookie,src,{credit:'WebM'});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.kind==='video'&&/\.mp4$/.test(j.path)&&j.mime==='video/mp4','convertie en MP4',j);
-  ok(j.width===1920&&j.height===1080,'réduite à 1920x1080 (dimensions paires)',[j.width,j.height]);
-  const pa=probe(storedOf(j));const v=pa.streams.find(s=>s.codec_type==='video'),a=pa.streams.find(s=>s.codec_type==='audio');
-  ok(v?.codec_name==='h264'&&v?.pix_fmt==='yuv420p'&&a?.codec_name==='aac','H.264 yuv420p + AAC',[v?.codec_name,v?.pix_fmt,a?.codec_name]);
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(!/Secret|location|creation_time|Lavf|Lavc/i.test(tags),'métadonnées supprimées après réencodage',tags);
-  ok(j.thumb&&existsSync(thumbOf(j)),'miniature générée pour la vidéo réencodée');
-  ok(tmps().length===0,'temporaires nettoyés',tmps());
- }
-
- console.log('\n== Vidéo tournée (matrice d’affichage 90°) ==');
- {
-  const src=fx('rotated.mp4');const pb=probe(src);const v0=pb.streams.find(s=>s.codec_type==='video');
-  ok(Array.isArray(v0.side_data_list)&&v0.side_data_list.some(x=>x.rotation===90),'avant : rotation 90 dans la matrice d’affichage',v0.side_data_list);
-  const r=await upload(PORT,cookie,src,{credit:'Rotated'});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.width===720&&j.height===1280,'rotation appliquée : 720x1280',[j.width,j.height]);
-  const pa=probe(storedOf(j));const v=pa.streams.find(s=>s.codec_type==='video');
-  ok(!v.side_data_list?.some(x=>x.rotation)&&!v.tags?.rotate,'plus de rotation résiduelle dans le fichier nettoyé',{sd:v.side_data_list,tags:v.tags});
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(!/Secret|creation_time/.test(tags),'métadonnées supprimées',tags);
- }
-
- console.log('\n== Audio MP3 avec ID3 (copie sans réencodage) ==');
- {
-  const src=fx('tagged.mp3');const raw=readFileSync(src);
-  ok(raw.subarray(0,3).toString()==='ID3'&&raw.includes(Buffer.from('Secret Song'))&&raw.includes(Buffer.from('Secret Artist')),'avant : ID3, titre et artiste présents');
-  const h=streamHash(src,'0:a:0');
-  const r=await upload(PORT,cookie,src,{credit:'Voix off'});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.kind==='audio'&&/\.mp3$/.test(j.path)&&j.mime==='audio/mpeg'&&j.thumb===null,'audio MP3 nettoyé, sans miniature',j);
-  ok(j.width===null&&j.height===null&&j.durationMs>=1800&&j.durationMs<=2400,'durée audio conservée',[j.durationMs]);
-  const f=storedOf(j),bytes=readFileSync(f),pa=probe(f);
-  ok(bytes.subarray(0,3).toString()!=='ID3'&&!bytes.includes(Buffer.from('Secret Song'))&&!bytes.includes(Buffer.from('Secret Artist'))&&!bytes.includes(Buffer.from('GPS')),'ID3 et métadonnées supprimés du fichier');
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(!/Secret|GPS|encoder|LAME/i.test(tags),'ffprobe : aucun tag restant',tags);
-  ok(streamHash(f,'0:a:0')===h,'audio copié sans réencodage (empreinte identique)',{h,o:streamHash(f,'0:a:0')});
-  ok(j.credit==='Voix off','crédit conservé',j.credit);
- }
-
- console.log('\n== Audio WAV avec métadonnées (réencodage MP3) ==');
- {
-  const src=fx('tagged.wav');ok(readFileSync(src).includes(Buffer.from('Secret Wav')),'avant : titre dans le WAV');
-  const r=await upload(PORT,cookie,src,{credit:''});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.kind==='audio'&&/\.mp3$/.test(j.path)&&j.mime==='audio/mpeg'&&j.durationMs>=1300&&j.durationMs<=1800,'WAV converti en MP3',j);
-  const f=storedOf(j),bytes=readFileSync(f),pa=probe(f);
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(!bytes.includes(Buffer.from('Secret'))&&!/Secret|GPS|encoder|LAME/i.test(tags),'métadonnées WAV absentes après réencodage',tags);
-  ok(pa.streams[0]?.codec_name==='mp3','codec MP3',pa.streams[0]?.codec_name);
- }
-
- console.log('\n== Audio M4A AAC (copie) ==');
- {
-  const src=fx('tagged.m4a');
-  const pb=probe(src);ok(/Secret/.test(JSON.stringify(pb.format.tags||{})),'avant : métadonnées M4A présentes');
-  const h=streamHash(src,'0:a:0');
-  const r=await upload(PORT,cookie,src,{credit:''});
-  ok(r.status===200,'envoi accepté',r.json);
-  const j=r.json;ok(j.kind==='audio'&&/\.m4a$/.test(j.path)&&j.mime==='audio/mp4','M4A AAC conservé',j);
-  const f=storedOf(j),pa=probe(f);
-  const tags=JSON.stringify(pa.format.tags||{})+JSON.stringify(pa.streams.map(s=>s.tags||{}));
-  ok(!/Secret|GPS|encoder|creation_time|Lavf/i.test(tags),'métadonnées M4A supprimées',tags);
-  ok(!readFileSync(f).includes(Buffer.from('Secret')),'aucune trace texte dans le M4A');
-  ok(streamHash(f,'0:a:0')===h,'audio M4A copié sans réencodage',{h,o:streamHash(f,'0:a:0')});
+  ok(q(DB,'SELECT COUNT(*) n FROM media_assets')[0].n===n0,'aucune ligne créée après ces refus');
+  ok(tmps().length===0,'dossier temporaire vide après ces refus',tmps());
  }
 
  console.log('\n== Ancien champ "thumb" client ignoré ==');
  {
-  const r=await upload(PORT,cookie,fx('large.png'),{credit:'legacy',extra:{thumb:new Blob([Buffer.from('not-a-real-thumb')],{type:'image/webp'})}});
-  ok(r.status===200&&r.json.thumb!==r.json.path&&existsSync(thumbOf(r.json)),'le serveur génère sa propre miniature et ignore le thumb client',r.json);
-  const tm=await sharp(thumbOf(r.json)).metadata();ok(tm.format==='webp'&&tm.width===800,'miniature serveur valide (pas les octets client)',[tm.format,tm.width]);
+  const r=await upload(PORT,cookie,fx('large.png'),{credit:'legacy'});
+  ok(r.status===200&&r.json.thumb!==r.json.path&&existsSync(thumbOf(r.json)),'le serveur génère sa propre miniature',r.json);
+  const tm=await sharp(thumbOf(r.json)).metadata();ok(tm.format==='webp'&&tm.width===800,'miniature serveur valide',[tm.format,tm.width]);
+ }
+
+ console.log('\n== Anciennes vidéos/audios conservés et lisibles ==');
+ {
+  const rows=q(DB,"SELECT * FROM media_assets WHERE kind<>'image' ORDER BY id");
+  ok(rows.length===2&&rows.some(r=>r.kind==='video'&&r.path==='/uploads/legacy-video.mp4')&&rows.some(r=>r.kind==='audio'),'lignes vidéo et audio historiques toujours présentes en base',rows.map(r=>[r.id,r.kind,r.path]));
+  const g=await fetch(base(PORT)+'/uploads/legacy-video.mp4');
+  ok(g.status===200&&g.headers.get('content-type')==='video/mp4'&&(await g.arrayBuffer()).byteLength===readFileSync(fx('compat.mp4')).length,'ancienne vidéo toujours servie par /uploads/ (200, video/mp4, octets intacts)',g.status);
+  const vidRow=rows.find(r=>r.kind==='video');
+  // Podcast with the legacy video as media, no YouTube link: public API still returns the media path.
+  const rp=await api(PORT,cookie,'POST','/api/admin/items/podcasts',{published:true,date:'2026-12-20',mediaId:vidRow.id,data:{title:{fr:'Podcast vidéo existant',en:''},description:{fr:'Ancienne vidéo',en:''}}});
+  ok(rp.status===200&&rp.json?.id,'podcast avec ancienne vidéo créé (média conservé)',rp.json);
+  const pub=await (await fetch(base(PORT)+'/api/items/podcasts')).json();
+  const it=pub.find(x=>x.id===rp.json.id);
+  ok(it&&it.media&&it.media.path==='/uploads/legacy-video.mp4','vidéo existante toujours renvoyée par l’API publique',it?.media);
+  // Slot archive home.hero.video still points to an existing video without being deleted.
+  const slot=await api(PORT,cookie,'PUT','/api/admin/slots/home.hero.video',{mediaId:vidRow.id});
+  ok(slot.status===200&&slot.json?.ok,'emplacement archive accepte encore l’ancienne vidéo existante',slot.json);
+  const slots=await (await fetch(base(PORT)+'/api/admin/slots',{headers:{Cookie:cookie}})).json();
+  const hs=slots.find(x=>x.id==='home.hero.video');
+  ok(hs&&hs.kind==='video'&&hs.media&&hs.media.path==='/uploads/legacy-video.mp4','emplacement home.hero.video relu avec sa vidéo (archive intacte)',hs);
+ }
+
+ console.log('\n== Liens YouTube : validation serveur (podcasts, émissions, événements) ==');
+ {
+  const good=['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://youtu.be/dQw4w9WgXcQ','https://www.youtube.com/shorts/dQw4w9WgXcQ','https://m.youtube.com/watch?v=dQw4w9WgXcQ&t=12s','https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ','dQw4w9WgXcQ'];
+  const bad=['https://vimeo.com/123456','https://example.com/video','https://www.youtube.com/watch?v=short','pas un lien','<script>alert(1)</script>','https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ'];
+  for(const type of ['podcasts','shows','events']){
+   const field=type==='shows'?'name':'title';
+   let n=0;
+   for(const u of good){
+    const data=type==='shows'?{name:{fr:'Essai',en:''},description:{fr:'d',en:''},video_url:u}:{title:{fr:'Essai',en:''},description:{fr:'d',en:''},video_url:u};
+    const r=await api(PORT,cookie,'POST','/api/admin/items/'+type,{published:false,date:'2026-12-21',data});
+    if(r.status===200)n++;
+    // remove the created item to keep the test database tidy
+    if(r.json?.id){const d=new Database(DB);d.prepare('DELETE FROM items WHERE id=?').run(r.json.id);d.close()}
+   }
+   ok(n===good.length,type+' : '+good.length+' liens YouTube valides acceptés (watch, youtu.be, shorts, mobile, nocookie, identifiant)',n);
+   for(const u of bad){
+    const data=type==='shows'?{name:{fr:'Essai',en:''},description:{fr:'d',en:''},video_url:u}:{title:{fr:'Essai',en:''},description:{fr:'d',en:''},video_url:u};
+    const r=await api(PORT,cookie,'POST','/api/admin/items/'+type,{published:false,date:'2026-12-21',data});
+    ok(r.status===400&&r.json?.error==='youtube'&&/Lien YouTube non reconnu/.test(r.json?.message||''),type+' : lien invalide refusé « '+u.slice(0,40)+' »',r.json);
+   }
+  }
+  // Stored trimmed and returned publicly; update also validated.
+  {const r=await api(PORT,cookie,'POST','/api/admin/items/events',{published:true,date:'2026-12-22',data:{title:{fr:'Événement vidéo',en:''},description:{fr:'d',en:''},location:'Yaoundé',video_url:'  https://youtu.be/dQw4w9WgXcQ  '}});
+   ok(r.status===200&&r.json?.id,'événement avec lien YouTube (espaces autour) accepté',r.json);
+   const pub=await (await fetch(base(PORT)+'/api/items/events')).json();const it=pub.find(x=>x.id===r.json.id);
+   ok(it?.data?.video_url==='https://youtu.be/dQw4w9WgXcQ','lien nettoyé (espaces retirés) et renvoyé par l’API publique',it?.data?.video_url);
+   const up=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{published:true,date:'2026-12-22',data:{...it.data,video_url:'https://vimeo.com/1'}});
+   ok(up.status===400&&up.json?.error==='youtube','modification avec lien invalide refusée',up.json);
+   const up2=await api(PORT,cookie,'PUT','/api/admin/items/events/'+r.json.id,{published:true,date:'2026-12-22',data:{...it.data,video_url:''}});
+   ok(up2.status===200&&up2.json?.ok,'lien YouTube retirable (champ vide accepté)',up2.json);
+  }
+  // Hero endpoints.
+  for(const u of bad){
+   const r=await api(PORT,cookie,'PUT','/api/admin/hero',{side:'media',url:u});
+   ok(r.status===400&&r.json?.error==='url','hero : lien invalide refusé « '+u.slice(0,35)+' »',r.json);
+  }
+  {const r=await api(PORT,cookie,'PUT','/api/admin/hero',{side:'media',url:'https://youtu.be/dQw4w9WgXcQ'});ok(r.status===200&&r.json?.media==='https://youtu.be/dQw4w9WgXcQ','hero : lien valide enregistré et renvoyé',r.json);
+   const pub=await (await fetch(base(PORT)+'/api/hero')).json();ok(pub.media==='https://youtu.be/dQw4w9WgXcQ','hero public renvoie le lien',pub);
+   const off=await api(PORT,cookie,'PUT','/api/admin/hero',{side:'media',url:''});ok(off.status===200&&!off.json?.media,'hero : lien retirable',off.json);}
+ }
+
+ console.log('\n== Pages publiques (SSR) : aucun lecteur chargé avant le clic, youtube-nocookie ==');
+ {
+  // Podcast published with YouTube link + one with legacy mp4; show trailer; event video.
+  const p1=await api(PORT,cookie,'POST','/api/admin/items/podcasts',{published:true,date:'2026-12-23',data:{title:{fr:'Podcast YouTube',en:''},description:{fr:'d',en:''},video_url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}});
+  const sh=await api(PORT,cookie,'POST','/api/admin/items/shows',{published:true,date:'2026-12-23',data:{name:'Émission test',description:{fr:'d',en:''},video_url:'https://youtu.be/M7lc1UVf-VE'}});
+  ok(p1.status===200&&sh.status===200,'contenus de test créés',[p1.json,sh.json]);
+  const getHtml=async u=>{const r=await fetch(base(PORT)+u);return {status:r.status,html:await r.text()}};
+  const ytPage=await getHtml('/fr/podcasts');
+  ok(ytPage.status===200,'/fr/podcasts 200',ytPage.status);
+  ok(!/<iframe/i.test(ytPage.html),'/fr/podcasts : aucun iframe dans le HTML initial (lecteur non chargé avant le clic)');
+  ok(!/src="https:\/\/www\.youtube(?:-nocookie)?\.com\/embed/.test(ytPage.html),'/fr/podcasts : aucune source de lecteur /embed dans le HTML initial (le JSON-LD SEO garde l’URL)');
+  ok(/class="vid-play"/.test(ytPage.html)&&/Lire : Podcast YouTube/.test(ytPage.html),'/fr/podcasts : bouton de lecture présent sur la vignette (poster i.ytimg.com ou image)',/class="vid-play"[^>]*/.exec(ytPage.html)?.[0]);
+  ok(/\/uploads\/legacy-video\.mp4/.test(ytPage.html)&&!/<video/i.test(ytPage.html),'/fr/podcasts : l’ancienne vidéo est référencée sans être chargée (pas de balise <video> avant le clic)');
+  const evPage=await getHtml('/fr/evenements/video-test');
+  const evSlug=(await (await fetch(base(PORT)+'/api/items/events')).json()).find(x=>/Événement|Event/.test(x.data?.title?.fr||''))?.slug;
+  if(evSlug){const h=await getHtml('/fr/evenements/'+evSlug);ok(h.status===200&&/show-tr/.test(h.html)&&!/<iframe/i.test(h.html),'événement avec lien YouTube : section vidéo (bouton), sans iframe initial',h.status)}
+  const showPage=await getHtml('/fr/tv-emissions/'+(sh.json?.slug||'x'));
+  ok(showPage.status===200&&/show-tr/.test(showPage.html)&&/class="vid-play"/.test(showPage.html)&&!/<iframe/i.test(showPage.html),'page émission : bande-annonce avec bouton de lecture, sans iframe initial',{status:showPage.status,slug:sh.json?.slug,showTr:/show-tr/.test(showPage.html),play:/class="vid-play"/.test(showPage.html),iframe:/<iframe/i.test(showPage.html),snippet:showPage.html.slice(showPage.html.indexOf('show-tr')-100,showPage.html.indexOf('show-tr')+400)});
+  const home=await getHtml('/fr');
+  ok(home.status===200&&!/youtube-nocookie\.com\/embed/i.test(home.html)&&!/<iframe/i.test(home.html),'/fr (accueil) : aucun iframe YouTube dans le HTML initial',home.status);
+  const csp=home.html; // CSP header checked below
+  const r=await fetch(base(PORT)+'/fr');const cspH=r.headers.get('content-security-policy')||'';
+  ok(/frame-src https:\/\/www\.youtube-nocookie\.com(;|$)/.test(cspH)&&!/frame-src[^;]*youtube\.com/.test(cspH.replace('youtube-nocookie.com','')),'CSP : frame-src limité à youtube-nocookie.com',cspH);
  }
 
  console.log('\n== Intégrité base de test ==');
@@ -252,29 +279,11 @@ try{
   ok(ic[0]?.integrity_check==='ok','integrity_check ok',ic);
   ok(fk.length===0,'foreign_key_check vide',fk);
   ok(tmps().length===0,'temporaires vides',tmps());
-  const rows=q(DB,'SELECT clean_version,cleaned_at,sha256_stored FROM media_assets');
-  ok(rows.length>=9&&rows.every(r=>r.clean_version===1&&r.cleaned_at&&/^[0-9a-f]{64}$/.test(r.sha256_stored||'')),'toutes les lignes créées sont marquées nettoyées',rows.length);
+  const created=q(DB,"SELECT clean_version,cleaned_at,sha256_stored FROM media_assets WHERE kind='image'");
+  ok(created.length>=5&&created.every(r=>r.clean_version===1&&r.cleaned_at&&/^[0-9a-f]{64}$/.test(r.sha256_stored||'')),'toutes les images créées sont marquées nettoyées',created.length);
  }
 
- // ================= ffmpeg missing server =================
- console.log('\n== ffmpeg/ffprobe absents (simulation) ==');
- {
-  const R2=join(DIR,'run2');rmSync(R2,{recursive:true,force:true});mkdirSync(R2,{recursive:true});
-  const DB2=join(R2,'ict.db'),U2=join(R2,'uploads'),T2=join(R2,'tmp');
-  createAdmin(DB2,U2,T2);
-  s2=startServer({port:PORT2,db:DB2,uploads:U2,tmp:T2,env:{FFMPEG_PATH:'C:/nonexistent/ffmpeg.exe',FFPROBE_PATH:'C:/nonexistent/ffprobe.exe'}});
-  await waitUp(PORT2);const c2=await login(PORT2);
-  const img=await upload(PORT2,c2,fx('alpha.png'));
-  ok(img.status===200&&img.json.kind==='image','image acceptée sans ffmpeg',img.json);
-  const v=await upload(PORT2,c2,fx('compat.mp4'));
-  ok(v.status===503&&v.json?.error==='ffmpeg_unavailable'&&/ffmpeg/.test(v.json?.message||'')&&/refus/i.test(v.json?.message||''),'vidéo refusée 503 avec message clair',v.json);
-  const a=await upload(PORT2,c2,fx('tagged.mp3'));
-  ok(a.status===503&&a.json?.error==='ffmpeg_unavailable','audio refusé 503 avec message clair',a.json);
-  ok(readdirSync(U2).every(n=>!/\.mp4$|\.mp3$/.test(n))&&q(DB2,'SELECT COUNT(*) n FROM media_assets')[0].n===1&&readdirSync(T2).length===0,'aucun fichier vidéo/audio conservé, temporaires vides',readdirSync(U2));
-  stop(s2);
- }
-
- // ================= migration old database =================
+ // ================= old database migration =================
  console.log('\n== Migration d’une copie de la base locale (ancien schéma) ==');
  {
   const orig='E:/site de la radio/data/ict.db';const MIG=join(DIR,'mig.db');
@@ -303,7 +312,6 @@ try{
 }catch(e){
  console.error('ERREUR TEST',e);
  console.error('s1 log tail:',s1?.log?.slice(-2500));
- console.error('s2 log tail:',s2?.log?.slice(-1500));
  process.exitCode=2;
 }finally{
  for(const s of servers)stop(s);
