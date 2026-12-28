@@ -34,8 +34,8 @@ function page(o:HeadOpts):{html:string;lang:Lang;status:number}{
  if(status===404||o.noindex)return {lang,status,html:`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="noindex">`};
  const u=o.canonical||SITE+'/'+lang;
  const hrefl=o.hreflang?.en&&o.hreflang?.fr?`<link rel="alternate" hreflang="en" href="${esc(o.hreflang.en)}"><link rel="alternate" hreflang="fr" href="${esc(o.hreflang.fr)}"><link rel="alternate" hreflang="x-default" href="${esc(o.hreflang.fr)}">`:'';
- const img=o.img||logoImg,imgAlt=o.imgAlt||title,hasBoth=!!(o.hreflang?.en&&o.hreflang?.fr),gsv=String(process.env.GOOGLE_SITE_VERIFICATION||'').trim();
- let html=`<title>${esc(title)}</title>${gsv?`<meta name="google-site-verification" content="${esc(gsv)}">`:''}<meta name="description" content="${esc(desc)}"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1"><link rel="canonical" href="${esc(u)}">`+hrefl+
+ const img=o.img||logoImg,imgAlt=o.imgAlt||title,hasBoth=!!(o.hreflang?.en&&o.hreflang?.fr);/* Google Search Console tag: once in index.html <head> (kept by buildPage on every page) */
+ let html=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1"><link rel="canonical" href="${esc(u)}">`+hrefl+
  `<link rel="alternate" type="application/rss+xml" title="ICT.RTV — ${lang==='fr'?'Français':'English'}" href="${esc(SITE+'/'+lang+'/rss.xml')}">`+
  `<meta property="og:type" content="${esc(o.type||'website')}"><meta property="og:site_name" content="ICT.RTV"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(u)}"><meta property="og:image" content="${esc(img)}"><meta property="og:image:alt" content="${esc(imgAlt)}">`+
  (o.imgW?`<meta property="og:image:width" content="${o.imgW}">`:'')+(o.imgH?`<meta property="og:image:height" content="${o.imgH}">`:'')+
@@ -80,7 +80,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const a=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,i.slug,m.id mid,m.path mp,m.thumb_path mt,m.credit mc FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='news' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!a)return notFound(lang);
   const d=JSON.parse(a.data);if(lang==='en'&&!hasTranslation(d,NEWS_FIELDS,'en'))return notFound(lang);
-  title=`${tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.excerpt,lang)||tr(d.body,lang)).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
+  title=`${tr(d.seo_title,lang)||tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.seo_description,lang)||tr(d.excerpt,lang)||tr(d.body,lang).replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
   if(a.mp&&!/\.mp4$/i.test(a.mp)){img=SITE+a.mp;const dim=mediaInfo(a.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   imgAlt=tr(d.image_alt,lang)||tr(d.title,lang)||title;
   const pub=doualaIso(a.date),mod=doualaIso(a.updated_at||a.date)||pub;

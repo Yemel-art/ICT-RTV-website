@@ -25,7 +25,9 @@
   ok  D├®tail Cr├®atifs : textes et photos
   ok  D├®tail Cr├®atifs : 21 emplacements
   ok  D├®tail Cr├®atifs : les 21 emplacements photo list├®s
-  ok  Pages : ┬½ Choisir une photo ┬╗ ouvre Photos et vid├®os du site avec retour
+  ok  Pages : ┬½ Choisir une photo ┬╗ ouvre la m├®diath├¿que sans quitter la page
+  ok  Pages : reste sur le d├®tail apr├¿s le choix de la photo
+  ok  Pages : ┬½ Photos et vid├®os du site ┬╗ ouvre les emplacements avec retour
   ok  Pages : ┬½ Ouvrir ┬╗ les textes ouvre R├®glages ┬À Cr├®atifs
   ok  R├®daction : 7 onglets de types
   ok  R├®daction : pagination 10 par page sur 15 contenus
@@ -67,4 +69,4 @@
   ok  Stagiaire mobile : aucun d├®bordement horizontal
 logs: [["admin", []], ["intern", []]]
 
-R├ëSULTAT: 67 r├®ussis, 0 ├®chou├®s
+R├ëSULTAT: 69 r├®ussis, 0 ├®chou├®s

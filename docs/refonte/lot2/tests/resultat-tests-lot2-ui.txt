@@ -1,0 +1,50 @@
+  ok  M├®diath├¿que : compteurs 16 fichiers / 16 non class├®s
+  ok  Colonne dossiers : Tous les fichiers, Non class├®s
+  ok  Dossiers : ┬½ Accueil ┬╗ pr├®sent
+  ok  Dossiers : ┬½ M├®dia ┬╗ pr├®sent
+  ok  Dossiers : ┬½ Type ┬À Articles ┬╗ pr├®sent
+  ok  Dossiers : ┬½ Type ┬À ├ëv├®nements ┬╗ pr├®sent
+  ok  Dossiers : ┬½ Partenaires ┬╗ pr├®sent
+  ok  Grille : 16 fichiers affich├®s
+  ok  Badges Utilis├® ┬À n / Libre sur la grille
+  ok  Bande de tags : #Campus et #Portrait
+  ok  Filtre par tag Campus : 1 fichier
+  ok  Recherche ┬½ Portrait ┬╗ : 1 fichier
+  ok  Pagination : 12 par page, page 1 / 2
+  ok  Page 2 : 4 fichiers restants
+  ok  Vue Liste : tableau des fichiers
+  ok  Tri titre appliqu├®
+  ok  Nouveau dossier cr├®├® : Reportage test
+  ok  Dossier renomm├® : Reportage test 2026
+  ok  Fiche image : ┬½ Utilis├® dans (2) ┬╗ avec emplacement et contenu
+  ok  Fiche image utilis├®e : suppression d├®sactiv├®e avec explication
+  ok  Fiche : titre, alt, cr├®dit, dossier, tags modifiables
+  ok  Fiche : enregistrement dossier + tags confirm├®
+  ok  Compteur du dossier : 1 fichier
+  ok  Filtre dossier Reportage test 2026 : 1 fichier
+  ok  Dossier supprim├®
+  ok  Import multiple : 1 ajout├® + 1 doublon r├®utilis├®
+  ok  Import : total 17 fichiers (doublon non dupliqu├®)
+  ok  Recherche par nom dÔÇÖorigine (fresh.jpg) : 1 fichier
+  ok  Fichier libre : bouton Supprimer disponible
+  ok  Utiliser dansÔÇª : liste des emplacements du site
+  ok  Utiliser dansÔÇª : fichier associ├® ├á un emplacement
+  ok  Fiche mise ├á jour : Utilis├® dans (1)
+  ok  Suppression dÔÇÖun fichier libre confirm├®e : retir├® de la liste
+  ok  Pages : ┬½ Choisir une photo ┬╗ ouvre la m├®diath├¿que sans quitter la page
+  ok  Pages : photo existante r├®utilis├®e (aucun nouvel envoi)
+  ok  Pages : toujours sur le d├®tail de la page Cr├®atifs
+  ok  Pages : aucun fichier ajout├® ├á la m├®diath├¿que
+  ok  R├®daction : couverture choisie depuis la m├®diath├¿que dans lÔÇÖ├®diteur (aper├ºu affich├®)
+  ok  R├®daction : cr├®dit toujours disponible pour un nouvel envoi
+  ok  Mobile M├®diath├¿que : aucun d├®bordement horizontal
+  ok  Mobile fiche fichier : aucun d├®bordement horizontal
+  ok  Stagiaire : pas de bouton Nouveau dossier
+  ok  Stagiaire : aucun outil de gestion des dossiers
+  ok  Stagiaire : fichier dÔÇÖun autre en lecture seule (pas de formulaire)
+  ok  Stagiaire : ni ┬½ Utiliser dansÔÇª ┬╗ ni suppression
+  ok  Stagiaire : peut modifier les m├®tadonn├®es de son propre fichier
+  ok  Stagiaire : pas de bouton ┬½ Utiliser dansÔÇª ┬╗ (emplacements r├®serv├®s ├á lÔÇÖadmin)
+logs: [["admin", []], ["intern", []]]
+
+R├ëSULTAT: 47 r├®ussis, 0 ├®chou├®s

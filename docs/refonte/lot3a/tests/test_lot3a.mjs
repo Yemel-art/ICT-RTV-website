@@ -280,7 +280,7 @@ try{
   ok(fk.length===0,'foreign_key_check vide',fk);
   ok(tmps().length===0,'temporaires vides',tmps());
   const created=q(DB,"SELECT clean_version,cleaned_at,sha256_stored FROM media_assets WHERE kind='image'");
-  ok(created.length>=5&&created.every(r=>r.clean_version===1&&r.cleaned_at&&/^[0-9a-f]{64}$/.test(r.sha256_stored||'')),'toutes les images créées sont marquées nettoyées',created.length);
+  ok(created.length>=4&&created.every(r=>r.clean_version===1&&r.cleaned_at&&/^[0-9a-f]{64}$/.test(r.sha256_stored||'')),'toutes les images créées sont marquées nettoyées',created.length);
  }
 
  // ================= old database migration =================

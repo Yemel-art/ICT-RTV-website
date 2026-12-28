@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';import {useParams} from 'react-router-dom';import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import {completeIn} from './i18n/translation';
+import {useEffect,useState} from 'react';import {useParams} from 'react-router-dom';import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import ArticleBody from './components/ArticleBody';import {completeIn} from './i18n/translation';
 type It={id?:number;slug:string;date:string|null;updated_at?:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor};
 const tr=(o:any,l:Lang)=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{t:'News',none:'No articles yet.',back:'Back to news',nf:'Article not found.',load:'Loading…'},fr:{t:'Actualités',none:'Aucun article pour le moment.',back:'Retour aux actualités',nf:'Article introuvable.',load:'Chargement…'}};
@@ -25,7 +25,7 @@ return(<main id="main" className="page article">
 {tr(a.data.excerpt,lang)&&<p className="lead art-lead">{tr(a.data.excerpt,lang)}</p>}
 <p className="art-byline" suppressHydrationWarning>{lang==='fr'?'Par':'By'} <L to={authorPath(lang,author.slug)}>{author.name}</L>{mod&&mod!==pub?<> · {lang==='fr'?'Mis à jour le':'Updated'} {mod}</>:null}</p>
 {a.media&&<figure><span className="kbw"><img src={a.media.path} alt={alt} data-hero/></span>{a.media.credit&&<figcaption className="label">Photo : {a.media.credit}</figcaption>}</figure>}
-{tr(a.data.body,lang).split(/\n{2,}/).map((p:string,i:number)=><p key={i}>{p}</p>)}
+<ArticleBody data={a.data} lang={lang}/>
 {sources.length>0&&<section className="art-sources" aria-labelledby="src-h"><h2 id="src-h" className="label">{lang==='fr'?'Sources':'Sources'}</h2><ul>{sources.map((s,i)=><li key={i}><strong>{s.name||s.title}</strong>{s.name&&s.title?<> — {s.title}</>:null}{s.date?<span className="label"> · {s.date}</span>:null}{s.url?<> · <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{lang==='fr'?'consulter la source':'view source'} ↗</a></>:null}</li>)}</ul></section>}
 </main>)}
 type AuthorData={author:BootAuthor;items:It[]};

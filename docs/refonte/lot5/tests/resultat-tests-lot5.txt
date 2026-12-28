@@ -1,0 +1,32 @@
+  ok  brouillon HTML cr├®├®
+  ok  corpus XSS/HTML interdit retir├® ├á lÔÇÖenregistrement (script, onclick, onerror, javascript:, iframe, svg, table, style, justify, align-right)
+  ok  balises autoris├®es conserv├®es (gras, italique, soulign├®, citation, titres 2/3, listes, s├®parateur)
+  ok  lien externe conserv├® avec rel/target s├╗rs
+  ok  liens javascript: neutralis├®s (balise a retir├®e, texte conserv├®)
+  ok  seul align-center conserv├®
+  ok  image interne /uploads conserv├®e (avec data-media-id), image externe supprim├®e
+  ok  tableau et barr├® : balises retir├®es, texte conserv├®
+  ok  liens mailto:, tel: et internes conserv├®s
+  ok  indicateur de format body_format.fr = html
+  ok  publication de lÔÇÖarticle HTML
+  ok  API publique : HTML assaini, identique au stock├®
+  ok  SSR : corps enrichi rendu et assaini (aucun script/onerror)
+  ok  page article riche servie
+  ok  image du corps index├®e dans media_usages
+  ok  ancien article (texte brut sans body_format) publi├®
+  ok  ancien article conserve son texte brut intact et body_format=text
+  ok  SSR ancien article : paragraphes ├®chapp├®s comme avant (balises non interpr├®t├®es)
+  ok  modification dÔÇÖun ancien article : r├®vision brouillon, version en ligne inchang├®e
+  ok  ancien texte toujours en format text apr├¿s enregistrement
+  ok  page publique de lÔÇÖancien article inchang├®e pendant la r├®vision
+  ok  SSR : deuxi├¿me barri├¿re dÔÇÖassainissement m├¬me si la base contient du HTML dangereux
+  ok  brouillon incomplet accept├®
+  ok  publication refus├®e si FR incomplet (422 missing)
+  ok  article HTML FR seul (EN vide) publiable (EN facultatif)
+  ok  page EN absente (traduction incompl├¿te)
+  ok  balise Google Search Console pr├®sente dans <head> de lÔÇÖaccueil
+  ok  balise google-site-verification pr├®sente une seule fois
+  ok  balise GSC ├®galement sur la coquille /admin
+  ok  copie de travail toujours assainie
+
+R├ëSULTAT: 30 r├®ussis, 0 ├®chou├®s
