@@ -5,7 +5,7 @@
    - Article : rubrique, titre, signature auteur/date/temps de lecture, partage (WhatsApp, Facebook, X, copier le lien),
      couverture + crédit, chapeau, corps enrichi, tags, sources, « À lire aussi », « Continuer la lecture », progression.
    Les URL, le SSR (données #ict-init) et la règle FR obligatoire / EN complète seulement sont conservés. */
-import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 'react-router-dom';
+import {useEffect,useMemo,useRef,useState} from 'react';import {Navigate,useParams} from 'react-router-dom';
 import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';
 import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';
 import L from './components/L';import AdSlot from './components/AdSlot';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import ArticleBody from './components/ArticleBody';
@@ -141,7 +141,7 @@ export function Article({lang}:{lang:Lang}){const z=Z[lang],{slug}=useParams();
   return()=>{removeEventListener('scroll',on);removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf)}},[a]);
  if(a===null)return <main className="page"><p>{z.load}</p></main>;if(!a)return <NotFound lang={lang}/>;
  /* La page EN n'existe que si la version anglaise est complète (FR obligatoire, EN facultatif). */
- if(lang==='en'&&!enOk(a))return <NotFound lang={lang}/>;
+ if(lang==='en'&&!enOk(a))return <Navigate to={path('news',lang)} replace/>;
  const title=tr(a.data.title,lang),alt=tr(a.data.image_alt,lang)||title,author=a.author||{slug:'redaction-ictrtv',name:lang==='fr'?'Rédaction ICT.RTV':'ICT.RTV Editorial Team'};
  const cat=catOf(a,lang),sources=srcs(a.data),tags=tagsOf(a.data),excerpt=tr(a.data.excerpt,lang),pub=fmtDate(a.date,lang),mod=a.updated_at?fmtDate(a.updated_at,lang):'',read=readingOf(a,lang);
  const all=visibleFor(list||[],lang),others=all.filter(x=>x.slug!==a.slug);

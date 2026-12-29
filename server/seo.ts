@@ -50,10 +50,23 @@ function page(o:HeadOpts):{html:string;lang:Lang;status:number}{
 function notFound(lang:Lang):{html:string;lang:Lang;status:number}{return {lang,status:404,html:`<title>${esc(lang==='fr'?'Page introuvable':'Page not found')} · ICT.RTV</title><meta name="description" content="${esc(lang==='fr'?'La page demandée n’existe pas ou a été déplacée.':'The requested page does not exist or has moved.')}"><meta name="robots" content="noindex">`}}
 const abs=(u:string)=>u?SITE+u:'';
 const NEWS_FIELDS=['title','body'],EVENT_FIELDS=['title','description'],SHOW_FIELDS=['name','description'];
+/* Indexing hygiene: empty list pages (no published content yet) and the reserved Music page stay 200 for visitors
+   but are noindex and left out of the sitemap until they have real content. EN pages count only complete translations. */
+const liveRows=(type:string)=>{try{return db.prepare("SELECT live_data data FROM items WHERE type=? AND live_at IS NOT NULL").all(type) as any[]}catch{return []}};
+const liveCount=(type:string)=>liveRows(type).length;
+const liveTrCount=(type:string,fields:string[],lang:Lang)=>liveRows(type).filter(r=>{try{return hasTranslation(typeof r.data==='string'?JSON.parse(r.data):r.data,fields,lang)}catch{return false}}).length;
+const LIST_CFG:Record<string,{type:string;fields?:string[]}>={news:{type:'news',fields:NEWS_FIELDS},events:{type:'events',fields:EVENT_FIELDS},podcasts:{type:'podcasts'},radio:{type:'radio'},tv:{type:'shows',fields:SHOW_FIELDS},team:{type:'team'}};
+const listIndexable=(key:string,lang:Lang):boolean=>{
+ if(key==='music')return false;
+ const c=LIST_CFG[key];if(!c)return true;
+ return c.fields?liveTrCount(c.type,c.fields,lang)>0:liveCount(c.type)>0;
+};
+const authorEnArticles=(slug:string)=>authorArticles(slug).filter(r=>{try{return hasTranslation(typeof r.data==='string'?JSON.parse(r.data):r.data,NEWS_FIELDS,'en')}catch{return false}}).length;
+type HeadResult={html:string;lang:Lang;status:number;redirect?:string};
 const LCP_PRELOAD=(key:string)=>{if(key!=='home'&&key!=='production'&&key!=='media')return '';const slotId=key==='production'?'split.production':'split.media',r=db.prepare("SELECT m.path,m.thumb_path,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id WHERE s.slot_id=?").get(slotId) as any;
  const path=r?.kind==='image'?r.path:(key==='production'?'/production/svc-audiovisual.webp':'/placeholders/split-media.jpg'),thumb=r?.kind==='image'&&r.thumb_path?r.thumb_path:null;
  return thumb?`<link rel="preload" as="image" href="${esc(thumb)}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(path)}" media="(min-width: 701px)" fetchpriority="high">`:`<link rel="preload" as="image" href="${esc(path)}" fetchpriority="high">`};
-export function head(url:string):{html:string;lang:Lang;status:number}{
+export function head(url:string):HeadResult{
  const p=url.split('?')[0];
  if(p.startsWith('/admin'))return {lang:'fr',status:200,html:'<title>Administration · ICT.RTV</title><meta name="robots" content="noindex,nofollow">'};
  /* Author pages: /fr/auteurs/<slug>, /en/authors/<slug> (only authors with at least one published news item). */
@@ -66,7 +79,8 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const u=SITE+authorPath(lang,slug),fr=SITE+authorPath('fr',slug),en=SITE+authorPath('en',slug);
   const img=author.media?.path?abs(author.media.path):logoImg;
   const person:Record<string,unknown>={'@type':slug===DEFAULT_AUTHOR?'Organization':'Person',name:author.name,url:u,image:img};if(role)person.jobTitle=role;if(bio)person.description=bio;
-  return page({lang,title:`${author.name} · ${lang==='fr'?'Auteur':'Author'} · ICT.RTV`,desc,canonical:u,img,imgAlt:author.name,type:'profile',hreflang:{fr,en},jsonLd:[person,crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang].team,url:SITE+path('team',lang)},{name:author.name,url:u}])]})}
+  const hasEn=authorEnArticles(slug)>0;
+  return page({lang,noindex:lang==='en'&&!hasEn,title:`${author.name} · ${lang==='fr'?'Auteur':'Author'} · ICT.RTV`,desc,canonical:u,img,imgAlt:author.name,type:'profile',hreflang:hasEn?{fr,en}:{},jsonLd:[person,crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang].team,url:SITE+path('team',lang)},{name:author.name,url:u}])]})}
  const r=resolve(p.replace(/\/$/,'')||'/');if(!r)return notFound(p.startsWith('/en/')?'en':'fr');
  const {lang,key,rest}=r,other:Lang=lang==='en'?'fr':'en';
  if(key==='policy'){const text=policyFor(lang);if(!text)return notFound(lang);
@@ -82,7 +96,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
  } else if(key==='news'&&rest&&key==='news'){
   const a=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,i.slug,m.id mid,m.path mp,m.thumb_path mt,m.credit mc FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='news' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!a)return notFound(lang);
-  const d=JSON.parse(a.data);if(lang==='en'&&!hasTranslation(d,NEWS_FIELDS,'en'))return notFound(lang);
+  const d=JSON.parse(a.data);if(lang==='en'&&!hasTranslation(d,NEWS_FIELDS,'en'))return {lang,status:302,html:'',redirect:path('news',lang)};
   title=`${tr(d.seo_title,lang)||tr(d.title,lang)} · ICT.RTV`;desc=(tr(d.seo_description,lang)||tr(d.excerpt,lang)||tr(d.body,lang).replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').slice(0,200)||desc;type='article';
   if(a.mp&&!/\.mp4$/i.test(a.mp)){img=SITE+a.mp;const dim=mediaInfo(a.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   imgAlt=tr(d.image_alt,lang)||tr(d.title,lang)||title;
@@ -101,7 +115,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
  if(key==='events'&&rest){
   const e=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='events' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!e)return notFound(lang);
-  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,EVENT_FIELDS,'en'))return notFound(lang);
+  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,EVENT_FIELDS,'en'))return {lang,status:302,html:'',redirect:path('events',lang)};
   title=`${tr(d.title,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   jsonLd.push({'@context':'https://schema.org','@type':'Event',name:tr(d.title,lang),startDate:doualaIso(e.date),location:d.location?{'@type':'Place',name:d.location}:undefined,image:img,inLanguage:lang,description:desc,url:SITE+path('events',lang)+'/'+rest});
   {const evYt=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
@@ -120,7 +134,7 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
  if(key==='tv'&&rest){
   const e=db.prepare("SELECT i.live_data data,i.live_date date,i.live_at updated_at,m.id mid,m.path mp,m.thumb_path mt FROM items i LEFT JOIN media_assets m ON m.id=i.live_media_id WHERE i.type='shows' AND i.slug=? AND i.live_at IS NOT NULL").get(rest) as any;
   if(!e)return notFound(lang);
-  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,SHOW_FIELDS,'en'))return notFound(lang);
+  const d=JSON.parse(e.data);if(lang==='en'&&!hasTranslation(d,SHOW_FIELDS,'en'))return {lang,status:302,html:'',redirect:path('tv',lang)};
   title=`${tr(d.name,lang)} · ICT.RTV`;desc=tr(d.description,lang).replace(/\s+/g,' ').slice(0,200)||desc;if(e.mp&&!/\.mp4$/i.test(e.mp)){img=SITE+e.mp;const dim=mediaInfo(e.mid);if(dim){imgW=dim.w;imgH=dim.h}}
   jsonLd.push({'@context':'https://schema.org','@type':'TVSeries',name:tr(d.name,lang),description:desc,image:img,creator:{'@type':'Organization',name:'ICT.RTV'},inLanguage:lang,url:SITE+path('tv',lang)+'/'+rest});
   const vid=ytOf(d.video_url),mp4v=e.mp&&/\.mp4$/i.test(e.mp)?e.mp:null;
@@ -145,11 +159,13 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
  }
  if(key==='production'&&!rest)jsonLd.push({'@context':'https://schema.org','@type':'WebPage',name:pageTitle(lang,key),description:desc,url:SITE+path(key,lang),inLanguage:lang,isPartOf:{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE}});
  if(key==='media'&&!rest)jsonLd.push({'@context':'https://schema.org','@type':'CollectionPage',name:pageTitle(lang,key),description:desc,url:SITE+path(key,lang),inLanguage:lang,isPartOf:{'@type':'WebSite','@id':SITE+'/#website',name:'ICT.RTV',url:SITE}});
- if(!customHreflang)customHreflang={fr:baseFr,en:baseEn};
+ const frIdx=listIndexable(key,'fr'),enIdx=listIndexable(key,'en');
+ if(!customHreflang)customHreflang=frIdx&&enIdx?{fr:baseFr,en:baseEn}:{fr:frIdx?baseFr:undefined,en:enIdx?baseEn:undefined};
+ const noindex=!rest&&!(lang==='en'?enIdx:frIdx);
  const canonical=SITE+path(key,lang)+(rest?'/'+rest:'');
  if(key!=='home'&&!jsonLd.some(x=>(x as any)['@type']==='BreadcrumbList'))
   jsonLd.push(crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang][key],url:canonical}]));
- return page({lang,title,desc,canonical,img,imgAlt,imgW:imgW||undefined,imgH:imgH||undefined,type,article,hreflang:customHreflang,jsonLd,headExtra});
+ return page({lang,noindex,title,desc,canonical,img,imgAlt,imgW:imgW||undefined,imgH:imgH||undefined,type,article,hreflang:customHreflang,jsonLd,headExtra});
 }
 /* ---- Sitemaps and RSS (step 4) ---- */
 const xmlEsc=(s:unknown)=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
@@ -165,11 +181,13 @@ export function sitemap():string{const urls:string[]=[];
  /* static pages: bilingual pair with reciprocal alternates; policy only for languages whose text is published */
  for(const k of PAGES){
   if(k==='policy'){const fr=policyFor('fr')?SITE+path(k,'fr'):'',en=policyFor('en')?SITE+path(k,'en'):'';const alts=fr&&en?{fr,en}:null;if(fr)urls.push(urlNode(fr,undefined,alts));if(en)urls.push(urlNode(en,undefined,alts));continue}
-  const fr=SITE+path(k,'fr'),en=SITE+path(k,'en'),lm=listLm[k];urls.push(urlNode(fr,lm,{fr,en}),urlNode(en,lm,{fr,en}))}
+  const frOk=listIndexable(k,'fr'),enOk=listIndexable(k,'en');if(!frOk&&!enOk)continue;
+  const fr=SITE+path(k,'fr'),en=SITE+path(k,'en'),lm=listLm[k];const alts=frOk&&enOk?{fr,en}:null;
+  if(frOk)urls.push(urlNode(fr,lm,alts));if(enOk)urls.push(urlNode(en,lm,alts))}
  /* production service detail pages (FR/EN pair) */
  for(const s of P_SERVICES){const fr=`${SITE}${path('production','fr')}/${s.id}`,en=`${SITE}${path('production','en')}/${s.id}`;urls.push(urlNode(fr,undefined,{fr,en}),urlNode(en,undefined,{fr,en}))}
- /* author pages: only authors with at least one published news item */
- for(const a of authorsList()){if(!authorHasArticles(a.slug))continue;const fr=SITE+authorPath('fr',a.slug),en=SITE+authorPath('en',a.slug),lm=lastOf(authorArticles(a.slug));urls.push(urlNode(fr,lm,{fr,en}),urlNode(en,lm,{fr,en}))}
+ /* author pages: only authors with at least one published news item; EN page only with a complete EN article */
+ for(const a of authorsList()){if(!authorHasArticles(a.slug))continue;const hasEn=authorEnArticles(a.slug)>0,fr=SITE+authorPath('fr',a.slug),en=SITE+authorPath('en',a.slug),lm=lastOf(authorArticles(a.slug));const alts=hasEn?{fr,en}:null;urls.push(urlNode(fr,lm,alts));if(hasEn)urls.push(urlNode(en,lm,alts))}
  /* news, events and shows detail pages: real lastmod, alternates only when both languages are genuine translations */
  const items=db.prepare("SELECT type,slug,live_date date,live_at updated_at,live_data data FROM items WHERE live_at IS NOT NULL AND type IN ('news','events','shows') ORDER BY live_date DESC,id DESC").all() as any[];
  for(const r of items){const key=r.type==='shows'?'tv':r.type,fields=r.type==='news'?NEWS_FIELDS:r.type==='events'?EVENT_FIELDS:SHOW_FIELDS,d=parseData(r.data);const fr=`${SITE}${path(key,'fr')}/${r.slug}`,en=`${SITE}${path(key,'en')}/${r.slug}`;

@@ -55,6 +55,9 @@ const CANON_SITE=(()=>{const s=String(process.env.SITE_URL||'').replace(/\/$/,''
 const CANON_HOST=(()=>{try{return new URL(CANON_SITE).hostname.toLowerCase()}catch{return ''}})();
 app.addHook('onRequest',async(req,reply)=>{
  if(!CANON_HOST||(req.method!=='GET'&&req.method!=='HEAD'))return;
+ const u=String(req.raw.url||req.url||'').split('?')[0];
+ /* The raw Vite shell (/index.html) must never be served as a duplicate page: send it to the language home. */
+ if(u==='/index.html'||u==='/index.htm')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'),301);
  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().toLowerCase().replace(/:\d+$/,'');
  if(host==='www.'+CANON_HOST)return reply.redirect(CANON_SITE+(req.raw.url||req.url),301);
 });
@@ -763,6 +766,7 @@ app.setNotFoundHandler(async(req,reply)=>{const u=req.url.split('?')[0];
  if(!seo.hasDist)return reply.code(404).type('text/plain').send('Run "npm run build" first.');
  if(u==='/')return reply.redirect('/'+(String(req.headers['accept-language']||'').toLowerCase().startsWith('fr')?'fr':'en'));
  const h=seo.head(req.url);
+ if(h.redirect)return reply.redirect(h.redirect,302);
  if(!ssrRender||(h.status!==200&&h.status!==404)||u.startsWith('/admin')){
   /* Admin, unknown paths and 404 pages stay client-only; the JSON data block still avoids the /api/slots call. */
   const init=`<script id="ict-init" type="application/json">${jsonSafe({slots:publicSlots()})}</script>`;

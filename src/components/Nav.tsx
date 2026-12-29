@@ -111,6 +111,6 @@ return(<>
   <p className="menu-lang label">{(['en','fr'] as Lang[]).map(l=>l===lang?<span key={l} aria-current="true">{l.toUpperCase()}</span>
    :<a key={l} href={langTo} lang={l} hrefLang={l} onClick={switchLang}>{l.toUpperCase()}</a>)}</p>
   <p className="label menu-esc">{t.esc}</p>
-  <a className="menu-admin" href="/admin" title="Administration">Admin</a></div>
+  <a className="menu-admin" href="/admin" title="Administration" rel="nofollow">Admin</a></div>
 </div>}
 </>)}

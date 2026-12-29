@@ -5,7 +5,7 @@
    The home page's endless loop is gone. prefers-reduced-motion: no pins, no scrubs, everything visible. */
 import {useEffect,useRef,useState} from 'react';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import {bootHere} from './boot';import {dateParts,fmtDate,LOC} from './data/dates';import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
-import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';import {teamNames} from './lib/team';
+import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';import {teamNames} from './lib/team';import {completeIn} from './i18n/translation';
 gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 
 export type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
@@ -71,9 +71,11 @@ return(<figure key={n} className={'show-card'+(pic?' has':'')+(it?' is-link':'')
 <div className="shows-end"><L to={path('tv',lang)} className="block btn">{c.showsAll} →</L></div></div></section>)}
 
 function Now({lang,news,events}:{lang:Lang;news:It[];events:It[]}){const c=C[lang],now=bootHere()?.now??Date.now();
-const up=events.filter(e=>!e.date||new Date(e.date).getTime()>=now).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3),nw=news.slice(0,3);
+/* EN media page: only complete translations, so every ticker/card link resolves to an existing EN page. */
+const lnews=lang==='en'?news.filter(a=>completeIn(a.data,['title','body'],'en')):news,levents=lang==='en'?events.filter(e=>completeIn(e.data,['title','description'],'en')):events;
+const up=levents.filter(e=>!e.date||new Date(e.date).getTime()>=now).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,3),nw=lnews.slice(0,3),tick=lnews.slice(0,6);
 return(<section className="ch ch-now" data-ch={4} aria-labelledby="h-now">
-{!!news.length&&<div className="mq ticker" aria-hidden="true"><div className="mq-t js" data-drift="1"><div className="mq-g">{news.slice(0,6).map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div><div className="mq-g">{news.slice(0,6).map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div></div></div>}
+{!!tick.length&&<div className="mq ticker" aria-hidden="true"><div className="mq-t js" data-drift="1"><div className="mq-g">{tick.map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div><div className="mq-g">{tick.map(a=><span key={a.slug} className="tk-i"><i className="live"/>{tr(a.data.title,lang)}</span>)}</div></div></div>}
 <Head n={4} lang={lang} h={c.nowH} id="h-now"/>
 {!up.length&&!nw.length?<p className="note ch-none">{c.nowNone} <L to={path('events',lang)}>{c.allEv}</L></p>:<div className="now-grid">
 {!!up.length&&<div className="now-ev"><p className="label">{c.up}</p>{up.map(e=>{const p=e.date?DP(e.date,lang):null;return(<article key={e.id} className="nev" data-rise>
