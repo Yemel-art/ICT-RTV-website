@@ -53,5 +53,6 @@ L’historique des versions, les notes de release et les messages prêts à part
 ## Pour aller plus loin (technique)
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) — hébergement, Docker, variables d’environnement, sauvegardes.
+- [docs/MEMOIRE-PROJET.md](docs/MEMOIRE-PROJET.md) — mémoire du projet : historique, décisions, configuration de production et prochaines étapes.
 - [docs/](docs/) — design, SEO, refonte de l’administration, tests et captures.
 - `docs/refonte/actualites/shots/` et `docs/refonte/publicite/shots/` — captures du site et des emplacements publicitaires.

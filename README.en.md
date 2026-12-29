@@ -53,5 +53,6 @@ Version history, release notes and ready-to-share WhatsApp messages are in **[RE
 ## Going further (technical)
 
 - [DEPLOYMENT.md](DEPLOYMENT.md) — hosting, Docker, environment variables, backups.
+- [docs/MEMOIRE-PROJET.md](docs/MEMOIRE-PROJET.md) — project memory: history, decisions, production configuration and next steps (French).
 - [docs/](docs/) — design, SEO, admin redesign, tests and screenshots.
 - `docs/refonte/actualites/shots/` and `docs/refonte/publicite/shots/` — site and ad placement screenshots.
