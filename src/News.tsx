@@ -8,7 +8,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';import {useParams} from 'react-router-dom';
 import {bootHere,type BootAuthor} from './boot';import {fmtDate} from './data/dates';
 import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/routes';import {NAV} from './i18n/messages';
-import L from './components/L';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import ArticleBody from './components/ArticleBody';
+import L from './components/L';import AdSlot from './components/AdSlot';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import ArticleBody from './components/ArticleBody';
 import {completeIn} from './i18n/translation';
 
 type It={id?:number;slug:string;date:string|null;updated_at?:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor;reading?:{fr:number;en:number};views?:number;enReady?:boolean};
@@ -108,6 +108,7 @@ export function NewsList({lang}:{lang:Lang}){const z=Z[lang];
     <div className="np-sec-head"><h2 id="np-images-h">{z.images}</h2></div>
     <div className="np-images">{images.map(it=><Card key={it.slug} it={it} lang={lang} className="np-img-card"/>)}</div>
    </section>}
+   <AdSlot name="newsList" lang={lang}/>
    <div className={'np-cols'+(popular.length?' with-aside':'')}>
     <section className="np-latest" aria-labelledby="np-latest-h" id="np-latest">
      <div className="np-sec-head"><h2 id="np-latest-h">{z.latest}</h2></div>
@@ -164,6 +165,7 @@ export function Article({lang}:{lang:Lang}){const z=Z[lang],{slug}=useParams();
      {a.media&&<figure className="ap-figure"><span className="kbw"><img src={a.media.path} alt={alt} data-hero/></span>{a.media.credit&&<figcaption>{z.photo} : {a.media.credit}</figcaption>}</figure>}
      {excerpt&&<p className="ap-chapo">{excerpt}</p>}
      <ArticleBody data={a.data} lang={lang}/>
+     <AdSlot key={a.slug} name="newsArticle" lang={lang}/>
      {tags.length>0&&<ul className="ap-tags" aria-label={lang==='fr'?'Mots-clés':'Tags'}>{tags.map(t=><li key={t} className="ap-tag">{t}</li>)}</ul>}
      <div className="ap-share-b"><Share title={title} lang={lang}/></div>
      {sources.length>0&&<section className="ap-sources" aria-labelledby="src-h"><h2 id="src-h">{z.sources}</h2><ol>{sources.map((s,i)=><li key={i}>{s.name||s.title?<strong>{s.name||s.title}</strong>:null}{s.name&&s.title?<> — {s.title}</>:null}{s.date?<span className="note"> · {s.date}</span>:null}{s.url?<> · <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{z.view} ↗</a></>:null}</li>)}</ol></section>}
