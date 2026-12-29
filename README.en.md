@@ -86,6 +86,10 @@ Database migrations run automatically and idempotently at startup (`schema_migra
 | TRUST_PROXY | false | Number of reverse proxies (`1`) or `true` so rate limits see the real visitor IP |
 | PREVIEW_NOINDEX | false | `1` adds `noindex` everywhere (preview deployments) |
 | GA4_MEASUREMENT_ID | — | Optional `G-…` ID; analytics loads only after consent |
+| SMTP_HOST / SMTP_PORT / SMTP_SECURE | — / 587 / false | SMTP server for e-mail notifications of quotes and messages (e.g. `mail.ictuniversity.tv`; port 465 with `SMTP_SECURE=true`) |
+| SMTP_USER / SMTP_PASS | — | Sending mailbox (full address) and SMTP password |
+| NOTIFY_FROM / NOTIFY_TO | SMTP_USER / `notify_email` setting | Sender and recipient of notifications (recipient can also be set in `/admin` › Réglages) |
+| CALLMEBOT_PHONE / CALLMEBOT_APIKEY | — | Optional: WhatsApp notification through CallMeBot (phone with country code + API key) |
 
 The Google Search Console verification meta tag is in `index.html` (`<head>`, before `<body>`) and is kept on every served page (home SSR FR/EN, `/admin`, 404).
 
@@ -280,6 +284,7 @@ Six entries in the sidebar: **Tableau de bord**, **Rédaction**, **Médiathèque
 ### Demandes and Réglages
 
 - **Demandes** (admin): quotes (status, details, delete) and contact messages (mark handled / reopen, delete).
+- **Request notifications**: every new quote or message is stored under **Demandes** and can also be notified automatically by e-mail (SMTP, `nodemailer`) and/or WhatsApp (CallMeBot) once the matching environment variables are set (see [Environment variables](#environment-variables) and `.env.example`). The e-mail recipient is the **Réglages → E-mail de notification des devis et messages** setting (or `NOTIFY_TO`). An **Envoyer un e-mail de test** button in Réglages checks the configuration. Without configuration, requests remain visible only in `/admin` › Demandes.
 - **Réglages** (admin): contact details and social links, editorial policy (FR/EN, publish flag), Créatifs texts, prices, partners; accounts are in **Mon compte** (add account with role admin/intern, display name, change role, remove, recovery keys, sessions).
 
 ## Images and videos

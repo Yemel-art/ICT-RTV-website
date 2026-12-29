@@ -5,7 +5,7 @@ import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,cl
 import {ytId} from '../src/yt';
 import {sanitizeNewsBodies} from '../src/lib/sanitize';
 import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
-import {validateItemForPublish} from './workflow';
+import {validateItemForPublish} from './workflow';import {sendNotification,sendTestEmail} from './notify';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
@@ -68,8 +68,17 @@ const purge=()=>{try{db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(
 /* A real scrypt hash checked when the account does not exist, so a wrong e-mail takes as long as a wrong password
    (no account enumeration by response time). */
 const DUMMY=hash('ict-rtv-timing-guard');
-/* Notification hook: wire to email/WhatsApp once official details exist (settings: notify_email). */
-const notify=(kind:string,id:number|bigint)=>app.log.info({kind,id},'new submission');
+/* New quote/contact submissions: notify by e-mail (SMTP) and/or WhatsApp (CallMeBot) asynchronously.
+   Configuration: SMTP_HOST/SMTP_PORT/SMTP_SECURE/SMTP_USER/SMTP_PASS, NOTIFY_TO or the notify_email setting;
+   optional CALLMEBOT_PHONE/CALLMEBOT_APIKEY. Never blocks or fails the visitor's request. */
+const notify=(kind:'quote'|'contact',id:number|bigint)=>{
+ app.log.info({kind,id},'new submission');
+ sendNotification(kind,Number(id)).then(r=>{
+  if(r.skipped)app.log.info({kind,id,reason:r.error},'notification skipped');
+  else if(!r.ok)app.log.error({kind,id,error:r.error},'notification failed');
+  else app.log.info({kind,id},'notification sent');
+ }).catch(err=>app.log.error({err,kind,id},'notification failed'));
+};
 app.addHook('preHandler',async(req,reply)=>{
  const p=pathname(req.url);
  if(!p.startsWith('/api/admin/')||p==='/api/admin/login'||p==='/api/admin/recover')return;
@@ -454,6 +463,9 @@ app.get('/api/admin/settings',async(req)=>isAdmin(req)?getS(ALL):getS(PUB));
 app.put('/api/admin/settings',async(req,reply)=>{if(!requireAdmin(req,reply))return;const b=(req.body??{}) as any,ins=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
  for(const k of ALL)if(k in b&&!okVal(k,S(b[k],200)))return reply.code(400).send({error:k});
  for(const k of ALL)if(k in b)ins.run(k,S(b[k],200));rebuildMediaUsages();return {ok:true}});
+/* Admin > Réglages: send a test notification e-mail (checks SMTP + recipient configuration). */
+app.post('/api/admin/notify-test',lim(5),async(req,reply)=>{if(!requireAdmin(req,reply))return;
+ try{const r=await sendTestEmail();return {ok:true,to:r.to}}catch(e){return reply.code(400).send({error:'notify_test',message:(e as Error).message||'Envoi impossible.'})}});
 /* Editorial policy (admin > Politique éditoriale): draft text, not public until published AND non-empty. */
 app.get('/api/editorial-policy',async()=>{const p=readPolicy();return p.published?{published:true,fr:p.fr,en:p.en}:{published:false,fr:'',en:''}});
 app.get('/api/admin/editorial-policy',async()=>readPolicy());

@@ -33,6 +33,9 @@ The build needs the dev packages (TypeScript, Vite), so install with `npm ci`, n
 
 See `.env.example`. Never commit a real `.env`.
 
+### Optional: quote/contact notifications
+New requests are always stored in `/admin` › Demandes. To also receive them by e-mail, set `SMTP_HOST` (e.g. `mail.your-domain.tld`), `SMTP_PORT` (`587`, or `465` with `SMTP_SECURE=true`), `SMTP_USER` (full mailbox address), `SMTP_PASS`, and optionally `NOTIFY_FROM`, `NOTIFY_TO`. The default recipient is the `/admin` › Réglages field « E-mail de notification des devis et messages ». WhatsApp (optional, via CallMeBot): `CALLMEBOT_PHONE` and `CALLMEBOT_APIKEY`. Test the setup with the « Envoyer un e-mail de test » button in Réglages.
+
 ## First start
 1. Deploy, then open a shell on the server (or the host's console) in the app folder.
 2. Run `npm run admin:create` with the same environment variables as the app, so the admin is written to the right database. Note the recovery key it prints.

@@ -86,6 +86,10 @@ Les migrations de base de données s'exécutent automatiquement et de manière i
 | TRUST_PROXY | false | Nombre de reverse proxies (`1`) ou `true` pour que les limites de débit voient la vraie IP du visiteur |
 | PREVIEW_NOINDEX | false | `1` ajoute `noindex` partout (déploiements d'aperçu) |
 | GA4_MEASUREMENT_ID | — | ID `G-…` optionnel ; Analytics ne se charge qu'après consentement |
+| SMTP_HOST / SMTP_PORT / SMTP_SECURE | — / 587 / false | Serveur SMTP pour les notifications e-mail des devis et messages (ex. `mail.ictuniversity.tv` ; port 465 avec `SMTP_SECURE=true`) |
+| SMTP_USER / SMTP_PASS | — | Boîte d'envoi (adresse complète) et mot de passe SMTP |
+| NOTIFY_FROM / NOTIFY_TO | SMTP_USER / réglage `notify_email` | Expéditeur et destinataire des notifications (le destinataire peut aussi être réglé dans `/admin` › Réglages) |
+| CALLMEBOT_PHONE / CALLMEBOT_APIKEY | — | Optionnel : notification WhatsApp via CallMeBot (numéro avec indicatif + clé API) |
 
 La balise de vérification Google Search Console est dans `index.html` (`<head>`, avant `<body>`) et conservée sur chaque page servie (accueil SSR FR/EN, `/admin`, 404).
 
@@ -280,6 +284,7 @@ Six entrées dans la barre latérale : **Tableau de bord**, **Rédaction**, **M�
 ### Demandes et Réglages
 
 - **Demandes** (admin) : devis (statut, détails, suppression) et messages de contact (marquer traité / rouvrir, supprimer).
+- **Notifications des demandes** : chaque nouveau devis ou message est enregistré dans **Demandes** et peut être notifié automatiquement par e-mail (SMTP, `nodemailer`) et/ou WhatsApp (CallMeBot) dès que les variables d'environnement correspondantes sont renseignées (voir [Variables d'environnement](#variables-denvironnement) et `.env.example`). Le destinataire e-mail est le réglage **Réglages → E-mail de notification des devis et messages** (ou `NOTIFY_TO`). Un bouton **Envoyer un e-mail de test** dans Réglages vérifie la configuration. Sans configuration, les demandes restent consultables uniquement dans `/admin` › Demandes.
 - **Réglages** (admin) : coordonnées et réseaux sociaux, politique éditoriale (FR/EN, case publier), textes Créatifs, prix, partenaires ; les comptes sont dans **Mon compte** (ajouter un compte avec rôle admin/stagiaire, nom affiché, changer le rôle, retirer, clés de récupération, sessions).
 
 ## Images et vidéos
