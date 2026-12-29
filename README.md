@@ -1,169 +1,312 @@
-# ICT.RTV — site and administration
+# ICT.RTV — site et administration
 
-React 18 + TypeScript (Vite, GSAP) front end; Node + Fastify 5 + SQLite back end. One server serves the public site, `/admin` and the API. Images are cleaned with **sharp**; articles are edited with **TipTap**. Videos and audios are no longer hosted on the server: they are published on **YouTube** (player `youtube-nocookie.com`, loaded only on click).
+> 🇬🇧 English version: [README.en.md](README.en.md)
 
-## Run it on your PC (quick start, no hosting needed)
-1. Install **Node.js 22 LTS** from https://nodejs.org (the version this was tested with). Accept the default options.
-2. Unzip the project to a folder, for example `C:\ict-rtv`.
-3. **Windows, easiest:** double-click `start-local.bat`. First time it installs everything, asks you for an admin email and a password (10+ characters), builds the site and starts it.
-   **Any system, in a terminal opened in the project folder:**
+Front end **React 18 + TypeScript** (Vite, GSAP) ; back end **Node + Fastify 5 + SQLite**. Un seul serveur sert le site public, `/admin` et l'API. Les images sont nettoyées avec **sharp** ; les articles sont édités avec **TipTap**. Les vidéos et les audios ne sont plus hébergés sur le serveur : ils sont publiés sur **YouTube** (lecteur `youtube-nocookie.com`, chargé uniquement au clic).
+
+## Sommaire
+- [Lancer le site sur votre PC](#lancer-le-site-sur-votre-pc-démarrage-rapide)
+- [Prérequis](#prérequis)
+- [Mode développement (optionnel)](#mode-développement-optionnel)
+- [Production, déploiement et sauvegardes](#production-déploiement-et-sauvegardes)
+- [Le site public et son fonctionnement](#le-site-public-et-son-fonctionnement)
+- [Publicité Google AdSense (tutoriel)](#publicité-google-adsense-tutoriel)
+- [Actualités et articles (décembre 2026)](#actualités-et-articles-décembre-2026)
+- [Administration (`/admin`) — guide et tutoriels](#administration-admin-en-français--guide-et-tutoriels)
+- [Images et vidéos](#images-et-vidéos)
+- [Structure du projet](#structure)
+- [Tests](#tests)
+- [Fixe vs éditable](#fixe-vs-éditable)
+- [Documentation](#documentation)
+
+## Lancer le site sur votre PC (démarrage rapide)
+
+1. Installez **Node.js 22 LTS** depuis https://nodejs.org (version testée). Acceptez les options par défaut.
+2. Décompressez le projet dans un dossier, par exemple `C:\ict-rtv`.
+3. **Windows, le plus simple :** double-cliquez sur `start-local.bat`. La première fois, il installe tout, vous demande un e-mail administrateur et un mot de passe (10 caractères minimum), construit le site et le démarre.
+   **Sur n'importe quel système, dans un terminal ouvert dans le dossier du projet :**
    ```
    npm install
-   npm run admin:create      (type your email, then a password of 10+ characters)
+   npm run admin:create      (saisissez votre e-mail, puis un mot de passe de 10 caractères minimum)
    npm run local
    ```
-4. Open **http://localhost:3001** (public site) and **http://localhost:3001/admin** (administration).
-5. Stop with `Ctrl+C`. Next time, run `npm run local` (or double-click `start-local.bat`) again. Your content stays in the `data/` and `uploads/` folders (back them up by copying them).
+4. Ouvrez **http://localhost:3001** (site public) et **http://localhost:3001/admin** (administration).
+5. Arrêtez avec `Ctrl+C`. La fois suivante, relancez `npm run local` (ou `start-local.bat`). Votre contenu reste dans les dossiers `data/` et `uploads/` (sauvegardez-les en les copiant).
 
-Notes: `npm run local` rebuilds the site each time (a few seconds). No `.env` file is needed locally. If port 3001 is busy, create `.env` with `PORT=3002`. If `npm install` fails on `better-sqlite3`, you are probably not on Node 22 LTS. `start-local.bat` was written for Windows.
+Remarques : `npm run local` reconstruit le site à chaque lancement (quelques secondes). Aucun fichier `.env` n'est nécessaire en local. Si le port 3001 est occupé, créez `.env` avec `PORT=3002`. Si `npm install` échoue sur `better-sqlite3`, vous n'êtes probablement pas sur Node 22 LTS. `start-local.bat` est prévu pour Windows.
 
-## Requirements
-Node.js 22.9 or newer (uses `--env-file-if-exists`). Python is only needed for the optional Playwright/API test scripts in `docs/refonte/`.
+## Prérequis
 
-## Development mode (optional)
+Node.js 22.9 ou plus récent (utilise `--env-file-if-exists`). Python n'est nécessaire que pour les scripts de test optionnels Playwright/API dans `docs/refonte/`.
+
+## Mode développement (optionnel)
+
 1. `npm install`
-2. (optional) `cp .env.example .env`
-3. `npm run admin:create` (prompts; or `npm run admin:create -- you@example.org "password"`; run again to change the password)
-4. Terminal 1: `npm run server` (API, port 3001). Terminal 2: `npm run dev` (site, http://localhost:5173, `/api` and `/uploads` are proxied).
-5. Open `/admin`.
+2. (optionnel) `cp .env.example .env`
+3. `npm run admin:create` (interactif ; ou `npm run admin:create -- vous@exemple.org "motdepasse"` ; relancez pour changer le mot de passe)
+4. Terminal 1 : `npm run server` (API, port 3001). Terminal 2 : `npm run dev` (site, http://localhost:5173, `/api` et `/uploads` sont proxifiés).
+5. Ouvrez `/admin`.
 
-## Production and Docker
-Full guide (hosts, Docker, env vars, first admin): see [DEPLOYMENT.md](DEPLOYMENT.md).
+## Production, déploiement et sauvegardes
 
-`npm run build` then `npm run start`. Set `COOKIE_SECURE=true` (HTTPS only), `SITE_URL` to the real domain and `HOST=0.0.0.0` if needed. Put it behind HTTPS. The `Dockerfile` is based on `node:22-bookworm-slim`, installs `python3 make g++` (for better-sqlite3) and **no ffmpeg** (videos/audios are not processed or hosted), copies the app, builds it and exposes port 3001 with volumes on `/app/data` and `/app/uploads`.
+Guide complet (hébergeurs, Docker, variables d'environnement, premier admin) : voir [DEPLOYMENT.md](DEPLOYMENT.md).
 
-**Backups:** before any update, back up `data/ict.db` with SQLite's online backup (`.backup`, coherent even with WAL) and archive `uploads/`. Migrations run automatically and idempotently at startup (`schema_migrations`: `l2_media`, `l4_workflow`, etc.); restoring the database and `uploads/` from the backup rolls everything back.
+`npm run build` puis `npm run start`. Réglez `COOKIE_SECURE=true` (HTTPS uniquement), `SITE_URL` sur le vrai domaine et `HOST=0.0.0.0` si nécessaire. Placez l'application derrière HTTPS. Le `Dockerfile` est basé sur `node:22-bookworm-slim`, installe `python3 make g++` (pour `better-sqlite3`) et **pas ffmpeg** (les vidéos/audios ne sont ni traités ni hébergés), copie l'application, la construit et expose le port 3001 avec des volumes sur `/app/data` et `/app/uploads`.
 
-### Environment variables
-| Variable | Default | Purpose |
+### Mettre à jour le site en production (tutoriel)
+
+En production, `https://ictuniversity.tv` tourne dans une **cPanel Web App** branchée sur la branche `main` du dépôt GitHub. Un `git push` sur `main` déclenche automatiquement la reconstruction (`npm run build`) et le redémarrage de l'application (constaté en production : push puis redéploiement automatique en quelques minutes).
+
+1. **Sauvegardez avant toute mise à jour** : copie cohérente de la base SQLite (`.backup`, même avec WAL) dans `~/backups/` et archive de `uploads/`. Exemple en SSH (remplacez `/chemin/vers` par le dossier réel de l'application, celui qui contient `data/` et `uploads/`) :
+   ```
+   mkdir -p ~/backups
+   sqlite3 /chemin/vers/data/ict.db ".backup '$HOME/backups/ict-$(date +%Y%m%d-%H%M%S).db'"
+   tar czf ~/backups/uploads-$(date +%Y%m%d-%H%M%S).tar.gz -C /chemin/vers uploads
+   ```
+2. **Testez en local** : `npm run build`, lancez le serveur, vérifiez les pages modifiées (console navigateur, CSP, débordement mobile).
+3. **Publiez** : `git add …`, `git commit`, `git push` sur `main`.
+4. **Vérifiez le déploiement** : ouvrez le site en production (pages FR et EN concernées + `/admin` + `/ads.txt`), vérifiez le numéro de commit déployé et l'absence d'erreur console.
+5. **Sauvegarde post-déploiement** : refaites les deux sauvegardes ci-dessus une fois la mise à jour confirmée.
+
+Les migrations de base de données s'exécutent automatiquement et de manière idempotente au démarrage (`schema_migrations` : `l2_media`, `l4_workflow`, etc.) ; restaurer la base et `uploads/` depuis la sauvegarde annule tout.
+
+### Variables d'environnement
+
+| Variable | Défaut | Rôle |
 |---|---|---|
-| PORT | 3001 | Server port |
-| HOST | 127.0.0.1 | Listen address |
-| SITE_URL | http://localhost:3001 | Canonical URLs, sitemap, share previews |
-| DB_PATH | data/ict.db | SQLite file (schema created and migrated automatically) |
-| UPLOAD_DIR | uploads | Public cleaned media directory (`/uploads/…`) |
-| UPLOAD_TMP_DIR | `<UPLOAD_DIR>/../.upload-tmp` | Private temporary directory for incoming files (never served) |
-| MAX_UPLOAD_MB | 100 | Upload size limit (1–500) |
-| MAX_IMAGE_PIXELS | 50000000 | Maximum image pixels accepted by sharp |
-| COOKIE_SECURE | false | `true` in production (HTTPS-only session cookie) |
-| TRUST_PROXY | false | Number of reverse proxies (`1`) or `true` so rate limits see the real visitor IP |
-| PREVIEW_NOINDEX | false | `1` adds `noindex` everywhere (preview deployments) |
-| GA4_MEASUREMENT_ID | — | Optional `G-…` ID; analytics loads only after consent |
+| PORT | 3001 | Port du serveur |
+| HOST | 127.0.0.1 | Adresse d'écoute |
+| SITE_URL | http://localhost:3001 | URLs canoniques, sitemap, aperçus de partage |
+| DB_PATH | data/ict.db | Fichier SQLite (schéma créé et migré automatiquement) |
+| UPLOAD_DIR | uploads | Dossier public des médias nettoyés (`/uploads/…`) |
+| UPLOAD_TMP_DIR | `<UPLOAD_DIR>/../.upload-tmp` | Dossier temporaire privé des fichiers entrants (jamais servi) |
+| MAX_UPLOAD_MB | 100 | Taille maximale d'un envoi (1–500) |
+| MAX_IMAGE_PIXELS | 50000000 | Nombre maximal de pixels accepté par sharp |
+| COOKIE_SECURE | false | `true` en production (cookie de session HTTPS uniquement) |
+| TRUST_PROXY | false | Nombre de reverse proxies (`1`) ou `true` pour que les limites de débit voient la vraie IP du visiteur |
+| PREVIEW_NOINDEX | false | `1` ajoute `noindex` partout (déploiements d'aperçu) |
+| GA4_MEASUREMENT_ID | — | ID `G-…` optionnel ; Analytics ne se charge qu'après consentement |
 
-The Google Search Console verification meta tag is in `index.html` (`<head>`, before `<body>`) and is kept on every served page (home SSR FR/EN, `/admin`, 404).
+La balise de vérification Google Search Console est dans `index.html` (`<head>`, avant `<body>`) et conservée sur chaque page servie (accueil SSR FR/EN, `/admin`, 404).
 
-## The public site and how it works
+## Le site public et son fonctionnement
 
-The site is a bilingual **web media** (ICT University, Yaoundé) served from one Fastify server, with **French and English URLs** (`/fr/...`, `/en/...`; switching language keeps the same page and article slug).
+Le site est un **média web** bilingue (ICT University, Yaoundé) servi par un seul serveur Fastify, avec des **URL françaises et anglaises** (`/fr/...`, `/en/...` ; changer de langue conserve la même page et le même slug d'article).
 
 ### Pages
-| Page | FR / EN address | What it shows |
+
+| Page | Adresse FR / EN | Ce qu'elle affiche |
 |---|---|---|
-| Accueil / Home | `/fr`, `/en` | Full-screen split **Créatifs / Média** (hover or tap to widen a side, arrow to switch, optional YouTube background loaded on click), then "ICT.RTV at a glance" (partner marquee, short presentation, social networks, key facts) and the footer with contact and all pages |
-| Créatifs / Creatives | `/fr/production`, `/en/production` (+ service detail pages `/<service>`) | Creative studio page: hero, five services (audiovisual, digital, graphic design & branding, web design & development, creative solutions), portfolio, event coverage, packs and pricing, quote calls to action |
-| Services médias / Media services | `/fr/services-medias`, `/en/media-services` | Event photo/video/live-streaming packages with starting prices in FCFA and quote links per category |
-| Média / Media | `/fr/media`, `/en/media` | Hero + six scroll chapters: Programmes, Émissions, Ce qui se passe maintenant (events + news ticker), Podcasts (featured player + list), Moments (photo marquee), Équipe + figures |
-| À propos / About | `/fr/a-propos`, `/en/about` | Presentation of ICT.RTV, photos, values and contacts |
-| Actualités / News | `/fr/actualites`, `/en/news` (+ `/<slug>`) | Magazine-style list (category filters, À la une, En images, Dernières publications with "Voir plus", Les plus lus, Nos émissions) and reading page (author/date/reading time, share buttons, progress bar, cover credit, rich body, tags, sources, related articles, Continuer la lecture; EN page only when the English version is complete) |
-| Auteurs / Authors | `/fr/auteurs/<slug>`, `/en/authors/<slug>` | Author profile and their published articles (Rédaction ICT.RTV or team members) |
-| Événements / Events | `/fr/evenements`, `/en/events` (+ `/<slug>`) | Upcoming and past events (date, place, description, link, optional YouTube trailer) |
-| Podcasts | `/fr/podcasts`, `/en/podcasts` | Episodes with cover image and YouTube player (loaded on click) or legacy hosted MP4 |
-| Équipe / Team | `/fr/equipe`, `/en/team` | Team members (photo, role, biography, link) |
-| Programmes / Radio | `/fr/radio`, `/en/radio` | Radio programmes (title, description, presenters, schedule, photo); no audio player |
-| Émissions / Shows | `/fr/tv-emissions`, `/en/tv-shows` (+ `/<slug>`) | Show cards and show pages (description, photo, optional YouTube trailer, next show card) |
-| Contact | `/fr/contact`, `/en/contact` | Official contact details, social links and contact form |
-| Devis / Quote | `/fr/demande-de-devis`, `/en/quote-request` | Quote request form (service, event date, place, budget, preferred contact method, message) |
-| Politique éditoriale / Editorial policy | `/fr/politique-editoriale`, `/en/editorial-policy` | Editorial policy text, served only when published and non-empty |
-| Musique / Music | `/fr/musique`, `/en/music` | Reserved "coming soon" page (future phase) |
+| Accueil / Home | `/fr`, `/en` | Écran partagé plein cadre **Créatifs / Média** (survol ou appui pour élargir un côté, flèche pour basculer, fond YouTube optionnel chargé au clic), puis « ICT.RTV en bref » (marquee partenaires, présentation, réseaux sociaux, chiffres clés) et le pied de page avec contact et toutes les pages |
+| Créatifs / Creatives | `/fr/production`, `/en/production` (+ pages détail `/<service>`) | Page studio créatif : hero, cinq services (audiovisuel, digital, design graphique & branding, web design & développement, solutions créatives), portfolio, couverture d'événements, packs et tarifs, appels à devis |
+| Services médias / Media services | `/fr/services-medias`, `/en/media-services` | Offres photo/vidéo/live d'événements avec prix de départ en FCFA et liens de devis par catégorie |
+| Média / Media | `/fr/media`, `/en/media` | Hero + six chapitres au défilement : Programmes, Émissions, Ce qui se passe maintenant (événements + fil actualités), Podcasts (lecteur à la une + liste), Moments (marquee photo), Équipe + chiffres |
+| À propos / About | `/fr/a-propos`, `/en/about` | Présentation d'ICT.RTV, photos, valeurs et contacts |
+| Actualités / News | `/fr/actualites`, `/en/news` (+ `/<slug>`) | Liste façon magazine (filtres par catégorie, À la une, En images, Dernières publications avec « Voir plus », Les plus lus, Nos émissions) et page de lecture (auteur/date/temps de lecture, boutons de partage, barre de progression, crédit photo, corps riche, mots-clés, sources, articles liés, Continuer la lecture ; page EN uniquement si la version anglaise est complète) |
+| Auteurs / Authors | `/fr/auteurs/<slug>`, `/en/authors/<slug>` | Profil de l'auteur et ses articles publiés (Rédaction ICT.RTV ou membres de l'équipe) |
+| Événements / Events | `/fr/evenements`, `/en/events` (+ `/<slug>`) | Événements à venir et passés (date, lieu, description, lien, bande-annonce YouTube optionnelle) |
+| Podcasts | `/fr/podcasts`, `/en/podcasts` | Épisodes avec image de couverture et lecteur YouTube (chargé au clic) ou ancien MP4 hébergé |
+| Équipe / Team | `/fr/equipe`, `/en/team` | Membres de l'équipe (photo, rôle, biographie, lien) |
+| Programmes / Radio | `/fr/radio`, `/en/radio` | Programmes radio (titre, description, animateurs, horaires, photo) ; pas de lecteur audio |
+| Émissions / Shows | `/fr/tv-emissions`, `/en/tv-shows` (+ `/<slug>`) | Cartes d'émissions et pages d'émission (description, photo, bande-annonce YouTube optionnelle, prochaine diffusion) |
+| Contact | `/fr/contact`, `/en/contact` | Coordonnées officielles, réseaux sociaux et formulaire de contact |
+| Devis / Quote | `/fr/demande-de-devis`, `/en/quote-request` | Formulaire de demande de devis (service, date, lieu, budget, moyen de contact préféré, message) |
+| Politique éditoriale / Editorial policy | `/fr/politique-editoriale`, `/en/editorial-policy` | Texte de politique éditoriale, servi seulement s'il est publié et non vide |
+| Musique / Music | `/fr/musique`, `/en/music` | Page réservée « bientôt disponible » (phase ultérieure) |
 
-Visual content (hero photos, page photos, menu previews, home "Moments", etc.) comes from **photo slots** edited in the admin; until a slot is filled, an example photo, a borrowed photo or a numbered tile is shown. The site's black/chalk/violet design (Archivo, Chivo Mono, pure black `#000000`, violet `#7833D8`, lilac `#C29BFF`) is defined by the CSS tokens.
+Le contenu visuel (photos hero, photos de page, aperçus du menu, « Moments » de l'accueil, etc.) vient d'**emplacements photo** modifiés dans l'admin ; tant qu'un emplacement est vide, une photo d'exemple, une photo empruntée ou une vignette numérotée est affichée. La charte noir/craie/violet du site (Archivo, Chivo Mono, noir pur `#000000`, violet `#7833D8`, lilas `#C29BFF`) est définie par les tokens CSS.
 
-### Rendering and data flow
-- **Server-side rendering (SSR)**: Fastify renders each public page to HTML using the same React components as the browser (`src/entry-server.tsx`), injects the critical CSS inline and a non-executable JSON block (`#ict-init`) with the data needed for the first render (slots, settings, items, chapters…). React then hydrates; route chunks are loaded lazily (`src/App.tsx`) and further navigation fetches the public API when needed.
-- **Public API** (read-only, published snapshot only): `GET /api/items/:type`, `/api/items/:type/:slug`, `/api/authors/:slug`, `/api/slots`, `/api/settings`, `/api/editorial-policy`, `/api/prices`, `/api/production-content`, `/api/partners`, `/api/hero`. The only public write is `POST /api/items/news/:slug/view`, which increments the article's reading counter once per browser session (`sessionStorage`). Forms: `POST /api/quotes` (idempotency key, 10/min) and `POST /api/contact` (10/min) store requests in SQLite for the admin; no external e-mail service is used.
-- **News payloads**: `#ict-init` and the public API carry a lightweight news list (no body, sources or SEO fields) on list pages; the article page adds the full current item plus the lightweight list. Reading counts live in the `news_views` table (created automatically at startup).
-- **Only published content is public**: the admin works on a draft copy; publishing writes a live snapshot (`live_data / live_media_id / live_date / live_at`) which is the only thing read by the public API, SSR, sitemaps and RSS. Editing an online article never changes the public page until the revision is published.
-- **Media**: images are served from `/uploads/` with a one-year immutable cache (new random name per upload, cleaned WebP + thumbnail); YouTube players use `youtube-nocookie.com` and are only created after a click; legacy hosted videos/audios remain readable if any exist.
-- **Caching**: server-rendered pages are cached in memory with ETag/304 and brotli/gzip; the cache is dropped on every admin write; HTML is `no-cache`, hashed assets `/assets/` are immutable.
+### Rendu et flux de données
 
-### Behaviour and accessibility
-- **Animations** (GSAP/ScrollTrigger, Lenis smooth scroll, custom cursor, page wipes and thumbnail-to-hero morphs, Ken Burns on photos, reveal lines) are decorative; `prefers-reduced-motion` disables animations, autoplay and the scroll-linked dot background.
-- The **dot-grid background** moves with the page scroll: WebGL wave on Accueil, Créatifs and Média; subtle lilac dotted layer with CSS parallax on other pages. Pole action buttons (Ouvrir Média / Ouvrir Créatifs and page hero actions) are violet with a glow and a slight attention animation.
-- Keyboard-accessible navigation (Skip link, focus-visible outlines), semantic headings (one `h1` per page), alt text on images, `aria-current` on active links, reduced-motion support, and AA contrast (chalk on night 18.9:1, lilac on night 9.4:1, chalk on violet 5.8:1).
-- **SEO**: per-page `<title>`, meta description, canonical, Open Graph/Twitter cards, JSON-LD (`Organization`, `WebSite`, `NewsArticle` with `wordCount` and `keywords`, `VideoObject` with youtube-nocookie embed, `Event`, `TVSeries`, `BreadcrumbList`), `hreflang` FR/EN only when the translation is complete, sitemaps (`/sitemap.xml`, `/news-sitemap.xml`), RSS feeds (`/fr/rss.xml`, `/en/rss.xml`), `robots.txt`, Google Search Console verification tag in `index.html`. Analytics (GA4) loads only after explicit consent.
-- **Analytics consent banner** (`src/components/Consent.tsx`): no Google tag before acceptance.
-- **Advertising (Google AdSense)**: the AdSense loader for `ca-pub-5960977716183080` is in `index.html` `<head>`, so it is present on every served page (SSR, `/admin`, 404). The CSP allows Google ad hosts, and `public/ads.txt` (served at `/ads.txt`) carries the authorised seller line. Ads are **manual units, only on Actualités / News pages**: `src/ads.ts` holds the `data-ad-slot` IDs (empty = placement disabled, nothing rendered), `src/components/AdSlot.tsx` renders one unit and pushes it once on the client. Two placements exist: between "En images" and "Dernières publications" on the list, and after the article body before tags/sources. Do not enable Auto ads in AdSense unless wanted site-wide.
+- **Rendu côté serveur (SSR)** : Fastify rend chaque page publique en HTML avec les mêmes composants React que le navigateur (`src/entry-server.tsx`), injecte le CSS critique en ligne et un bloc JSON non exécutable (`#ict-init`) avec les données nécessaires au premier rendu (slots, réglages, contenus, chapitres…). React hydrate ensuite ; les chunks de route sont chargés paresseusement (`src/App.tsx`) et la navigation suivante interroge l'API publique quand il le faut.
+- **API publique** (lecture seule, instantané publié uniquement) : `GET /api/items/:type`, `/api/items/:type/:slug`, `/api/authors/:slug`, `/api/slots`, `/api/settings`, `/api/editorial-policy`, `/api/prices`, `/api/production-content`, `/api/partners`, `/api/hero`. Seule écriture publique : `POST /api/items/news/:slug/view`, qui incrémente le compteur de lectures une fois par session navigateur (`sessionStorage`). Formulaires : `POST /api/quotes` (clé d'idempotence, 10/min) et `POST /api/contact` (10/min) enregistrent les demandes dans SQLite pour l'admin ; aucun service d'e-mail externe n'est utilisé.
+- **Données d'actualités** : `#ict-init` et l'API publique transportent une liste légère (sans corps, sources ni champs SEO) sur les pages liste ; la page article ajoute l'article complet courant plus la liste légère. Les compteurs de lectures vivent dans la table `news_views` (créée automatiquement au démarrage).
+- **Seul le contenu publié est public** : l'admin travaille sur une copie brouillon ; la publication écrit un instantané en ligne (`live_data / live_media_id / live_date / live_at`) qui est la seule chose lue par l'API publique, le SSR, les sitemaps et le RSS. Modifier un article en ligne ne change jamais la page publique avant publication de la révision.
+- **Médias** : images servies depuis `/uploads/` avec cache immuable d'un an (nouveau nom aléatoire à chaque envoi, WebP nettoyé + vignette) ; les lecteurs YouTube utilisent `youtube-nocookie.com` et ne sont créés qu'après un clic ; d'anciennes vidéos/audios hébergés restent lisibles s'il en existe.
+- **Cache** : les pages rendues côté serveur sont mises en cache en mémoire avec ETag/304 et brotli/gzip ; le cache est vidé à chaque écriture admin ; le HTML est `no-cache`, les assets hachés `/assets/` sont immuables.
 
-### News and article pages (December 2026)
-Fresh design in the ICT.RTV charte (black, Craie, Violet ICT flat fills, lilac labels, Archivo / Chivo Mono, dot grid), keeping the existing shell, URLs and SSR. The list follows the active category filter for its lead story, "En images" rail and "Les plus lus" ranking; published articles can be flagged **À la une** (lead) and **En images**. The article page shows reading time (200 words/min), share buttons (WhatsApp, Facebook, X, copy link), a top reading-progress line, tags, sources, "À lire aussi" and "Continuer la lecture". Screenshots below use local demo content.
+### Comportement et accessibilité
+
+- **Animations** (GSAP/ScrollTrigger, smooth scroll Lenis, curseur personnalisé, transitions de page et morphs vignette→hero, Ken Burns sur les photos, lignes de révélation) : décoratives ; `prefers-reduced-motion` désactive animations, autoplay et le fond de points lié au défilement.
+- **Fond de grille de points** : se déplace avec le défilement — vague WebGL sur Accueil, Créatifs et Média ; fine couche de points lilas avec parallaxe CSS sur les autres pages. Les boutons d'action (Ouvrir Média / Ouvrir Créatifs et actions hero) sont violets avec halo et légère animation d'attention.
+- Navigation accessible au clavier (lien d'évitement, contours `focus-visible`), titres sémantiques (un `h1` par page), textes alternatifs, `aria-current` sur les liens actifs, respect de `prefers-reduced-motion`, contraste AA (craie sur nuit 18.9:1, lilas sur nuit 9.4:1, craie sur violet 5.8:1).
+- **SEO** : `<title>` par page, meta description, canonical, cartes Open Graph/Twitter, JSON-LD (`Organization`, `WebSite`, `NewsArticle` avec `wordCount` et `keywords`, `VideoObject` avec embed youtube-nocookie, `Event`, `TVSeries`, `BreadcrumbList`), `hreflang` FR/EN seulement quand la traduction est complète, sitemaps (`/sitemap.xml`, `/news-sitemap.xml`), flux RSS (`/fr/rss.xml`, `/en/rss.xml`), `robots.txt`, balise de vérification Google Search Console dans `index.html`. Analytics (GA4) ne se charge qu'après consentement explicite.
+- **Bandeau de consentement Analytics** (`src/components/Consent.tsx`) : aucune balise Google avant acceptation.
+- **Publicité (Google AdSense)** : voir la section dédiée ci-dessous.
+
+## Publicité Google AdSense (tutoriel)
+
+Le site utilise **Google AdSense** avec des **blocs manuels placés uniquement sur les pages Actualités / News**. Google ne place aucune annonce tout seul.
+
+### Ce qui est en place
+
+| Élément | Fichier / emplacement | Rôle |
+|---|---|---|
+| Script AdSense | `index.html` `<head>` | Script officiel `adsbygoogle.js?client=ca-pub-5960977716183080`, présent sur **toutes** les pages servies (SSR public, `/admin`, 404). Exigé par Google pour la vérification du site. Ne pas le dupliquer dans les pages. |
+| CSP | `server/index.ts` (`ADS_SCRIPT`, `ADS_CONNECT`, `ADS_FRAME`, `CSP`) | Autorise les domaines Google Ads (scripts, iframes, appels de mesure) sans ouvrir la CSP au reste. Les hôtes GA4 restent conditionnés par `GA_ID` ; `youtube-nocookie.com` est conservé dans `frame-src`. |
+| `ads.txt` | `public/ads.txt` → servi à `/ads.txt` | Ligne vendeur autorisé : `google.com, pub-5960977716183080, DIRECT, f08c47fec0942fa0`. |
+| Identifiants des blocs | `src/ads.ts` (`ADS_CLIENT`, `AD_SLOTS`) | ID client et `data-ad-slot` des deux emplacements. Un `slot` vide désactive entièrement l'emplacement (aucun DOM, aucun `push`). |
+| Composant | `src/components/AdSlot.tsx` | Rend le bloc `<ins class="adsbygoogle">` avec le libellé « Publicité » / « Advertisement » et appelle `adsbygoogle.push({})` **côté navigateur uniquement**, une fois par montage (donc une nouvelle pub à chaque article ouvert en navigation interne). |
+| Styles | `src/styles/news.css` (`.ad-slot`, `.ad-label`, `.ap .ad-slot`) | Bloc centré, fond transparent, libellé discret aligné sur la charte ; pleine largeur dans l'article. |
+
+### Les deux emplacements
+
+| Emplacement | Clé `AD_SLOTS` | Bloc AdSense | `data-ad-slot` | Position |
+|---|---|---|---|---|
+| Liste Actualités | `newsList` | « actualité - liste » (Annonces display, responsive) | `8495313821` | Entre « En images » et « Dernières publications », sur `/fr/actualites` et `/en/news` |
+| Article | `newsArticle` | « Actualité - article » (Annonces display, responsive) | `9106998397` | Après le corps de l'article, avant les mots-clés et les sources |
+
+Aucun bloc n'est rendu sur l'accueil, Média, Créatifs, Podcasts, etc.
+
+| Actualités + pub (1440) | Article + pub (1440) |
+|---|---|
+| ![Bloc publicitaire dans la liste des actualités, bureau](docs/refonte/publicite/shots/actualites-liste-pub-1440.png) | ![Bloc publicitaire dans un article, bureau](docs/refonte/publicite/shots/article-pub-1440.png) |
+
+| Actualités + pub (390) | Article + pub (390) |
+|---|---|
+| <img src="docs/refonte/publicite/shots/actualites-liste-pub-390.png" width="390" alt="Bloc publicitaire dans la liste des actualités, mobile"> | <img src="docs/refonte/publicite/shots/article-pub-390.png" width="390" alt="Bloc publicitaire dans un article, mobile"> |
+
+Liste anglaise : `docs/refonte/publicite/shots/en-news-pub-1440.png`. Les captures montrent l'emplacement réservé avec son libellé « PUBLICITÉ » ; le cadre blanc est l'iframe vide renvoyée par Google quand aucune annonce n'est servie (test local). Dès que le compte est approuvé et les annonces actives, elles remplissent cet espace.
+
+### Tutoriel 1 — Créer un bloc dans AdSense et récupérer son ID
+
+1. Dans AdSense : **Annonces → Par bloc d'annonces → Créer**.
+2. Choisissez **Annonces display** (format recommandé pour nos emplacements), nommez le bloc (par exemple `Actualités – liste` ou `Actualité – article`), laissez **Réactif / Responsive**, puis **Créer**.
+3. Dans l'écran suivant, récupérez le code HTML. Seul l'identifiant `data-ad-slot="…"` (un nombre d'environ 10 chiffres) nous intéresse, par exemple :
+   ```html
+   <ins class="adsbygoogle" data-ad-client="ca-pub-5960977716183080" data-ad-slot="8495313821" …></ins>
+   ```
+4. **Ne recopiez pas** le `<script async src="https://pagead2.googlesyndication.com/…">` (déjà dans `index.html`) ni le code AMP (le site n'est pas en AMP).
+5. Reportez le numéro dans `src/ads.ts` (voir tutoriel 2).
+
+### Tutoriel 2 — Changer, activer ou désactiver un bloc
+
+Tout se passe dans `src/ads.ts` :
+
+```ts
+export const AD_SLOTS: { [k in 'newsList' | 'newsArticle']: Unit } = {
+  newsList: { slot: '8495313821', format: 'auto' },     // « actualité - liste »
+  newsArticle: { slot: '9106998397', format: 'auto' },  // « Actualité - article »
+};
+```
+
+- **Changer de bloc** : remplacez le `slot` par le nouvel ID fourni par AdSense.
+- **Désactiver un emplacement** : mettez `slot: ''`. Le composant ne rend rien (pas d'espace vide, pas d'appel à Google).
+- **Tester en local** : `npm run build`, `npm run start`, ouvrez `/fr/actualites` et un article ; vérifiez dans l'onglet Réseau les requêtes vers `pagead2.googlesyndication.com` et `googleads.g.doubleclick.net` avec `slotname=…`, et l'absence d'erreur CSP dans la console.
+- **Déployer** : commit + `git push` sur `main` (redéploiement automatique cPanel), puis vérifiez en production : script dans `<head>`, bloc au bon endroit, `https://ictuniversity.tv/ads.txt` en 200.
+
+### Tutoriel 3 — Ajouter un nouvel emplacement
+
+1. Créez d'abord le bloc correspondant dans AdSense (tutoriel 1) et notez son `data-ad-slot`.
+2. Dans `src/ads.ts` : ajoutez la clé dans l'union du type `AD_SLOTS` et une entrée `{ slot: '…', format: 'auto' }`.
+3. Dans le composant concerné (par exemple `src/News.tsx`), insérez `<AdSlot name="maCle" lang={lang}/>` à l'endroit voulu. Dans une page article qui change de slug sans démontage, ajoutez `key={a.slug}` pour qu'un nouvel appel `adsbygoogle.push` soit fait à chaque article.
+4. Vérifiez en local (taille correcte sur 1440 et 390 px, pas de débordement), commitez et poussez.
+5. Mettez à jour ce README (tableau des emplacements) et, si vous sortez des pages Actualités, la documentation de la page concernée.
+
+### Points de vigilance
+
+- **Ne pas activer « Annonces automatiques » (Auto ads)** dans AdSense : elles ajouteraient des pubs sur tout le site, y compris hors Actualités. L'emplacement est maîtrisé par le code (`AdSlot`).
+- **Validation du compte** : tant que Google n'a pas approuvé le compte et que les blocs ne servent pas d'annonces, l'emplacement reste réservé avec le libellé « Publicité » (cadre vide). C'est normal.
+- **Consentement (EEE / Royaume-Uni)** : activez un message de consentement (CMP) dans AdSense (**Confidentialité et messages**). Le bandeau actuel (`src/components/Consent.tsx`) ne couvre que Google Analytics ; le script AdSense se charge immédiatement, comme demandé par Google.
+- **CSP** : si vous ajoutez un autre réseau publicitaire ou une CMP externe, ajoutez ses domaines dans la CSP (`server/index.ts`), sinon le navigateur les bloquera.
+
+## Actualités et articles (décembre 2026)
+
+Nouveau design dans la charte ICT.RTV (noir, Craie, aplats Violet ICT, libellés lilas, Archivo / Chivo Mono, grille de points), en conservant le shell existant, les URL et le SSR. La liste suit le filtre de catégorie actif pour son article de tête, le rail « En images » et le classement « Les plus lus » ; les articles publiés peuvent être marqués **À la une** (tête de liste) et **En images**. La page article affiche le temps de lecture (200 mots/min), les boutons de partage (WhatsApp, Facebook, X, copier le lien), une ligne de progression de lecture en haut, les mots-clés, les sources, « À lire aussi » et « Continuer la lecture ». Les captures ci-dessous utilisent le contenu de démonstration local.
 
 | Actualités (1440) | Article (1440) |
 |---|---|
-| ![Actualités list, desktop](docs/refonte/actualites/shots/actualites-liste-1440.png) | ![Article page, desktop](docs/refonte/actualites/shots/article-1440.png) |
+| ![Liste des actualités, bureau](docs/refonte/actualites/shots/actualites-liste-1440.png) | ![Page article, bureau](docs/refonte/actualites/shots/article-1440.png) |
 
 | Actualités (390) | Article (390) |
 |---|---|
-| <img src="docs/refonte/actualites/shots/actualites-liste-390.png" width="390" alt="Actualités list, mobile"> | <img src="docs/refonte/actualites/shots/article-390.png" width="390" alt="Article page, mobile"> |
+| <img src="docs/refonte/actualites/shots/actualites-liste-390.png" width="390" alt="Liste des actualités, mobile"> | <img src="docs/refonte/actualites/shots/article-390.png" width="390" alt="Page article, mobile"> |
 
-| English list | Author page | Admin dashboard | Editor layout options |
+| Liste anglaise | Page auteur | Tableau de bord admin | Mise en page dans l'éditeur |
 |---|---|---|---|
-| ![English news list](docs/refonte/actualites/shots/actualites-liste-en-1440.png) | ![Author page](docs/refonte/actualites/shots/auteur-1440.png) | ![Admin dashboard](docs/refonte/actualites/shots/admin-tableau-de-bord-1440.png) | ![Editor](docs/refonte/actualites/shots/admin-article-mise-en-page-1440.png) |
+| ![Liste des actualités en anglais](docs/refonte/actualites/shots/actualites-liste-en-1440.png) | ![Page auteur](docs/refonte/actualites/shots/auteur-1440.png) | ![Tableau de bord admin](docs/refonte/actualites/shots/admin-tableau-de-bord-1440.png) | ![Éditeur d'article](docs/refonte/actualites/shots/admin-article-mise-en-page-1440.png) |
 
-All captures: `docs/refonte/actualites/shots/` (also `article-en-1440.png` and `admin-redaction-1440.png`).
+Toutes les captures : `docs/refonte/actualites/shots/` (aussi `article-en-1440.png` et `admin-redaction-1440.png`). Captures AdSense : `docs/refonte/publicite/shots/`.
 
-## Administration (`/admin`, in French)
+## Administration (`/admin`, en français) — guide et tutoriels
 
-Six entries in the sidebar: **Tableau de bord**, **Rédaction**, **Médiathèque**, **Pages du site**, **Demandes**, **Réglages**, plus **Mon compte / Voir le site / Se déconnecter** at the bottom. Global search with **Ctrl/Cmd+K**. Mobile layout: top bar + bottom bar (Tableau, Rédaction, Médias, Pages/Compte, Plus).
+Six entrées dans la barre latérale : **Tableau de bord**, **Rédaction**, **Médiathèque**, **Pages du site**, **Demandes**, **Réglages**, plus **Mon compte / Voir le site / Se déconnecter** en bas. Recherche globale avec **Ctrl/Cmd+K**. Mobile : barre du haut + barre du bas (Tableau, Rédaction, Médias, Pages/Compte, Plus).
 
-### Roles and validation workflow
-- **Administrateur principal (`admin`)**: everything — publish, unpublish, request changes, delete published content, settings, pages/photos, prices, partners, accounts, quotes and messages. Existing accounts became `admin`.
-- **Stagiaire (`intern`)**: creates and edits **their own** drafts, uploads images and edits metadata of **their own** files, requests publication, fixes and resubmits after a comment. No publishing, no unpublishing, no deletion of published content or other authors' content, no **Pages du site**, **Réglages**, **Demandes** (quotes/messages) or accounts. The server enforces the same rules on every route; private settings (`notify_email`) and other authors' drafts are never returned.
-- Workflow: `draft → pending → published` or `pending → changes` (comment mandatory) `→ draft → …`. Editing an online article creates a **revision draft**; the public version (`live_data / live_media_id / live_date`) stays unchanged until published. Optimistic lock `rev` (409 on conflict). History (`item_history`) and activity log (`activity_log`) record who did what and when; last main administrator is protected.
-- **FR is required, EN is optional** (manual translation). The EN page, EN hreflang and EN sitemap URL exist only when the English version is complete.
+### Rôles et validation
 
-### Content (Rédaction)
-- Tabs: Articles, Événements, Podcasts, Équipe, Statistiques, Programmes, Émissions. Full-text search, filters (status, category, author, date range for articles), sort (date, last modified, title), pagination — applied on the server.
-- Articles list shows **À la une** / **En images** badges and the reading counter for each item. The dashboard **Actualités en ligne** card summarises online articles, lead, "En images" count, total readings and the four most-read articles.
-- Other types keep their forms with the workflow actions (Modifier, Soumettre / Demander la publication, Publier, Demander des corrections, Dépublier, Supprimer, Historique).
+- **Administrateur principal (`admin`)** : tout — publier, dépublier, demander des corrections, supprimer un contenu publié, réglages, pages/photos, prix, partenaires, comptes, devis et messages. Les comptes existants sont devenus `admin`.
+- **Stagiaire (`intern`)** : crée et modifie **ses propres** brouillons, envoie des images et modifie les métadonnées de **ses propres** fichiers, demande la publication, corrige et resoumet après un commentaire. Pas de publication, pas de dépublication, pas de suppression de contenu publié ou d'autres auteurs, pas de **Pages du site**, **Réglages**, **Demandes** (devis/messages) ni comptes. Le serveur applique les mêmes règles sur chaque route ; les réglages privés (`notify_email`) et les brouillons des autres auteurs ne sont jamais renvoyés.
+- Workflow : `draft → pending → published` ou `pending → changes` (commentaire obligatoire) `→ draft → …`. Modifier un article en ligne crée un **brouillon de révision** ; la version publique (`live_data / live_media_id / live_date`) reste inchangée jusqu'à la publication. Verrou optimiste `rev` (409 en cas de conflit). L'historique (`item_history`) et le journal d'activité (`activity_log`) enregistrent qui a fait quoi et quand ; le dernier administrateur principal est protégé.
+- **Le FR est obligatoire, l'EN est optionnelle** (traduction manuelle). La page EN, le `hreflang` EN et l'URL EN du sitemap n'existent que lorsque la version anglaise est complète.
 
-### Article editor (TipTap, full-screen)
-- Fixed toolbar: undo/redo; Normal, Heading 2, Heading 3, Quote; bold, italic, underline, clear formatting; bullet/numbered lists; link (add/edit/remove, validated); image; separator; align left/center; native spell-check toggle. **No tables, no strikethrough, no justify.**
-- Title, excerpt, FR/EN language switch (manual), cover (media library or upload, 16:9 ≥ 1200 × 675 for news), sources, SEO title/description with counters and search preview, status checklist, history, desktop/mobile preview using the same `ArticleBody` component as the public site.
-- News articles also have **Mise en page** (À la une / En images checkboxes), a comma-separated keywords field (up to 12 tags × 40 characters), and a read-only reading counter. This metadata is saved as a draft revision when editing a published article, like any other change.
-- Autosave (working copy only), conflict detection (`rev`), leave warning, missing-fields list before submit/publish, Word/web paste cleaned, server-side HTML sanitising on save, publish and SSR. Old plain-text articles stay `text` and render exactly as before; editing them keeps their text unless the body is changed.
+### Tutoriel — publier un article Actualités
 
-### Media library (Médiathèque)
-- Folders (pages, content types, partners, events; admin can create/rename/delete), filterable tags, grid/list views, search (title, alt FR/EN, credit, tags, file name), type filter, sort, pagination.
-- Multi-file import with per-file result (added / duplicate reused / refused with reason). Duplicates are detected by `sha256_original` / `sha256_stored` and reuse the existing file — no second upload.
-- File sheet: preview, cleaned/historical badge, title, alt FR/EN, credit, folder, tags, metadata, **Used in** (slots, contents including article body `data-media-id`, settings, partners) and **Delete** (admin only, blocked with the usage list when used; existing videos/audios are never deleted).
-- **Use in…** assigns an existing file to a site slot. The same media picker is used in **Pages du site** (choose/replace a photo without leaving the page) and in the article editor (cover and body images).
+1. Connectez-vous à `/admin`, ouvrez **Rédaction** → onglet **Articles** → créez un article.
+2. Renseignez le **Titre (FR) obligatoire** et l'**Extrait (FR)**, puis rédigez le corps dans l'éditeur (titres, listes, citations, liens, images, gras/italique/souligné).
+3. (Optionnel) Ajoutez la **version anglaise** avec le sélecteur de langue manuel ; la page EN n'apparaîtra que si titre et corps EN sont complets.
+4. Choisissez une **couverture** depuis la médiathèque ou en l'envoyant (16:9, ≥ 1200 × 675 px pour les actualités), le texte alternatif et le crédit.
+5. Ajoutez les **sources** (nom, titre, URL, date), le **titre/description SEO** (compteurs et aperçu Google), et les **mots-clés** (12 maximum, 40 caractères chacun).
+6. Dans **Mise en page**, cochez **À la une** (article principal en tête de la page Actualités) et/ou **En images** (affiché dans le bandeau « En images », format portrait). Le compteur de lectures est affiché en lecture seule.
+7. **Enregistrer** (brouillon) puis **Soumettre** (stagiaire) ou **Publier** (admin). Après publication, l'article et sa pub éventuelle apparaissent sur `/fr/actualites` (et `/en/news` si EN complet).
+
+| Rédaction (liste des contenus) | Éditeur — Mise en page |
+|---|---|
+| ![Écran Rédaction](docs/refonte/actualites/shots/admin-redaction-1440.png) | ![Mise en page d'un article](docs/refonte/actualites/shots/admin-article-mise-en-page-1440.png) |
+
+### Contenu (Rédaction)
+
+- Onglets : Articles, Événements, Podcasts, Équipe, Statistiques, Programmes, Émissions. Recherche plein texte, filtres (statut, catégorie, auteur, plage de dates pour les articles), tri (date, dernière modification, titre), pagination — appliqués côté serveur.
+- La liste des articles affiche les badges **À la une** / **En images** et le compteur de lectures de chaque élément. La carte **Actualités en ligne** du tableau de bord résume les articles en ligne, la une, le nombre « En images », le total des lectures et les quatre articles les plus lus.
+- Les autres types gardent leurs formulaires avec les actions de workflow (Modifier, Soumettre / Demander la publication, Publier, Demander des corrections, Dépublier, Supprimer, Historique).
+
+### Éditeur d'article (TipTap, plein écran)
+
+- Barre d'outils fixe : annuler/rétablir ; Normal, Titre 2, Titre 3, Citation ; gras, italique, souligné, effacer la mise en forme ; listes à puces/numérotées ; lien (ajouter/modifier/retirer, validé) ; image ; séparateur ; aligner à gauche/centrer ; correcteur orthographique natif. **Pas de tableaux, pas de barré, pas de justifié.**
+- Titre, extrait, sélecteur de langue FR/EN (manuel), couverture (médiathèque ou envoi, 16:9 ≥ 1200 × 675 pour les actualités), sources, SEO titre/description avec compteurs et aperçu de recherche, liste des champs manquants, historique, aperçu ordinateur/mobile avec le même composant `ArticleBody` que le site public.
+- Les articles d'actualité ont aussi **Mise en page** (cases À la une / En images), un champ mots-clés séparés par des virgules (jusqu'à 12 tags × 40 caractères) et le compteur de lectures en lecture seule. Ces métadonnées sont enregistrées dans un brouillon de révision lors de la modification d'un article publié, comme toute autre modification.
+- Enregistrement automatique (copie de travail uniquement), détection de conflit (`rev`), avertissement en cas de sortie, liste des champs manquants avant soumission/publication, collage Word/web nettoyé, nettoyage HTML côté serveur à l'enregistrement, à la publication et au SSR. Les anciens articles en texte brut restent `text` et s'affichent exactement comme avant ; les modifier conserve leur texte tant que le corps n'est pas changé.
+
+### Médiathèque
+
+- Dossiers (pages, types de contenu, partenaires, événements ; l'admin peut créer/renommer/supprimer), tags filtrables, vues grille/liste, recherche (titre, alt FR/EN, crédit, tags, nom de fichier), filtre par type, tri, pagination.
+- Import multi-fichiers avec résultat par fichier (ajouté / doublon réutilisé / refusé avec raison). Les doublons sont détectés par `sha256_original` / `sha256_stored` et réutilisent le fichier existant — pas de second envoi.
+- Fiche fichier : aperçu, badge nettoyé/historique, titre, alt FR/EN, crédit, dossier, tags, métadonnées, **Utilisé dans** (slots, contenus y compris le corps d'article `data-media-id`, réglages, partenaires) et **Supprimer** (admin uniquement, bloqué avec la liste des usages si utilisé ; les vidéos/audios existants ne sont jamais supprimés).
+- **Utiliser dans…** affecte un fichier existant à un emplacement du site. Le même sélecteur de médias est utilisé dans **Pages du site** (choisir/remplacer une photo sans quitter la page) et dans l'éditeur d'article (couverture et images du corps).
 
 ### Pages du site
-- 15 public pages + **Menu du site**, with the real state of their texts and photos (58 photo slots counted once; hidden `home.hero.*` slots excluded). Detail per page: FR/EN URLs and preview links, text groups opening the existing forms (Settings, Policy, Creatives, Prices, Partners, content), photos, related contents.
 
-### Demandes and Réglages
-- **Demandes** (admin): quotes (status, details, delete) and contact messages (mark handled / reopen, delete).
-- **Réglages** (admin): contact details and social links, editorial policy (FR/EN, publish flag), Créatifs texts, prices, partners; accounts are in **Mon compte** (add account with role admin/intern, display name, change role, remove, recovery keys, sessions).
+- 15 pages publiques + **Menu du site**, avec l'état réel de leurs textes et photos (58 emplacements photo comptés une fois ; les slots cachés `home.hero.*` sont exclus). Détail par page : URL FR/EN et liens d'aperçu, groupes de textes ouvrant les formulaires existants (Réglages, Politique, Créatifs, Prix, Partenaires, contenus), photos, contenus liés.
 
-## Images and videos
-- **Images**: every upload goes through the server pipeline (`server/media.ts`): sharp converts to **WebP**, applies EXIF orientation, converts to sRGB, removes **all metadata (EXIF, GPS, device, dates, XMP, IPTC, ICC)** and creates a server-side thumbnail (≤ 800 px). Transparency is kept. Originals stay in the private temp directory and are never served. Credit is stored in the database only (`media_assets.credit`).
-- **Videos and audios are not hosted**: uploads are refused with « Publiez sur YouTube et collez le lien. ». Paste a YouTube link in Podcasts, Émissions, Événements or the home split cards; links are validated on the client and server. The player uses `youtube-nocookie.com` and is only loaded on click. Existing video/audio files (if any) are kept and remain readable.
-- **Classify existing files**: `npm run media:classify` (dry-run report) / `npm run media:classify -- --apply` (sets `folder_id` only; never changes paths or links).
+### Demandes et Réglages
+
+- **Demandes** (admin) : devis (statut, détails, suppression) et messages de contact (marquer traité / rouvrir, supprimer).
+- **Réglages** (admin) : coordonnées et réseaux sociaux, politique éditoriale (FR/EN, case publier), textes Créatifs, prix, partenaires ; les comptes sont dans **Mon compte** (ajouter un compte avec rôle admin/stagiaire, nom affiché, changer le rôle, retirer, clés de récupération, sessions).
+
+## Images et vidéos
+
+- **Images** : chaque envoi passe par le pipeline serveur (`server/media.ts`) : sharp convertit en **WebP**, applique l'orientation EXIF, passe en sRGB, supprime **toutes les métadonnées (EXIF, GPS, appareil, dates, XMP, IPTC, ICC)** et crée une vignette côté serveur (≤ 800 px). La transparence est conservée. Les originaux restent dans le dossier temporaire privé et ne sont jamais servis. Le crédit est stocké uniquement en base (`media_assets.credit`).
+- **Vidéos et audios non hébergés** : les envois sont refusés avec « Publiez sur YouTube et collez le lien. ». Collez un lien YouTube dans Podcasts, Émissions, Événements ou les cartes de l'accueil ; les liens sont validés côté client et serveur. Le lecteur utilise `youtube-nocookie.com` et n'est chargé qu'au clic. Les anciens fichiers vidéo/audio (s'il en existe) sont conservés et restent lisibles.
+- **Classer les fichiers existants** : `npm run media:classify` (rapport à blanc) / `npm run media:classify -- --apply` (définit uniquement `folder_id` ; ne change jamais les chemins ni les liens).
 
 ## Structure
-`src/` pages and components · `src/lib/sanitize.ts` shared HTML sanitiser · `src/i18n/` routes and fixed texts (EN/FR) · `src/admin/` admin shell (`Admin`, `Dashboard`, `Redaction`, `Editor`, `Media`, `Pages`, `Requests`, `SearchPalette`, settings screens) · `server/` API (`index.ts`), database/migrations (`db.ts`, `schema.sql`), media pipeline (`media.ts`), auth/roles (`auth.ts`, `authz.ts`), workflow validation (`workflow.ts`), SEO (`seo.ts`), editorial helpers (`editorial.ts`), media classification script (`classify-media.ts`) · `public/brand/` supplied logos · `docs/refonte/` lot reports, captures and automated tests · `docs/` design system, media slots, SEO, test report, final verification.
+
+`src/` pages et composants · `src/ads.ts` identifiants AdSense · `src/components/AdSlot.tsx` bloc publicitaire · `src/lib/sanitize.ts` nettoyeur HTML partagé · `src/i18n/` routes et textes fixes (EN/FR) · `src/admin/` shell admin (`Admin`, `Dashboard`, `Redaction`, `Editor`, `Media`, `Pages`, `Requests`, `SearchPalette`, écrans de réglages) · `server/` API (`index.ts`), base/migrations (`db.ts`, `schema.sql`), pipeline média (`media.ts`), auth/rôles (`auth.ts`, `authz.ts`), validation du workflow (`workflow.ts`), SEO (`seo.ts`), helpers éditoriaux (`editorial.ts`), script de classement média (`classify-media.ts`) · `public/brand/` logos fournis · `public/ads.txt` vendeur AdSense · `docs/refonte/` rapports de lots, captures et tests automatisés · `docs/` design system, emplacements médias, SEO, rapport de tests.
 
 ## Tests
-- `npm run build` runs TypeScript (`tsc`) and builds the client + SSR bundles. `npx tsc` type-checks the front end only.
-- Automated suites from the admin redesign live in `docs/refonte/lot*/tests/` and `docs/refonte/final/tests/`: API tests (`test_lot1.mjs`, `test_lot2.mjs`, `test_lot3a.mjs`, `test_lot4.mjs`, `test_lot5.mjs`, `final_smoke.py`) and browser tests (`test_lot1_ui.py` … `test_lot5_ui.py`, `test_youtube.py`, `test_public_fixes.py`). Each folder keeps its result file; see [docs/refonte/VERIFICATION-FINALE.md](docs/refonte/VERIFICATION-FINALE.md). A smoke test run is also kept on a copy of the production database and uploads (49 checks).
-- `npm run smoke` (legacy shell script) requires bash and Python.
 
-## Fixed vs editable
-Editable in `/admin`: contents, contact details, editorial policy, Créatifs texts, prices, partners, images, folders/tags, accounts. Fixed in code: logo, page titles/hooks, layouts, animations, interface texts, the YouTube-only policy for videos/audios.
+- `npm run build` lance TypeScript (`tsc`) et construit les bundles client + SSR. `npx tsc` vérifie uniquement les types du front.
+- Les suites automatisées de la refonte admin vivent dans `docs/refonte/lot*/tests/` : tests API (`test_lot1.mjs`, `test_lot2.mjs`, `test_lot3a.mjs`, `test_lot4.mjs`, `test_lot5.mjs`) et tests navigateur (`test_lot1_ui.py` … `test_lot5_ui.py`, `test_youtube.py`, `test_public_fixes.py`). Chaque dossier conserve son fichier de résultats ; voir aussi `docs/TEST-REPORT.md`.
+- `npm run smoke` (ancien script shell) nécessite bash et Python.
+
+## Fixe vs éditable
+
+Éditable dans `/admin` : contenus, coordonnées, politique éditoriale, textes Créatifs, prix, partenaires, images, dossiers/tags, comptes. Fixé dans le code : logo, titres/accroches de pages, mises en page, animations, textes d'interface, politique YouTube uniquement pour vidéos/audios, identifiants AdSense et emplacements publicitaires (`src/ads.ts`, `src/News.tsx`).
 
 ## Documentation
-- [docs/REFONTE-ADMIN.md](docs/REFONTE-ADMIN.md) — audit, plan and specification of the admin redesign.
-- [docs/refonte/VERIFICATION-FINALE.md](docs/refonte/VERIFICATION-FINALE.md) — final verification, tests and production-copy smoke test.
-- [docs/refonte/lot1/LOT-1.md](docs/refonte/lot1/LOT-1.md), [lot2](docs/refonte/lot2/LOT-2.md), [lot3a](docs/refonte/lot3a/LOT-3A.md), [lot4](docs/refonte/lot4/LOT-4.md), [lot5](docs/refonte/lot5/LOT-5.md), [YouTube change](docs/refonte/youtube/CHANGEMENT-YOUTUBE.md).
-- News and article redesign captures: [docs/refonte/actualites/shots/](docs/refonte/actualites/shots/).
-- [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md), [docs/MEDIA-SLOTS.md](docs/MEDIA-SLOTS.md), [docs/SEO-DISCOVER.md](docs/SEO-DISCOVER.md), [DEPLOYMENT.md](DEPLOYMENT.md).
+
+- [DEPLOYMENT.md](DEPLOYMENT.md) — hébergement, Docker, variables d'environnement, premier admin.
+- [docs/REFONTE-ADMIN.md](docs/REFONTE-ADMIN.md) — audit, plan et spécification de la refonte admin.
+- [docs/refonte/lot1/LOT-1.md](docs/refonte/lot1/LOT-1.md), [lot2](docs/refonte/lot2/LOT-2.md), [lot3a](docs/refonte/lot3a/LOT-3A.md), [lot4](docs/refonte/lot4/LOT-4.md), [lot5](docs/refonte/lot5/LOT-5.md), [changement YouTube](docs/refonte/youtube/CHANGEMENT-YOUTUBE.md).
+- Captures refonte Actualités : [docs/refonte/actualites/shots/](docs/refonte/actualites/shots/).
+- Captures publicité AdSense : [docs/refonte/publicite/shots/](docs/refonte/publicite/shots/).
+- [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md), [docs/MEDIA-SLOTS.md](docs/MEDIA-SLOTS.md), [docs/SEO-DISCOVER.md](docs/SEO-DISCOVER.md), [docs/TEST-REPORT.md](docs/TEST-REPORT.md), [docs/TRADUCTION-COMPARATIF.md](docs/TRADUCTION-COMPARATIF.md).
