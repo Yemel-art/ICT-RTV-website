@@ -10,7 +10,7 @@ import {useEditor,EditorContent} from '@tiptap/react';import StarterKit from '@t
 import MediaPicker from './MediaPicker';import ArticleBody from '../components/ArticleBody';import {articleBodyHtml,cleanPastedHtml,sanitizeNewsBodies,safeUrl} from '../lib/sanitize';import {ytId} from '../yt';import {mediaForm} from './thumb';
 type Role='admin'|'intern';
 type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
-type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;data:Record<string,any>;media:Media};
+type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;views?:number;data:Record<string,any>;media:Media};
 type Source={name:string;title:string;url:string;date:string};
 type Hist={id:number;action:string;from_status?:string|null;to_status?:string|null;comment?:string|null;created_at:string;user_name?:string;user_email?:string|null};
 const H={'X-Requested-With':'ict-admin'};
@@ -39,7 +39,8 @@ const plain=(v:any):string=>typeof v==='string'?v:String(v?.fr||v?.en||'').repla
 
 export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|null;role?:Role;uid?:number|null;onDone:()=>void}){
  const isNew=!item,initLive=!!item?.live_at;
- const [data,setData]=useState<Record<string,any>>(()=>({...((item?.data)||{}),author:(item?.data?.author)||'redaction-ictrtv',title:item?.data?.title||{fr:'',en:''},excerpt:item?.data?.excerpt||{fr:'',en:''},body:item?.data?.body||{fr:'',en:''},category:item?.data?.category||{fr:'',en:''},image_alt:item?.data?.image_alt||{fr:'',en:''},sources:Array.isArray(item?.data?.sources)&&item.data.sources.length?item.data.sources:[emptySource()]}));
+ const [data,setData]=useState<Record<string,any>>(()=>({...((item?.data)||{}),author:(item?.data?.author)||'redaction-ictrtv',title:item?.data?.title||{fr:'',en:''},excerpt:item?.data?.excerpt||{fr:'',en:''},body:item?.data?.body||{fr:'',en:''},category:item?.data?.category||{fr:'',en:''},image_alt:item?.data?.image_alt||{fr:'',en:''},featured:!!item?.data?.featured,photo:!!item?.data?.photo,tags:Array.isArray(item?.data?.tags)?item.data.tags:[],sources:Array.isArray(item?.data?.sources)&&item.data.sources.length?item.data.sources:[emptySource()]}));
+ const [tagsInput,setTagsInput]=useState(()=>Array.isArray(item?.data?.tags)?item.data.tags.join(', '):'');
  const [lang,setLang]=useState<'fr'|'en'>('fr');const langRef=useRef<'fr'|'en'>('fr');langRef.current=lang;
  const [date,setDate]=useState(item?.date||''),[media,setMedia]=useState<Media>(item?.media||null),[credit,setCredit]=useState('');
  const [itemId,setItemId]=useState<number|null>(item?.id??null),[slug,setSlug]=useState(item?.slug||''),[rev,setRev]=useState<number>(item?.rev??0),[status,setStatus]=useState<string>(item?.status||(item?.live_at?'published':'draft')),[liveAt,setLiveAt]=useState<string|null>(item?.live_at||null);
@@ -196,6 +197,13 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
      <div className="f"><label htmlFor="a-author">Auteur</label><select id="a-author" value={String(data.author||'redaction-ictrtv')} onChange={e=>{setData(d=>({...d,author:e.target.value}));markDirty()}}>{authors.map(a=><option key={a.slug} value={a.slug}>{a.name}</option>)}</select></div>
      <div className="f"><label htmlFor="dt">Date de publication</label><input id="dt" type="date" value={date} onChange={e=>{setDate(e.target.value);markDirty()}}/></div>
      <div className="f"><label htmlFor="f-alt">Texte alternatif de la couverture ({lang.toUpperCase()})</label><input id="f-alt" value={field('image_alt')} onChange={e=>{setField('image_alt',e.target.value);markDirty()}}/></div>
+    </section>
+    <section><h2>Mise en page</h2>
+     <label className="chkbox"><input type="checkbox" checked={!!data.featured} onChange={e=>{setData(d=>({...d,featured:e.target.checked}));markDirty()}}/><span>À la une<small>Article principal en tête de la page Actualités.</small></span></label>
+     <label className="chkbox"><input type="checkbox" checked={!!data.photo} onChange={e=>{setData(d=>({...d,photo:e.target.checked}));markDirty()}}/><span>En images<small>Affiché dans le bandeau « En images » (format portrait).</small></span></label>
+     <div className="f"><label htmlFor="f-tags">Mots-clés (séparés par des virgules)</label><input id="f-tags" value={tagsInput} onChange={e=>{const v=e.target.value;setTagsInput(v);setData(d=>({...d,tags:v.split(',').map(x=>x.trim()).filter(Boolean)}));markDirty()}} placeholder="Campus, Douala, Événement"/></div>
+     <p className="note">12 mots-clés maximum, 40 caractères chacun. Ils s’affichent sous l’article et dans les données structurées.</p>
+     {typeof item?.views==='number'&&<p className="note">Lectures comptées : <strong>{item.views}</strong></p>}
     </section>
     <section><h2>Couverture</h2>
      {media?<figure className="ed-cover"><img src={media.thumb||media.path} alt={field('image_alt')||'Couverture'}/></figure>:<p className="note">Aucune image de couverture.</p>}

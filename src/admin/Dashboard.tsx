@@ -13,6 +13,7 @@ type Ov={
  activity:{id:number;user_email:string|null;action:string;entity_type:string|null;entity_id:number|null;label:string|null;created_at:string}[];
  drafts:{id:number;type:string;slug:string;status:string;label:string;updated_at:string|null}[];
  media:{total:number;missingAlt:number;uncleaned:number};
+ news:{featured:number;photo:number;views:number;top:{id:number;slug:string;label:string;views:number}[]};
 };
 const H={'X-Requested-With':'ict-admin'};
 const ST:Record<Status,string>={pending:'En attente',reviewed:'Examinée',completed:'Terminée'};
@@ -53,6 +54,13 @@ export default function Dashboard({me,onTab}:{me:{displayName:string;role:'admin
    <div className="dash-split"><button type="button" className="dash-num" onClick={()=>onTab('media')}><span className="label">Images</span><strong>{d.media.total}</strong><span className="note">au total</span></button>
    <button type="button" className="dash-num" onClick={()=>onTab('media')}><span className="label">Sans titre ni alt</span><strong>{d.media.missingAlt}</strong><span className="note">à compléter</span></button></div>
    <p className="note">{d.media.uncleaned?`${d.media.uncleaned} image${d.media.uncleaned>1?'s':''} historique${d.media.uncleaned>1?'s':''} pas encore nettoyée${d.media.uncleaned>1?'s':''} (lot 3b).`:'Toutes les images envoyées sont nettoyées (WebP, sans EXIF ni GPS).'}</p>
+  </section>
+  <section className="dash-card" aria-labelledby="dash-news">
+   <header><h2 id="dash-news">Actualités en ligne</h2><span className="cnt">{d.items.news?.published||0}</span></header>
+   <div className="dash-split"><button type="button" className="dash-num" onClick={()=>onTab('news')}><span className="label">À la une</span><strong>{d.news.featured}</strong><span className="note">épinglé{d.news.featured>1?'s':''}</span></button>
+   <button type="button" className="dash-num" onClick={()=>onTab('news')}><span className="label">En images</span><strong>{d.news.photo}</strong><span className="note">sélectionné{d.news.photo>1?'s':''}</span></button></div>
+   <p className="note"><strong>{d.news.views}</strong> lecture{d.news.views>1?'s':''} comptabilisée{d.news.views>1?'s':''} au total.</p>
+   {d.news.top.length>0&&<ul className="dash-list compact">{d.news.top.map(x=><li key={x.id}><div><strong>{x.label}</strong><span className="note">{x.views} lecture{x.views>1?'s':''}</span></div></li>)}</ul>}
   </section>
   <section className="dash-card" aria-labelledby="dash-slots">
    <header><h2 id="dash-slots">Emplacements sans photo</h2><span className="cnt">{missing}</span></header>

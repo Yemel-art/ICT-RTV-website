@@ -41,6 +41,21 @@ export function cleanSources(raw:any):{ok:boolean;sources:Source[]}{
  return {ok,sources:out}}
 export const hasSources=(data:any)=>cleanSources(data?.sources).sources.length>0;
 
+/* Reading time: plain-text word count of the article body in that language (fallback to the other language), 200 words/min. */
+const plainText=(s:string)=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&[a-z#0-9]+;/gi,' ').replace(/\s+/g,' ').trim();
+export function bodyWordCount(data:any,lang:'fr'|'en'='fr'):number{
+ const raw=typeof data?.body==='string'?data.body:(data?.body?.[lang]||data?.body?.[lang==='en'?'fr':'en']||'');
+ const t=plainText(raw);return t?t.split(' ').length:0;
+}
+export function readingMinutes(data:any,lang:'fr'|'en'='fr'):number{return Math.max(1,Math.ceil(bodyWordCount(data,lang)/200))}
+/* Tags: up to 12 short keywords, trimmed, unique. Accepts an array or a comma-separated string. */
+export function cleanTags(raw:any):string[]{
+ const arr=Array.isArray(raw)?raw:typeof raw==='string'?raw.split(','):[];
+ const out:string[]=[];
+ for(const x of arr){const s=String(x??'').replace(/\s+/g,' ').trim().slice(0,40);if(s&&!out.some(o=>o.toLowerCase()===s.toLowerCase()))out.push(s);if(out.length>=12)break}
+ return out;
+}
+
 /* Date in Africa/Douala (+01:00, no DST): used by JSON-LD, news sitemap and RSS. */
 export function doualaIso(d:string|null|undefined):string|undefined{
  if(!d)return undefined;const s=String(d).trim();

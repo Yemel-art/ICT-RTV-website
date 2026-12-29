@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from 'react';import Cropper from './Cropper';import MediaPicker from './MediaPicker';import Editor from './Editor';import {mediaForm} from './thumb';import {ytId} from '../yt';
 type Fd={k:string;l:string;i18n?:boolean;area?:boolean};type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
-type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;submitted_at?:string|null;hasRevision?:boolean;readOnly?:boolean;media:Media;data:Record<string,any>};
+type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;submitted_at?:string|null;hasRevision?:boolean;readOnly?:boolean;views?:number;media:Media;data:Record<string,any>};
 type AuthorOpt={slug:string;name:string;role?:{fr?:string;en?:string}};
 type Role='admin'|'intern';
 const ALT:Fd={k:'image_alt',l:'Texte alternatif de l’image (accessibilité, SEO)',i18n:true};
@@ -117,7 +117,7 @@ return(<><div className="red-actions"><button className="btn" onClick={()=>setEd
  const canSubmit=!readOnly&&own&&['draft','changes'].includes(status);
  const canDelete=!readOnly&&(role==='admin'||(own&&!i.live_at));
  return(<div className="item-row-wrap" key={i.id}>
- <div className="row item-row"><span className="item-th">{i.media?(isVid(i.media.path)?<video src={i.media.path} muted preload="metadata"/>:<img src={i.media.thumb||i.media.path} alt="" loading="lazy" decoding="async"/>):<span className="label">—</span>}</span><strong>{nm(i)}</strong> <span className={'tag '+st[1]}>{st[0]}</span>{i.review_comment&&status==='changes'&&<span className="note">Commentaire : {i.review_comment}</span>}
+ <div className="row item-row"><span className="item-th">{i.media?(isVid(i.media.path)?<video src={i.media.path} muted preload="metadata"/>:<img src={i.media.thumb||i.media.path} alt="" loading="lazy" decoding="async"/>):<span className="label">—</span>}</span><strong>{nm(i)}</strong> <span className={'tag '+st[1]}>{st[0]}</span>{type==='news'&&i.data?.featured&&<span className="tag">À la une</span>}{type==='news'&&i.data?.photo&&<span className="tag">En images</span>}{type==='news'&&typeof i.views==='number'&&i.views>0&&<span className="note">{i.views} lecture{i.views>1?'s':''}</span>}{i.review_comment&&status==='changes'&&<span className="note">Commentaire : {i.review_comment}</span>}
  <span className="acts">
  {canEdit&&<button className="btn line" disabled={busyId===i.id} onClick={()=>{setOk('');setErr('');setEd(i)}}>Modifier</button>}
  {canSubmit&&<button className="btn" disabled={busyId===i.id} onClick={()=>action(i,'submit',undefined,role==='admin'?'Soumis à validation.':'Demande de publication envoyée.')}>{role==='admin'?'Soumettre':'Demander la publication'}</button>}

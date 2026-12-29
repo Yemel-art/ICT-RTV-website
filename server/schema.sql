@@ -28,3 +28,5 @@ CREATE INDEX i_item_history_item ON item_history(item_id,created_at);
 CREATE TABLE activity_log(id INTEGER PRIMARY KEY,user_id INTEGER,user_email TEXT,action TEXT NOT NULL,entity_type TEXT,entity_id INTEGER,label TEXT,details TEXT,created_at TEXT NOT NULL);
 CREATE INDEX i_activity_created ON activity_log(created_at);
 CREATE TABLE schema_migrations(version TEXT PRIMARY KEY,applied_at TEXT NOT NULL);
+-- Public article view counters (used by « Les plus lus » on the Actualités page; never stored in items.data).
+CREATE TABLE news_views(item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,views INTEGER NOT NULL DEFAULT 0,updated_at TEXT);

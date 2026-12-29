@@ -64,7 +64,7 @@ The site is a bilingual **web media** (ICT University, Yaoundé) served from one
 | Services médias / Media services | `/fr/services-medias`, `/en/media-services` | Event photo/video/live-streaming packages with starting prices in FCFA and quote links per category |
 | Média / Media | `/fr/media`, `/en/media` | Hero + six scroll chapters: Programmes, Émissions, Ce qui se passe maintenant (events + news ticker), Podcasts (featured player + list), Moments (photo marquee), Équipe + figures |
 | À propos / About | `/fr/a-propos`, `/en/about` | Presentation of ICT.RTV, photos, values and contacts |
-| Actualités / News | `/fr/actualites`, `/en/news` (+ `/<slug>`) | Published article list and article page (rich body, cover image and credit, author link, sources, date; EN page only when the English version is complete) |
+| Actualités / News | `/fr/actualites`, `/en/news` (+ `/<slug>`) | Magazine-style list (category filters, À la une, En images, Dernières publications with "Voir plus", Les plus lus, Nos émissions) and reading page (author/date/reading time, share buttons, progress bar, cover credit, rich body, tags, sources, related articles, Continuer la lecture; EN page only when the English version is complete) |
 | Auteurs / Authors | `/fr/auteurs/<slug>`, `/en/authors/<slug>` | Author profile and their published articles (Rédaction ICT.RTV or team members) |
 | Événements / Events | `/fr/evenements`, `/en/events` (+ `/<slug>`) | Upcoming and past events (date, place, description, link, optional YouTube trailer) |
 | Podcasts | `/fr/podcasts`, `/en/podcasts` | Episodes with cover image and YouTube player (loaded on click) or legacy hosted MP4 |
@@ -80,7 +80,8 @@ Visual content (hero photos, page photos, menu previews, home "Moments", etc.) c
 
 ### Rendering and data flow
 - **Server-side rendering (SSR)**: Fastify renders each public page to HTML using the same React components as the browser (`src/entry-server.tsx`), injects the critical CSS inline and a non-executable JSON block (`#ict-init`) with the data needed for the first render (slots, settings, items, chapters…). React then hydrates; route chunks are loaded lazily (`src/App.tsx`) and further navigation fetches the public API when needed.
-- **Public API** (read-only, published snapshot only): `GET /api/items/:type`, `/api/items/:type/:slug`, `/api/authors/:slug`, `/api/slots`, `/api/settings`, `/api/editorial-policy`, `/api/prices`, `/api/production-content`, `/api/partners`, `/api/hero`. Forms: `POST /api/quotes` (idempotency key, 10/min) and `POST /api/contact` (10/min) store requests in SQLite for the admin; no external e-mail service is used.
+- **Public API** (read-only, published snapshot only): `GET /api/items/:type`, `/api/items/:type/:slug`, `/api/authors/:slug`, `/api/slots`, `/api/settings`, `/api/editorial-policy`, `/api/prices`, `/api/production-content`, `/api/partners`, `/api/hero`. The only public write is `POST /api/items/news/:slug/view`, which increments the article's reading counter once per browser session (`sessionStorage`). Forms: `POST /api/quotes` (idempotency key, 10/min) and `POST /api/contact` (10/min) store requests in SQLite for the admin; no external e-mail service is used.
+- **News payloads**: `#ict-init` and the public API carry a lightweight news list (no body, sources or SEO fields) on list pages; the article page adds the full current item plus the lightweight list. Reading counts live in the `news_views` table (created automatically at startup).
 - **Only published content is public**: the admin works on a draft copy; publishing writes a live snapshot (`live_data / live_media_id / live_date / live_at`) which is the only thing read by the public API, SSR, sitemaps and RSS. Editing an online article never changes the public page until the revision is published.
 - **Media**: images are served from `/uploads/` with a one-year immutable cache (new random name per upload, cleaned WebP + thumbnail); YouTube players use `youtube-nocookie.com` and are only created after a click; legacy hosted videos/audios remain readable if any exist.
 - **Caching**: server-rendered pages are cached in memory with ETag/304 and brotli/gzip; the cache is dropped on every admin write; HTML is `no-cache`, hashed assets `/assets/` are immutable.
@@ -89,8 +90,25 @@ Visual content (hero photos, page photos, menu previews, home "Moments", etc.) c
 - **Animations** (GSAP/ScrollTrigger, Lenis smooth scroll, custom cursor, page wipes and thumbnail-to-hero morphs, Ken Burns on photos, reveal lines) are decorative; `prefers-reduced-motion` disables animations, autoplay and the scroll-linked dot background.
 - The **dot-grid background** moves with the page scroll: WebGL wave on Accueil, Créatifs and Média; subtle lilac dotted layer with CSS parallax on other pages. Pole action buttons (Ouvrir Média / Ouvrir Créatifs and page hero actions) are violet with a glow and a slight attention animation.
 - Keyboard-accessible navigation (Skip link, focus-visible outlines), semantic headings (one `h1` per page), alt text on images, `aria-current` on active links, reduced-motion support, and AA contrast (chalk on night 18.9:1, lilac on night 9.4:1, chalk on violet 5.8:1).
-- **SEO**: per-page `<title>`, meta description, canonical, Open Graph/Twitter cards, JSON-LD (`Organization`, `WebSite`, `NewsArticle`, `VideoObject` with youtube-nocookie embed, `Event`, `TVSeries`, `BreadcrumbList`), `hreflang` FR/EN only when the translation is complete, sitemaps (`/sitemap.xml`, `/news-sitemap.xml`), RSS feeds (`/fr/rss.xml`, `/en/rss.xml`), `robots.txt`, Google Search Console verification tag in `index.html`. Analytics (GA4) loads only after explicit consent.
+- **SEO**: per-page `<title>`, meta description, canonical, Open Graph/Twitter cards, JSON-LD (`Organization`, `WebSite`, `NewsArticle` with `wordCount` and `keywords`, `VideoObject` with youtube-nocookie embed, `Event`, `TVSeries`, `BreadcrumbList`), `hreflang` FR/EN only when the translation is complete, sitemaps (`/sitemap.xml`, `/news-sitemap.xml`), RSS feeds (`/fr/rss.xml`, `/en/rss.xml`), `robots.txt`, Google Search Console verification tag in `index.html`. Analytics (GA4) loads only after explicit consent.
 - **Analytics consent banner** (`src/components/Consent.tsx`): no Google tag before acceptance.
+
+### News and article pages (December 2026)
+Fresh design in the ICT.RTV charte (black, Craie, Violet ICT flat fills, lilac labels, Archivo / Chivo Mono, dot grid), keeping the existing shell, URLs and SSR. The list follows the active category filter for its lead story, "En images" rail and "Les plus lus" ranking; published articles can be flagged **À la une** (lead) and **En images**. The article page shows reading time (200 words/min), share buttons (WhatsApp, Facebook, X, copy link), a top reading-progress line, tags, sources, "À lire aussi" and "Continuer la lecture". Screenshots below use local demo content.
+
+| Actualités (1440) | Article (1440) |
+|---|---|
+| ![Actualités list, desktop](docs/refonte/actualites/shots/actualites-liste-1440.png) | ![Article page, desktop](docs/refonte/actualites/shots/article-1440.png) |
+
+| Actualités (390) | Article (390) |
+|---|---|
+| <img src="docs/refonte/actualites/shots/actualites-liste-390.png" width="390" alt="Actualités list, mobile"> | <img src="docs/refonte/actualites/shots/article-390.png" width="390" alt="Article page, mobile"> |
+
+| English list | Author page | Admin dashboard | Editor layout options |
+|---|---|---|---|
+| ![English news list](docs/refonte/actualites/shots/actualites-liste-en-1440.png) | ![Author page](docs/refonte/actualites/shots/auteur-1440.png) | ![Admin dashboard](docs/refonte/actualites/shots/admin-tableau-de-bord-1440.png) | ![Editor](docs/refonte/actualites/shots/admin-article-mise-en-page-1440.png) |
+
+All captures: `docs/refonte/actualites/shots/` (also `article-en-1440.png` and `admin-redaction-1440.png`).
 
 ## Administration (`/admin`, in French)
 
@@ -104,11 +122,13 @@ Six entries in the sidebar: **Tableau de bord**, **Rédaction**, **Médiathèque
 
 ### Content (Rédaction)
 - Tabs: Articles, Événements, Podcasts, Équipe, Statistiques, Programmes, Émissions. Full-text search, filters (status, category, author, date range for articles), sort (date, last modified, title), pagination — applied on the server.
+- Articles list shows **À la une** / **En images** badges and the reading counter for each item. The dashboard **Actualités en ligne** card summarises online articles, lead, "En images" count, total readings and the four most-read articles.
 - Other types keep their forms with the workflow actions (Modifier, Soumettre / Demander la publication, Publier, Demander des corrections, Dépublier, Supprimer, Historique).
 
 ### Article editor (TipTap, full-screen)
 - Fixed toolbar: undo/redo; Normal, Heading 2, Heading 3, Quote; bold, italic, underline, clear formatting; bullet/numbered lists; link (add/edit/remove, validated); image; separator; align left/center; native spell-check toggle. **No tables, no strikethrough, no justify.**
 - Title, excerpt, FR/EN language switch (manual), cover (media library or upload, 16:9 ≥ 1200 × 675 for news), sources, SEO title/description with counters and search preview, status checklist, history, desktop/mobile preview using the same `ArticleBody` component as the public site.
+- News articles also have **Mise en page** (À la une / En images checkboxes), a comma-separated keywords field (up to 12 tags × 40 characters), and a read-only reading counter. This metadata is saved as a draft revision when editing a published article, like any other change.
 - Autosave (working copy only), conflict detection (`rev`), leave warning, missing-fields list before submit/publish, Word/web paste cleaned, server-side HTML sanitising on save, publish and SSR. Old plain-text articles stay `text` and render exactly as before; editing them keeps their text unless the body is changed.
 
 ### Media library (Médiathèque)
@@ -144,4 +164,5 @@ Editable in `/admin`: contents, contact details, editorial policy, Créatifs tex
 - [docs/REFONTE-ADMIN.md](docs/REFONTE-ADMIN.md) — audit, plan and specification of the admin redesign.
 - [docs/refonte/VERIFICATION-FINALE.md](docs/refonte/VERIFICATION-FINALE.md) — final verification, tests and production-copy smoke test.
 - [docs/refonte/lot1/LOT-1.md](docs/refonte/lot1/LOT-1.md), [lot2](docs/refonte/lot2/LOT-2.md), [lot3a](docs/refonte/lot3a/LOT-3A.md), [lot4](docs/refonte/lot4/LOT-4.md), [lot5](docs/refonte/lot5/LOT-5.md), [YouTube change](docs/refonte/youtube/CHANGEMENT-YOUTUBE.md).
+- News and article redesign captures: [docs/refonte/actualites/shots/](docs/refonte/actualites/shots/).
 - [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md), [docs/MEDIA-SLOTS.md](docs/MEDIA-SLOTS.md), [docs/SEO-DISCOVER.md](docs/SEO-DISCOVER.md), [DEPLOYMENT.md](DEPLOYMENT.md).

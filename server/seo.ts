@@ -1,6 +1,6 @@
 import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';
 import {resolve,path,PAGES,LANGS,Lang,PageKey,authorPath} from '../src/i18n/routes';import {NAV,pageTitle} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
-import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,authorsList,authorArticles,cleanSources,doualaIso,hasTranslation,policyFor,mediaInfo} from './editorial';
+import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,authorsList,authorArticles,cleanSources,cleanTags,bodyWordCount,doualaIso,hasTranslation,policyFor,mediaInfo} from './editorial';
 import {CATS,PKGS,DEFAULTS} from '../src/data/services';
 export const SITE=(process.env.SITE_URL||'http://localhost:3001').replace(/\/$/,'');
 export const hasDist=existsSync(rp('dist','index.html'));
@@ -92,7 +92,8 @@ export function head(url:string):{html:string;lang:Lang;status:number}{
   const authorLd:{[k:string]:unknown}={['@type']:author.slug===DEFAULT_AUTHOR?'Organization':'Person',name:author.name,url:authorUrl};
   const cs=cleanSources(d.sources).sources;
   const imgObj:Record<string,unknown>={'@type':'ImageObject',url:img};if(imgW){imgObj.width=imgW;imgObj.height=imgH}
-  const na:Record<string,unknown>={'@context':'https://schema.org','@type':'NewsArticle',mainEntityOfPage:{'@type':'WebPage','@id':SITE+path('news',lang)+'/'+rest},headline:tr(d.title,lang),description:desc,image:[imgObj],datePublished:pub,dateModified:mod,author:authorLd,publisher:publisherLd(),inLanguage:lang,articleSection:tr(d.category,lang)||undefined,url:SITE+path('news',lang)+'/'+rest};
+  const tags=cleanTags(d.tags);const wc=bodyWordCount(d,lang);
+  const na:Record<string,unknown>={'@context':'https://schema.org','@type':'NewsArticle',mainEntityOfPage:{'@type':'WebPage','@id':SITE+path('news',lang)+'/'+rest},headline:tr(d.title,lang),description:desc,image:[imgObj],datePublished:pub,dateModified:mod,author:authorLd,publisher:publisherLd(),inLanguage:lang,articleSection:tr(d.category,lang)||undefined,url:SITE+path('news',lang)+'/'+rest,...(wc?{wordCount:wc}:{}),...(tags.length?{keywords:tags.join(', ')}:{})};
   if(cs.length)na.citation=cs.map(s=>{const c:Record<string,unknown>={'@type':'CreativeWork',name:s.title||s.name};if(s.name)c.author={'@type':'Organization',name:s.name};if(s.url)c.url=s.url;if(s.date)c.datePublished=s.date;return c});
   jsonLd.push(na,crumbLd([{name:NAV[lang].home,url:SITE+path('home',lang)},{name:NAV[lang].news,url:SITE+path('news',lang)},{name:tr(d.title,lang),url:SITE+path('news',lang)+'/'+rest}]));
   const hasFr=hasTranslation(d,NEWS_FIELDS,'fr'),hasEn=hasTranslation(d,NEWS_FIELDS,'en');customHreflang=hasFr&&hasEn?{fr:baseFr,en:baseEn}:{};

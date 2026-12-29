@@ -1,7 +1,7 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
 import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve,PAGES,path as pagePath} from '../src/i18n/routes';import type {Boot} from '../src/boot';
-import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,readPolicy,policyFor,newsImageIssue,hasTranslation} from './editorial';
+import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,cleanTags,readingMinutes,readPolicy,policyFor,newsImageIssue,hasTranslation} from './editorial';
 import {ytId} from '../src/yt';
 import {sanitizeNewsBodies} from '../src/lib/sanitize';
 import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
@@ -270,9 +270,9 @@ function cleanYouTube(d:any,type:string):string|null{
 }
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
 /* Admin item query: working copy (data, media_id) + published snapshot (live_*, lm alias). */
-const SEL_ADMIN='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit,lm.path lmpath,lm.thumb_path lmthumb,lm.credit lmcredit FROM items i LEFT JOIN media_assets m ON m.id=i.media_id LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
+const SEL_ADMIN='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit,lm.path lmpath,lm.thumb_path lmthumb,lm.credit lmcredit,(SELECT views FROM news_views v WHERE v.item_id=i.id) views FROM items i LEFT JOIN media_assets m ON m.id=i.media_id LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
 /* Public item query: only the published snapshot (live_data / live_media_id / live_date); never the working copy. */
-const SEL_PUB='SELECT i.id,i.type,i.slug,i.status,i.created_by,i.live_at,i.live_date pub_date,i.live_media_id,i.live_data pub_data,i.updated_at,lm.path mpath,lm.thumb_path mthumb,lm.credit mcredit FROM items i LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
+const SEL_PUB='SELECT i.id,i.type,i.slug,i.status,i.created_by,i.live_at,i.live_date pub_date,i.live_media_id,i.live_data pub_data,i.updated_at,lm.path mpath,lm.thumb_path mthumb,lm.credit mcredit,(SELECT views FROM news_views v WHERE v.item_id=i.id) views FROM items i LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
 const safeParse=(s:any,f:any={})=>{try{const v=JSON.parse(s);return v&&typeof v==='object'?v:f}catch{return f}};
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
@@ -287,22 +287,29 @@ function normalizeNews(d:any):string|null{
  sanitizeNewsBodies(d);
  if(d.seo_title&&typeof d.seo_title==='object')d.seo_title={fr:String(d.seo_title.fr||'').slice(0,120),en:String(d.seo_title.en||'').slice(0,120)};
  if(d.seo_description&&typeof d.seo_description==='object')d.seo_description={fr:String(d.seo_description.fr||'').slice(0,200),en:String(d.seo_description.en||'').slice(0,200)};
+ /* Magazine layout options: pinned « À la une », « En images » photo essay, tags. */
+ d.featured=!!d.featured;d.photo=!!d.photo;d.tags=cleanTags(d.tags);
  return null}
 const itemLabel=(type:string,d:any)=>{const t=type==='shows'?d?.name:type==='team'?d?.name:type==='stats'?d?.label:d?.title;const s=typeof t==='string'?t:(t?.fr||t?.en||'');return S(s,160)||type};
 /* Full validation (FR required, EN optional); an existing online cover kept unchanged is not re-checked for size. */
 function missingFor(type:string,row:any,data:any,mediaId:number|null){const missing=validateItemForPublish({type,data,mediaId});if(missing.length&&row?.live_at&&mediaId&&mediaId===row.live_media_id)return missing.filter(x=>!x.code.startsWith('image'));return missing}
 /* Admin row: working copy for the owner and for admins; published items of others are shown as their live snapshot. */
 const adminRow=(r:any,viewer:User)=>{const own=viewer.role==='admin'||r.created_by===viewer.id;
- if(!own){return {id:r.id,slug:r.slug,type:r.type,published:true,live:true,status:'published',live_at:r.live_at||null,date:r.live_date,updated_at:r.updated_at||null,media:r.lmpath?{id:r.live_media_id,path:r.lmpath,thumb:r.lmthumb||null,credit:r.lmcredit}:null,data:safeParse(r.live_data),readOnly:true}}
- return {id:r.id,slug:r.slug,type:r.type,published:!!r.live_at,live:!!r.live_at,live_at:r.live_at||null,date:r.date,updated_at:r.updated_at||null,status:r.status,rev:r.rev,created_by:r.created_by,updated_by:r.updated_by,submitted_at:r.submitted_at||null,reviewed_at:r.reviewed_at||null,review_comment:r.review_comment||null,live_date:r.live_date||null,hasRevision:!!r.live_at&&r.status!=='published',media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:safeParse(r.data)}};
+ if(!own){return {id:r.id,slug:r.slug,type:r.type,published:true,live:true,status:'published',live_at:r.live_at||null,date:r.live_date,updated_at:r.updated_at||null,media:r.lmpath?{id:r.live_media_id,path:r.lmpath,thumb:r.lmthumb||null,credit:r.lmcredit}:null,data:safeParse(r.live_data),readOnly:true,...(r.type==='news'?{views:Number(r.views||0)}:{})}}
+ return {id:r.id,slug:r.slug,type:r.type,published:!!r.live_at,live:!!r.live_at,live_at:r.live_at||null,date:r.date,updated_at:r.updated_at||null,status:r.status,rev:r.rev,created_by:r.created_by,updated_by:r.updated_by,submitted_at:r.submitted_at||null,reviewed_at:r.reviewed_at||null,review_comment:r.review_comment||null,live_date:r.live_date||null,hasRevision:!!r.live_at&&r.status!=='published',media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:safeParse(r.data),...(r.type==='news'?{views:Number(r.views||0)}:{})}};
 /* Public item shape: published snapshot only, without admin workflow fields (never in #ict-init / public API).
-   News items carry their resolved author (team row: name, role, bio, photo, author page slug). */
+   News items carry their resolved author (team row: name, role, bio, photo, author page slug), reading time and views. */
 const publicRow=(r:any)=>{const data=safeParse(r.pub_data);
- return {id:r.id,slug:r.slug,date:r.live_date,updated_at:r.live_at||r.live_date||null,media:r.mpath?{id:r.live_media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,...(r.type==='news'?{author:authorForItem(data)}:{}),data}};
+ return {id:r.id,slug:r.slug,date:r.pub_date||r.live_date||null,updated_at:r.live_at||r.pub_date||r.live_date||null,media:r.mpath?{id:r.live_media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,...(r.type==='news'?{author:authorForItem(data),reading:{fr:readingMinutes(data,'fr'),en:readingMinutes(data,'en')},views:Number(r.views||0),enReady:hasTranslation(data,['title','body'],'en')}:{}),data}};
 const publicItems=(type:string)=> (db.prepare(SEL_PUB+' WHERE i.type=? AND i.live_at IS NOT NULL ORDER BY i.live_date DESC,i.id DESC').all(type) as any[]).map(publicRow);
 const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL_PUB+' WHERE i.type=? AND i.slug=? AND i.live_at IS NOT NULL').get(type,slug) as any;return r?publicRow(r):null};
 app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return publicItems((req.params as any).type)});
 app.get('/api/items/:type/:slug',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any;const it=publicItem(p.type,p.slug);return it||reply.code(404).send({error:'notfound'})});
+/* Public view counter for published news (called once per article per browser session by the article page). */
+app.post('/api/items/news/:slug/view',lim(120),async(req,reply)=>{const slug=S((req.params as any).slug,200);
+ const r=db.prepare("SELECT id FROM items WHERE type='news' AND slug=? AND live_at IS NOT NULL").get(slug) as any;if(!r)return reply.code(404).send({error:'notfound'});
+ db.prepare('INSERT INTO news_views(item_id,views,updated_at) VALUES(?,1,?) ON CONFLICT(item_id) DO UPDATE SET views=views+1,updated_at=excluded.updated_at').run(r.id,new Date().toISOString());
+ const v=db.prepare('SELECT views FROM news_views WHERE item_id=?').get(r.id) as any;return {ok:true,views:Number(v?.views||0)}});
 /* Author page data (only for authors with at least one published news item). */
 app.get('/api/authors/:slug',async(req,reply)=>{const slug=S((req.params as any).slug,120);const author=getAuthor(slug);if(!author||!authorHasArticles(slug))return reply.code(404).send({error:'notfound'});
  return {author,items:publicItems('news').filter((it:any)=>it.author?.slug===slug)}});
@@ -641,12 +648,17 @@ app.get('/api/admin/overview',async(req)=>{
  const slotsByPage=PAGE_META.map(([k,label])=>{const list=visibleSlots().filter(x=>slotPageOf(x.page)===k);return {key:k,label,total:list.length,filled:list.filter(x=>sMap[x.id]).length}});
  const mediaRows=db.prepare("SELECT id,kind,path,title,alt_fr,credit,clean_version FROM media_assets WHERE kind='image'").all() as any[];
  const media={total:mediaRows.length,missingAlt:mediaRows.filter(m=>!(String(m.alt_fr||'').trim())&&!(String(m.title||'').trim())).length,uncleaned:mediaRows.filter(m=>!m.clean_version).length};
+ /* News magazine stats (published snapshots only): pinned flags, total views and most-read articles. */
+ const newsTop=(db.prepare("SELECT i.id,i.slug,i.live_data data,COALESCE(v.views,0) views FROM items i LEFT JOIN news_views v ON v.item_id=i.id WHERE i.type='news' AND i.live_at IS NOT NULL ORDER BY views DESC,i.live_date DESC,i.id DESC").all() as any[])
+  .map(r=>({id:r.id,slug:r.slug,label:itemLabel('news',safeParse(r.data)),views:Number(r.views||0)}));
+ const newsFlags=db.prepare("SELECT COALESCE(SUM(CASE WHEN json_extract(live_data,'$.featured')=1 THEN 1 ELSE 0 END),0) featured,COALESCE(SUM(CASE WHEN json_extract(live_data,'$.photo')=1 THEN 1 ELSE 0 END),0) photo FROM items WHERE type='news' AND live_at IS NOT NULL").get() as any;
+ const news={featured:Number(newsFlags?.featured||0),photo:Number(newsFlags?.photo||0),views:newsTop.reduce((s,x)=>s+x.views,0),top:newsTop.filter(x=>x.views>0).slice(0,4)};
  return {role:u.role,quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
   messages:{total:ms.length,unhandled:ms.filter(m=>!m.handled_at).length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at,handled:!!m.handled_at}))},
   items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},slotsByPage,
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:admin?Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k]):[]},
-  pending,activity:act,drafts,media}});
+  pending,activity:act,drafts,media,news}});
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));
@@ -671,20 +683,23 @@ const contactEmail=()=>getS(['email']).email||'';
 const escAttr=(s:string)=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 /* Cached pages that list events expire at the next event time as well (an event never stays "upcoming" once past). */
 const entryExpiry=(b:Boot,at:number)=>{let min=Infinity;for(const e of [...(b.items?.events||[]),...(b.chapters?.events||[])]){if(!e.date)continue;const t=Date.parse(e.date);if(!Number.isNaN(t)&&t>=at&&t<min)min=t}return Math.min(at+PAGE_CACHE_TTL,min)};
+/* Slim news list for the list, related links and author page: the heavy body/SEO/sources fields stay out of #ict-init
+   (the article page itself embeds its full `item`; reading time is precomputed in `reading`). */
+const newsIndex=()=>publicItems('news').map((it:any)=>({...it,data:{...it.data,body:undefined,body_format:undefined,sources:undefined,seo_title:undefined,seo_description:undefined}}));
 const bootFor=(url:string):Boot=>{
  const p=url.split('?')[0],now=Date.now(),slots=publicSlots(),pol=readPolicy();
  const b:Boot={path:p,now,year:Number(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Douala',year:'numeric'}).format(now)),slots,settings:getS(BOOT_PUB),flags:{policy:{fr:!!(pol.published&&pol.fr.trim()),en:!!(pol.published&&pol.en.trim())}}};
  if(GA_ID)b.ga=GA_ID;
  const pn=p.replace(/\/+$/,'')||'/';
  const am=pn.match(/^\/(fr|en)\/(?:auteurs|authors)\/([^/]+)$/);
- if(am){const slug=decodeURIComponent(am[2]);if(authorHasArticles(slug)){const author=getAuthor(slug),items=publicItems('news').filter((it:any)=>it.author?.slug===slug);if(author&&items.length){b.authorPage={author,items} as any;return b}}b.notFound=true;return b}
+ if(am){const slug=decodeURIComponent(am[2]);if(authorHasArticles(slug)){const author=getAuthor(slug),items=newsIndex().filter((it:any)=>it.author?.slug===slug);if(author&&items.length){b.authorPage={author,items} as any;return b}}b.notFound=true;return b}
  const r=resolve(pn);if(!r){b.notFound=true;return b}
  const {key,rest}=r;
  if(key==='policy'){const text=policyFor(r.lang);if(!text){b.notFound=true;return b}b.policyPage={lang:r.lang,text};return b}
  if(rest){
   /* EN detail pages exist only when the English version is complete (FR required, EN optional — decision § 13). */
   const enMissing=(it:any,fields:string[])=>r.lang==='en'&&it&&!hasTranslation(it.data,fields,'en');
-  if(key==='news'){const it=publicItem('news',rest);if(it&&!enMissing(it,['title','body']))b.item=it as any;else b.notFound=true}
+  if(key==='news'){const it=publicItem('news',rest);if(it&&!enMissing(it,['title','body'])){b.item=it as any;b.items={news:newsIndex() as any}}else b.notFound=true}
   else if(key==='events'){const it=publicItem('events',rest);if(it&&!enMissing(it,['title','description']))b.item=it as any;else b.notFound=true}
   else if(key==='tv'){const shows=publicItems('shows');b.items={shows:shows as any};const sh=shows.find((s:any)=>s.slug===rest);if(!sh||enMissing(sh,['name','description']))b.notFound=true}
   else if(key==='production'){b.prod=prodContent();if(!prodServiceExists(rest))b.notFound=true}
@@ -694,7 +709,7 @@ const bootFor=(url:string):Boot=>{
  else if(key==='production'){b.prod=prodContent();b.prices=readPrices()}
  else if(key==='services')b.prices=readPrices();
  else if(key==='media')b.chapters={...chapterData(),slots} as any;
- else if(key==='news')b.items={news:publicItems('news') as any};
+ else if(key==='news')b.items={news:newsIndex() as any,shows:publicItems('shows') as any};
  else if(key==='events')b.items={events:publicItems('events') as any};
  else if(key==='podcasts')b.items={podcasts:publicItems('podcasts') as any};
  else if(key==='team')b.items={team:publicItems('team') as any};
