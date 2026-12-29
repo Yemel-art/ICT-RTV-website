@@ -20,7 +20,12 @@ app.addContentTypeParser('application/json',{parseAs:'string'},(_r,body,done)=>{
 await app.register(cookie);await app.register(rate,{global:false});
 /* Security headers on every response (pages, API, uploads). HSTS is only sent once HTTPS is in use (COOKIE_SECURE=true)
    or when the request itself is HTTPS (direct TLS), so local HTTP development keeps working. */
-const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'"+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src https://www.youtube-nocookie.com";
+/* Google AdSense (head tag in index.html on every page): its script, ad frames and measurement calls need Google ad
+   hosts in the CSP. GA4 hosts are only added when a measurement ID is configured. */
+const ADS_SCRIPT=" https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.googletagservices.com https://*.adtrafficquality.google https://www.google.com https://www.gstatic.com https://adservice.google.com https://fundingchoicesmessages.google.com";
+const ADS_CONNECT=" https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://*.googletagservices.com https://*.adtrafficquality.google https://*.google.com https://*.gstatic.com";
+const ADS_FRAME=" https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google https://*.googleadservices.com";
+const CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'"+ADS_SCRIPT+(GA_ID?" https://www.googletagmanager.com":"")+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'"+ADS_CONNECT+(GA_ID?" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com":"")+"; frame-src"+ADS_FRAME+" https://www.youtube-nocookie.com";
 /* Server-rendered pages are cached in memory (below) until the admin changes content (dataVer) or the short TTL
    expires (date-based lists such as upcoming events move on without a content edit); static files keep their
    precompressed .br/.gz copies. */
