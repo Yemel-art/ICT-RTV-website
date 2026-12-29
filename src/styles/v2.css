@@ -162,6 +162,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lilac);outline-offs
 .team article>span.label,.team article>h2,.team article>p,.team article>a{margin-left:22px;margin-right:22px}
 .team article>span.label{display:block;margin-top:16px}
 .team h2{font:800 1.25rem/1.2 var(--f-main);margin:.4rem 22px .3rem}
+.team .team-full{font:500 .82rem/1.4 var(--f-main);letter-spacing:.01em;color:var(--smoke);margin-top:-.15rem;margin-bottom:.5rem}
 
 /* Émissions (liste) : cartes */
 .show{border-top-width:3px!important;border-radius:var(--r-card);background:var(--v2-card);padding:22px;box-shadow:var(--sh-card);gap:1rem;margin:22px 0;max-width:1100px}

@@ -106,7 +106,7 @@ The site is a bilingual **web media** (ICT University, Yaoundé) served from one
 | Auteurs / Authors | `/fr/auteurs/<slug>`, `/en/authors/<slug>` | Author profile and their published articles (Rédaction ICT.RTV or team members) |
 | Événements / Events | `/fr/evenements`, `/en/events` (+ `/<slug>`) | Upcoming and past events (date, place, description, link, optional YouTube trailer) |
 | Podcasts | `/fr/podcasts`, `/en/podcasts` | Episodes with cover image and YouTube player (loaded on click) or legacy hosted MP4 |
-| Équipe / Team | `/fr/equipe`, `/en/team` | Team members (photo, role, biography, link) |
+| Équipe / Team | `/fr/equipe`, `/en/team` | Team members (photo, nickname shown large, full name in small text, role, biography, link) |
 | Programmes / Radio | `/fr/radio`, `/en/radio` | Radio programmes (title, description, presenters, schedule, photo); no audio player |
 | Émissions / Shows | `/fr/tv-emissions`, `/en/tv-shows` (+ `/<slug>`) | Show cards and show pages (description, photo, optional YouTube trailer, next show card) |
 | Contact | `/fr/contact`, `/en/contact` | Official contact details, social links and contact form |

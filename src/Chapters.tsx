@@ -5,7 +5,7 @@
    The home page's endless loop is gone. prefers-reduced-motion: no pins, no scrubs, everything visible. */
 import {useEffect,useRef,useState} from 'react';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';import {bindScrollTriggers} from './scroll';
 import {bootHere} from './boot';import {dateParts,fmtDate,LOC} from './data/dates';import type {Lang} from './i18n/routes';import {path} from './i18n/routes';import L from './components/L';
-import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';
+import type {Slot} from './slots';import {Video,ytId} from './Video';import {setTone,showTone,TONE} from './film';import {teamNames} from './lib/team';
 gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
 
 export type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
@@ -109,11 +109,12 @@ const t=gsap.to(o,{n:v,duration:1.8,ease:'expo.out',scrollTrigger:{trigger:el,st
 return(<div className="stat"><strong><span className="sr">{(isNaN(v)?s.data.value:fmt(v))+(s.data.suffix||'')}</span><span aria-hidden="true"><span ref={ref}>{isNaN(v)?s.data.value:fmt(v)}</span>{s.data.suffix}</span></strong><p>{tr(s.data.label,lang)}</p>{s.data.source&&<p className="label">{C[lang].src}{s.data.source}</p>}</div>)}
 
 function Team({lang,l,stats}:{lang:Lang;l:It[];stats:It[]}){const c=C[lang],fig=useRef<HTMLDivElement>(null),[pic,setPic]=useState('');
+/* nickname large, full name small underneath */
 useEffect(()=>{const f=fig.current;if(!f||reduced()||!matchMedia('(pointer:fine)').matches)return;const x=gsap.quickTo(f,'x',{duration:.8,ease:'expo.out'}),y=gsap.quickTo(f,'y',{duration:.8,ease:'expo.out'});
 const m=(e:PointerEvent)=>{x(e.clientX+24);y(e.clientY-120)};addEventListener('pointermove',m);return()=>removeEventListener('pointermove',m)},[]);
 return(<section className="ch ch-team" data-ch={7} aria-labelledby="h-team"><Head n={7} lang={lang} h={c.teamH} id="h-team"/>
-{l.length?<ol className="team-list" onPointerLeave={()=>setPic('')}>{l.map((m,i)=>(<li key={m.id} data-rise onPointerEnter={()=>setPic(isImg(m.media)?(m.media!.thumb||m.media!.path):'')}>
-<span className="label">{pad(i+1)}</span><strong>{m.data.name}</strong><span className="label">{tr(m.data.role,lang)}</span></li>))}</ol>:<p className="note ch-none">{c.teamNone}</p>}
+{l.length?<ol className="team-list" onPointerLeave={()=>setPic('')}>{l.map((m,i)=>{const nm=teamNames(m.data);return(<li key={m.id} data-rise onPointerEnter={()=>setPic(isImg(m.media)?(m.media!.thumb||m.media!.path):'')}>
+<span className="label">{pad(i+1)}</span><span className="tm-name"><strong>{nm.main}</strong>{nm.full&&<span className="tm-full">{nm.full}</span>}</span><span className="label">{tr(m.data.role,lang)}</span></li>)})}</ol>:<p className="note ch-none">{c.teamNone}</p>}
 <L to={path('team',lang)} className="btn line">{c.teamAll}</L>
 {!!stats.length&&<div className="stats">{stats.map(s=><Stat key={s.id} s={s} lang={lang}/>)}</div>}
 <div ref={fig} className={'tm-float'+(pic?' on':'')} aria-hidden="true">{pic&&<img src={pic} alt=""/>}</div></section>)}
