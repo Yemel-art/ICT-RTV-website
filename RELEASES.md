@@ -4,6 +4,10 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
+## v1.4 — Indexation : pages vides exclues, liens EN corrigés (29 décembre 2026)
+
+Les pages de rubrique encore vides (Radio, Émissions, Événements, Podcasts, News EN, page Musique, auteur sans article EN) restent accessibles mais passent en `noindex` et sortent du sitemap tant qu’elles n’ont pas de contenu publié. Les liens vers un article/événement/émission non traduit en anglais redirigent vers la liste EN au lieu d’une 404, et `/index.html` redirige vers l’accueil.
+
 ## v1.3 — Notifications automatiques des demandes (29 décembre 2026)
 
 Chaque nouveau **devis** ou **message de contact** envoyé depuis le site est maintenant notifié par e-mail, avec le détail de la demande et l’adresse du client en « Répondre à ». Les demandes restent bien sûr consultables dans `/admin › Demandes`. Un bouton « Envoyer un e-mail de test » permet de vérifier le réglage dans `/admin › Réglages`.
