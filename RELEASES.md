@@ -12,6 +12,7 @@ L’administration accueille un nouvel espace de travail pour l’équipe :
 - **Équipe** : annuaire par pôle, fonction et compte Discord. Chacun complète son profil ; la direction peut modifier les fiches.
 - **Tableau de bord** : nouvelle carte « Mes tâches » (tâches assignées en cours et en retard).
 - **Mon compte** : accès direct au profil d’équipe.
+- **Discord — demandes de devis** : chaque nouvelle demande de devis envoyée depuis le site est aussi postée automatiquement dans le salon Discord prévu (webhook gratuit, réglage côté serveur, aucune donnée exposée publiquement).
 
 Les comptes, la sécurité et les sauvegardes restent les mêmes ; la base SQLite est migrée automatiquement au démarrage.
 

@@ -76,7 +76,8 @@ Journal de bord de tout ce qui a été fait, des décisions prises et de ce qui 
   - `src/admin/Admin.tsx` : entrées **Tâches & projets** et **Équipe** pour tous (direction et membres) ; barre mobile (Tableau, Tâches, Rédaction, Médias) et menu « Plus » (Équipe, Pages du site, Demandes, Réglages, Compte).
   - `src/admin/Dashboard.tsx` : carte « Mes tâches » + nombre de projets actifs. `src/admin/Account.tsx` : carte « Profil dans l’équipe ».
 - **Tests locaux (base de démo copiée dans un dossier temporaire, port 3001)** : 63 contrôles API (droits admin/membre, validations, statuts, checklist, commentaires, archivage, réordonnancement) et 32 contrôles d’interface Playwright (bureau et mobile) réussis. Seul échec attendu : le 401 de `/api/admin/me` avant connexion.
-- **Non inclus dans cette version** : présence façon GitHub, activités déclarées, rapports, Discord (lots 3–4, prévus en v1.6).
+- **Discord — demandes de devis (30 décembre 2026)** : `server/notify.ts` envoie chaque nouveau devis (table `quotes`) en embed dans le salon Discord « demande de devis » via webhook, en plus de l’e-mail/WhatsApp. URL du webhook stockée **côté serveur uniquement** dans la table `settings` (clé `discord_webhook_devis`, jamais renvoyée par l’API publique ni écrite dans les journaux) ; variable d’environnement `DISCORD_WEBHOOK_DEVIS` acceptée en priorité. Seuls les liens `https://discord.com/api/webhooks/…` sont acceptés ; `allowed_mentions` neutralisé (aucune mention globale). Échec Discord = simple ligne de log, la demande reste enregistrée. Testé (payload + envoi réel).
+- **Non inclus dans cette version** : présence façon GitHub, activités déclarées, rapports, webhooks Discord pour projets/articles (lots 3–4, prévus en v1.6).
 
 ## Exploitation : déploiement et sauvegardes
 

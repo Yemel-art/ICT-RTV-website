@@ -3,6 +3,8 @@
      SMTP_HOST, SMTP_PORT (default 587), SMTP_SECURE (true/false), SMTP_USER, SMTP_PASS,
      NOTIFY_FROM (default SMTP_USER), NOTIFY_TO (default: the admin setting notify_email).
    Optional WhatsApp message through CallMeBot: CALLMEBOT_PHONE, CALLMEBOT_APIKEY.
+   Optional Discord notification for new quotes (devis): DISCORD_WEBHOOK_DEVIS or the server-side setting
+   `discord_webhook_devis` (never exposed by the public settings API and never written to logs).
    Nothing is thrown back to the visitor: missing configuration skips silently (logged by the server). */
 import nodemailer from 'nodemailer';import {db} from './db';
 
@@ -11,12 +13,15 @@ export type NotifyResult={ok:boolean;skipped?:boolean;error?:string};
 
 const env=(k:string)=>String(process.env[k]||'').trim();
 const S=(v:unknown,max=4000)=>String(v??'').trim().slice(0,max);
-const setting=(k:string)=>{try{return S((db.prepare('SELECT value FROM settings WHERE key=?').get(k) as any)?.value,200)}catch{return ''}};
+const setting=(k:string,max=200)=>{try{return S((db.prepare('SELECT value FROM settings WHERE key=?').get(k) as any)?.value,max)}catch{return ''}};
 const site=()=>env('SITE_URL')||'https://ictuniversity.tv';
 const when=(iso?:string|null)=>{if(!iso)return '';const d=new Date(iso);if(isNaN(d.getTime()))return iso;try{return d.toLocaleString('fr-FR',{timeZone:'Africa/Douala',dateStyle:'medium',timeStyle:'short'})}catch{return iso}};
 const smtpReady=()=>!!(env('SMTP_HOST')&&env('SMTP_USER')&&env('SMTP_PASS'));
 const recipient=()=>env('NOTIFY_TO')||setting('notify_email');
 const callmebotReady=()=>!!(env('CALLMEBOT_PHONE')&&env('CALLMEBOT_APIKEY'));
+/* Discord : seul un lien de webhook officiel est accepté (jamais renvoyé dans une erreur ni un journal). */
+const webhookOk=(raw:string)=>!raw||/^(?:https:\/\/(?:discord(?:app)?\.com|canary\.discord\.com|ptb\.discord\.com)|https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+\/?$/.test(raw)?raw:'';
+const discordDevis=()=>webhookOk(env('DISCORD_WEBHOOK_DEVIS'))||webhookOk(setting('discord_webhook_devis',300));
 const WAYS:Record<string,string>={email:'E-mail',phone:'Appel téléphonique',whatsapp:'WhatsApp'};
 
 type Message={subject:string;text:string;short:string;replyTo?:string};
@@ -80,15 +85,41 @@ async function sendWhatsApp(text:string){
  if(!r.ok)throw new Error('CallMeBot HTTP '+r.status);
 }
 
+/* Discord embed for a new quote request (phone, e-mail and name are the visitor's own submission). */
+function quoteEmbed(id:number){
+ const q=db.prepare('SELECT * FROM quotes WHERE id=?').get(id) as any;if(!q)return null;
+ const services=parseServices(q.services);
+ const f=(name:string,value:unknown,inline=false)=>{const v=S(value,1024);return v?{name,value:v,inline}:null};
+ const fields=[
+  f('Nom',q.full_name),f('Téléphone',q.phone,true),f('E-mail',q.email,true),
+  f('Service',q.service,true),f('Budget',q.budget,true),f('Contact préféré',q.contact_method?WAYS[q.contact_method]||q.contact_method:'',true),
+  f('Type d’événement',q.event_type,true),f('Date de l’événement',q.event_date,true),f('Lieu',q.location,true),
+  f('Services (événement)',services.join(', ')),f('Message',S(q.message,1000)),f('Reçu le',when(q.created_at),true),
+ ].filter(Boolean);
+ return {allowed_mentions:{parse:[]},embeds:[{
+  title:S(`Nouvelle demande de devis — ${q.full_name}`,256),
+  color:0x7a35d6,
+  fields,
+  footer:{text:'ICT.RTV · Demande de devis · ' + site().replace(/^https?:\/\//,'')},
+  timestamp:(()=>{const d=new Date(q.created_at||Date.now());return isNaN(d.getTime())?new Date().toISOString():d.toISOString()})(),
+ }]};
+}
+
+async function sendDiscord(webhook:string,payload:unknown){
+ const r=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw new Error('Discord HTTP '+r.status);
+}
+
 /* Fire-and-forget from the API routes: never blocks or fails the visitor's request. */
 export async function sendNotification(kind:NotifyKind,id:number):Promise<NotifyResult>{
  let m:Message|null;try{m=build(kind,id)}catch(e){return {ok:false,error:(e as Error).message||'build failed'}}
  if(!m)return {ok:false,skipped:true,error:'not_found'};
- const emailOn=smtpReady()&&!!recipient(),waOn=callmebotReady();
- if(!emailOn&&!waOn)return {ok:false,skipped:true,error:'not_configured'};
+ const emailOn=smtpReady()&&!!recipient(),waOn=callmebotReady(),dcOn=kind==='quote'&&!!discordDevis();
+ if(!emailOn&&!waOn&&!dcOn)return {ok:false,skipped:true,error:'not_configured'};
  const errors:string[]=[];
  if(emailOn){try{await sendMail(m,recipient())}catch(e){errors.push('email: '+((e as Error).message||'failed'))}}
  if(waOn){try{await sendWhatsApp(m.short)}catch(e){errors.push('whatsapp: '+((e as Error).message||'failed'))}}
+ if(dcOn){try{const p=quoteEmbed(id);if(p)await sendDiscord(discordDevis(),p)}catch(e){errors.push('discord: '+((e as Error).message||'failed'))}}
  return errors.length?{ok:false,error:errors.join('; ')}:{ok:true};
 }
 
