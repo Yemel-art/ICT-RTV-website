@@ -38,7 +38,10 @@
 
 ## Administration in brief
 
-Six areas: **Tableau de bord**, **Rédaction**, **Médiathèque**, **Pages du site**, **Demandes**, **Réglages**.
+Eight areas: **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
+
+- **Tâches & projets** (Tasks & projects): projects and productions by desk (editorial, video, design, communication), tasks as a Kanban board or a list (status, priority, assignee, due date, labels, Google Drive link), checklists and work comments. The direction creates, edits and archives projects; the whole team manages tasks.
+- **Équipe** (Team): directory by desk, role and Discord account; everyone edits their own profile, the direction can edit all members.
 
 - **Rédaction**: articles, events, podcasts, team, programmes, shows and statistics, with drafts, validation and history.
 - **Médiathèque**: optimised images, folders, tags and reuse of photos across the site.

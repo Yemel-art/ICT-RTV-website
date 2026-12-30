@@ -38,8 +38,10 @@
 
 ## Administration en bref
 
-Six espaces : **Tableau de bord**, **Rédaction**, **Médiathèque**, **Pages du site**, **Demandes**, **Réglages**.
+Huit espaces : **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
 
+- **Tâches & projets** : projets et productions par pôle (rédaction, vidéo, design, communication), tâches en Kanban ou en liste (statut, priorité, assigné, échéance, étiquettes, lien Google Drive), checklist et commentaires de travail. La direction crée, modifie et archive les projets ; toute l’équipe gère les tâches.
+- **Équipe** : annuaire par pôle, fonction et compte Discord ; chacun modifie son propre profil, la direction peut modifier celui de tous les membres.
 - **Rédaction** : articles, événements, podcasts, équipe, programmes, émissions et statistiques, avec brouillons, validation et historique.
 - **Médiathèque** : images optimisées, dossiers, tags et réutilisation des photos sur tout le site.
 - **Pages du site** : état des textes et photos de chaque page, avec accès direct aux formulaires.

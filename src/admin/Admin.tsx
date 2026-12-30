@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';import {CFG} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Account from './Account';import Policy from './Policy';import Dashboard from './Dashboard';import Redaction from './Redaction';import Media from './Media';import Pages from './Pages';import Requests from './Requests';import SearchPalette,{type Pick} from './SearchPalette';import {Pw,KeyBox} from './Pw';
+import {useCallback,useEffect,useState} from 'react';import {CFG} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Account from './Account';import Policy from './Policy';import Dashboard from './Dashboard';import Redaction from './Redaction';import Media from './Media';import Tasks from './Tasks';import Team from './Team';import Pages from './Pages';import Requests from './Requests';import SearchPalette,{type Pick} from './SearchPalette';import {Pw,KeyBox} from './Pw';
 type Status='pending'|'reviewed'|'completed';
 type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];service?:string;budget?:string;contact_method?:string;message:string;status:Status;created_at:string};
 type M={id:number;name:string;email:string;subject:string;message:string;created_at:string;handled_at?:string|null};
@@ -41,7 +41,7 @@ return(<main className="page"><h1>Mot de passe oublié</h1>
 /* Nouvelle coquille (lot 1): 6 entrées (Tableau de bord, Rédaction, Médiathèque, Pages du site, Demandes, Réglages),
    recherche globale (Ctrl/Cmd+K), barre inférieure sur mobile, et carte de compte en bas de la barre latérale.
    Le stagiaire ne voit que Tableau de bord, Rédaction, Médiathèque et Mon compte ; les droits sont aussi vérifiés côté serveur. */
-const TITLES:Record<string,string>={dashboard:'Tableau de bord',redaction:'Rédaction',media:'Médiathèque',pages:'Pages du site',slots:'Photos et vidéos du site',requests:'Demandes',settings:'Réglages',account:'Mon compte'};
+const TITLES:Record<string,string>={dashboard:'Tableau de bord',tasks:'Tâches & projets',team:'Équipe',redaction:'Rédaction',media:'Médiathèque',pages:'Pages du site',slots:'Photos et vidéos du site',requests:'Demandes',settings:'Réglages',account:'Mon compte'};
 const SETTINGS_TABS:[string,string][]=[['s','Coordonnées et réseaux'],['pe','Politique éditoriale'],['cr','Créatifs (textes)'],['p','Tarifs'],['pt','Partenaires']];
 const initials=(n:string)=>n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 function Panel({onOut}:{onIn?:void;onOut:()=>void}){
@@ -52,7 +52,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
  useEffect(()=>{api('/api/admin/me').then(setMe).catch(x=>{if((x as Error).message==='401')onOut()})},[onOut]);
  const role=me?.role||'intern',isAdminRole=role==='admin';
  useEffect(()=>{if(!me)return;fetch('/api/admin/overview',{headers:{'X-Requested-With':'ict-admin'}}).then(r=>r.ok?r.json():null).then(o=>{if(o)setBadge({pending:(o.pending||[]).length,requests:isAdminRole?(o.quotes?.pending||0)+(o.messages?.unhandled||0):0,slotsMissing:isAdminRole?Math.max(0,(o.slots?.used||0)-(o.slots?.filled||0)):0})}).catch(()=>{})},[tab,me,isAdminRole]);
- useEffect(()=>{if(!me)return;const allowed=isAdminRole?['dashboard','redaction','media','pages','slots','requests','settings','account']:['dashboard','redaction','media','account'];if(!allowed.includes(tab))setTab('dashboard')},[me,tab,isAdminRole]);
+ useEffect(()=>{if(!me)return;const allowed=isAdminRole?['dashboard','tasks','team','redaction','media','pages','slots','requests','settings','account']:['dashboard','tasks','team','redaction','media','account'];if(!allowed.includes(tab))setTab('dashboard')},[me,tab,isAdminRole]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSearchOpen(o=>!o)}};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
  const logout=async()=>{try{await api('/api/admin/logout','POST')}catch{}onOut()};
  const go=(t:string,opts?:{slotId?:string})=>{
@@ -65,6 +65,8 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
   if(t==='settings'){if(isAdminRole){setSettingsSub('s');setTab('settings')}return}
   if(t==='requests'){if(isAdminRole){setRequestsSub('quotes');setTab('requests')}return}
   if(t==='redaction'){setTab('redaction');return}
+  if(t==='tasks'){setTab('tasks');return}
+  if(t==='team'){setTab('team');return}
   if(t==='q'){if(isAdminRole){setRequestsSub('quotes');setTab('requests')}return}
   if(t==='m'){if(isAdminRole){setRequestsSub('messages');setTab('requests')}return}
   if(['s','pe','cr','p','pt'].includes(t)){if(isAdminRole){setSettingsSub(t);setTab('settings')}return}
@@ -78,7 +80,8 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
   else if(p.kind==='quote'){setRequestsSub('quotes');setReqTarget({sub:'quotes',stamp:Date.now()});setTab('requests')}
   else if(p.kind==='message'){setRequestsSub('messages');setReqTarget({sub:'messages',stamp:Date.now()});setTab('requests')}
  };
- const navMain:([string,string,string?])[]=[['dashboard','Tableau de bord'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['media','Médiathèque'],...(isAdminRole?[['pages','Pages du site'],['requests','Demandes',badge.requests?String(badge.requests):undefined],['settings','Réglages']] as [string,string,string?][]:[])];
+ const navMain:([string,string,string?])[]=[['dashboard','Tableau de bord'],['tasks','Tâches & projets'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['media','Médiathèque'],['team','Équipe'],...(isAdminRole?[['pages','Pages du site'],['requests','Demandes',badge.requests?String(badge.requests):undefined],['settings','Réglages']] as [string,string,string?][]:[])];
+  const navBottom:([string,string,string?])[]=[['dashboard','Tableau'],['tasks','Tâches'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['media','Médias']];
  const active=(k:string)=>tab===k||(k==='pages'&&tab==='slots');
  return(<div className="adm-shell adm">
   <aside className="adm-side">
@@ -104,6 +107,8 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
     {!isAdminRole&&me&&tab==='dashboard'&&<p className="note">Compte stagiaire : vous pouvez rédiger vos brouillons, envoyer des images et demander leur publication. La publication, les réglages, les demandes et les comptes sont réservés à l’administrateur principal.</p>}
     {err&&<p className="err" role="alert">{err}</p>}
     {tab==='dashboard'&&<Dashboard me={me} onTab={go}/>}
+    {tab==='tasks'&&<Tasks me={me}/>}
+    {tab==='team'&&<Team me={me}/>}
     {tab==='redaction'&&<Redaction role={role} uid={me?.id??null} target={redTarget}/>}
     {tab==='media'&&<Media role={role} target={mediaTarget} onOpen={o=>{if(o.kind==='item'){setRedTarget({type:o.type,q:'',stamp:Date.now()});setTab('redaction')}else if(o.kind==='slot'){setPageTarget({key:o.page,stamp:Date.now()});setTab('pages')}else{setSettingsSub(o.tab);setTab('settings')}}}/>}
     {isAdminRole&&tab==='pages'&&<Pages onTab={go} target={pageTarget}/>}
@@ -114,16 +119,17 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
       <div className="tabs" role="tablist" aria-label="Rubriques des réglages">{SETTINGS_TABS.map(([k,l])=><button key={k} role="tab" aria-selected={settingsSub===k} aria-pressed={settingsSub===k} onClick={()=>setSettingsSub(k)}>{l}</button>)}<button type="button" role="tab" aria-selected={false} onClick={()=>setTab('account')}>Comptes ↗</button></div>
       {settingsSub==='s'&&<Settings/>}{settingsSub==='pe'&&<Policy/>}{settingsSub==='cr'&&<Creatives/>}{settingsSub==='p'&&<Prices/>}{settingsSub==='pt'&&<Partners/>}
      </div>}
-    {tab==='account'&&<Account onOut={onOut} onKey={()=>setNoKey(false)}/>}
+    {tab==='account'&&<Account onOut={onOut} onKey={()=>setNoKey(false)} onTeam={()=>setTab('team')}/>}
    </main>
   </div>
   <nav className="adm-bottom" aria-label="Navigation mobile">
-   {navMain.slice(0,4).map(([k,l,n])=><button key={k} type="button" aria-current={active(k)?'page':undefined} onClick={()=>go(k)}><span>{l==='Tableau de bord'?'Tableau':l==='Médiathèque'?'Médias':l==='Pages du site'?'Pages':l}</span>{n&&<span className="cnt is-due">{n}</span>}</button>)}
+   {navBottom.map(([k,l,n])=><button key={k} type="button" aria-current={active(k)?'page':undefined} onClick={()=>go(k)}><span>{l}</span>{n&&<span className="cnt is-due">{n}</span>}</button>)}
    {!isAdminRole&&<button type="button" aria-current={tab==='account'?'page':undefined} onClick={()=>go('account')}><span>Compte</span></button>}
    <button type="button" onClick={()=>setMore(true)}><span>Plus</span></button>
   </nav>
   {more&&<div className="search-ov" onMouseDown={e=>{if(e.target===e.currentTarget)setMore(false)}}><div className="adm-more" role="dialog" aria-modal="true" aria-label="Plus de rubriques"><header><strong>Plus</strong><button type="button" className="btn line" onClick={()=>setMore(false)}>Fermer</button></header>
-   {isAdminRole&&<><button type="button" className="btn line" onClick={()=>go('requests')}>Demandes</button><button type="button" className="btn line" onClick={()=>go('settings')}>Réglages</button></>}
+   <button type="button" className="btn line" onClick={()=>go('team')}>Équipe</button>
+   {isAdminRole&&<><button type="button" className="btn line" onClick={()=>go('pages')}>Pages du site</button><button type="button" className="btn line" onClick={()=>go('requests')}>Demandes</button><button type="button" className="btn line" onClick={()=>go('settings')}>Réglages</button></>}
    <button type="button" className="btn line" onClick={()=>go('account')}>Mon compte</button><a className="btn line" href="/fr" target="_blank" rel="noreferrer">Voir le site ↗</a><button type="button" className="btn line" onClick={logout}>Se déconnecter</button></div></div>}
   <SearchPalette open={searchOpen} onClose={()=>setSearchOpen(false)} onPick={onPick}/>
  </div>)}

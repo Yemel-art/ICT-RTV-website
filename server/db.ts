@@ -58,6 +58,8 @@ migrate('l4_workflow',()=>{
  db.prepare("UPDATE items SET created_by=COALESCE(created_by,?)").run(owner);
  db.prepare("UPDATE items SET updated_by=COALESCE(updated_by,created_by)").run();
 });
+/* ---- Intranet équipe (v1.5) : profils (pôle, fonction, Discord) ; les tables projets/tâches viennent de schema.sql. ---- */
+addCols('admin_users',[['pole','TEXT'],['job_title','TEXT'],['discord_user_id','TEXT'],['discord_username','TEXT']]);
 /* Existing media files belong to no intern (only admin can edit their metadata until reassigned). */
 
 /* ---- Lot 2 (médiathèque unique) : dossiers, tags, usages, empreintes ---- */

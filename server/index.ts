@@ -6,6 +6,7 @@ import {ytId} from '../src/yt';
 import {sanitizeNewsBodies} from '../src/lib/sanitize';
 import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
 import {validateItemForPublish} from './workflow';import {sendNotification,sendTestEmail} from './notify';
+import {registerTeam} from './team';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
@@ -156,6 +157,8 @@ app.delete('/api/admin/admins/:id',async(req,reply)=>{if(!requireAdmin(req,reply
  if(id===u.id)return reply.code(400).send({error:'self'});if(t.role==='admin'&&otherAdmins(id)===0)return reply.code(409).send({error:'last_admin'});
  const ok=db.prepare('DELETE FROM admin_users WHERE id=?').run(id).changes===1;logActivity(userOf(req),'account.deleted','admin_user',id,t.email,null);return {ok}});
 
+/* ---- Espace équipe (v1.5) : annuaire/pôles, projets & productions, tâches (Kanban/liste). ---- */
+registerTeam(app);
 /* Quotes and contact messages: main administrator only. */
 app.get('/api/admin/quotes',async(req,reply)=>{if(!requireAdmin(req,reply))return;return (db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).map(r=>({...r,services:JSON.parse(r.services)}))});
 app.patch('/api/admin/quotes/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const st=S((req.body as any)?.status,20);
@@ -673,12 +676,17 @@ app.get('/api/admin/overview',async(req)=>{
   .map(r=>({id:r.id,slug:r.slug,label:itemLabel('news',safeParse(r.data)),views:Number(r.views||0)}));
  const newsFlags=db.prepare("SELECT COALESCE(SUM(CASE WHEN json_extract(live_data,'$.featured')=1 THEN 1 ELSE 0 END),0) featured,COALESCE(SUM(CASE WHEN json_extract(live_data,'$.photo')=1 THEN 1 ELSE 0 END),0) photo FROM items WHERE type='news' AND live_at IS NOT NULL").get() as any;
  const news={featured:Number(newsFlags?.featured||0),photo:Number(newsFlags?.photo||0),views:newsTop.reduce((s,x)=>s+x.views,0),top:newsTop.filter(x=>x.views>0).slice(0,4)};
+ /* Espace équipe (v1.5) : mes tâches ouvertes + projets actifs, pour les cartes du tableau de bord. */
+ const todayD=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Douala'}).format(new Date());
+ const myTaskRows=db.prepare("SELECT id,title,status,priority,due_date FROM tasks WHERE assignee_id=? AND status<>'done' ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,due_date ASC,id DESC LIMIT 6").all(u.id) as any[];
+ const myTasks={open:Number((db.prepare("SELECT COUNT(*) n FROM tasks WHERE assignee_id=? AND status<>'done'").get(u.id) as any)?.n||0),list:myTaskRows.map(r=>({id:r.id,title:r.title,status:r.status,priority:r.priority,dueDate:r.due_date||null,overdue:!!r.due_date&&r.due_date<todayD}))};
+ const projectsActive=Number((db.prepare("SELECT COUNT(*) n FROM projects WHERE status='active'").get() as any)?.n||0);
  return {role:u.role,quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
   messages:{total:ms.length,unhandled:ms.filter(m=>!m.handled_at).length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at,handled:!!m.handled_at}))},
   items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},slotsByPage,
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:admin?Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k]):[]},
-  pending,activity:act,drafts,media,news}});
+  pending,activity:act,drafts,media,news,tasks:myTasks,projects:{active:projectsActive}}});
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));

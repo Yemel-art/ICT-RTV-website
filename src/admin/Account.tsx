@@ -7,12 +7,12 @@ const call=async(u:string,m:string,b?:object)=>{const r=await fetch(u,{method:m,
 const MSG:Record<string,string>={current:'Mot de passe actuel incorrect.',password:'Le mot de passe doit faire au moins 10 caractères.',email:'Adresse e-mail invalide.',taken:'Cette adresse est déjà utilisée par un compte.',self:'Vous ne pouvez pas supprimer votre propre compte.',last_admin:'Le dernier administrateur principal ne peut être ni supprimé ni rétrogradé.',forbidden:'Action réservée à l’administrateur principal.','429':'Trop de tentatives. Réessayez dans une minute.'};
 const why=(x:unknown)=>MSG[(x as Error).message]||'Action impossible. Réessayez.';
 function Card({title,children}:{title:string;children:React.ReactNode}){return <section className="acc-card"><h3>{title}</h3>{children}</section>}
-export default function Account({onOut,onKey}:{onOut:()=>void;onKey:()=>void}){const [a,setA]=useState<Acc|null>(null),[err,setErr]=useState('');
+export default function Account({onOut,onKey,onTeam}:{onOut:()=>void;onKey:()=>void;onTeam?:()=>void}){const [a,setA]=useState<Acc|null>(null),[err,setErr]=useState('');
 const load=useCallback(()=>call('/api/admin/account','GET').then(setA).catch(x=>(x as Error).message==='unauthorized'?onOut():setErr('Chargement impossible.')),[onOut]);
 useEffect(()=>{load()},[load]);
 if(!a)return <p className="note">{err||'Chargement…'}</p>;
 return(<div className="acc"><h2>Mon compte</h2><p className="note">Connecté en tant que <strong>{a.email}</strong> ({a.role==='admin'?'administrateur principal':'stagiaire'}). Chaque changement demande votre mot de passe actuel. Aucun service extérieur (Google, e-mail) n’est utilisé.</p>
-<PwChange onDone={load}/><KeyCard a={a} onDone={()=>{onKey();load()}}/><EmailChange a={a} onDone={load}/>{a.role==='admin'&&a.admins&&<Admins a={a} admins={a.admins} onDone={load}/>}
+{onTeam&&<Card title="Profil dans l’équipe"><p className="note">Pôle, fonction, pseudo et identifiant Discord se règlent dans la page Équipe. Votre adresse e-mail, votre mot de passe et votre rôle restent ici.</p><button type="button" className="btn line" onClick={onTeam}>Ouvrir mon profil d’équipe</button></Card>}<PwChange onDone={load}/><KeyCard a={a} onDone={()=>{onKey();load()}}/><EmailChange a={a} onDone={load}/>{a.role==='admin'&&a.admins&&<Admins a={a} admins={a.admins} onDone={load}/>}
 <Card title="Appareils connectés"><p>{a.sessions>1?`Votre compte est ouvert sur ${a.sessions} navigateurs ou appareils (celui-ci compris).`:'Votre compte n’est ouvert que sur ce navigateur.'} Une session dure 8 heures.</p>
 <Others n={a.sessions} onDone={load}/></Card></div>)}
 function PwChange({onDone}:{onDone:()=>void}){const [c,setC]=useState(''),[p,setP]=useState(''),[p2,setP2]=useState(''),[msg,setMsg]=useState(''),[err,setErr]=useState(''),[busy,setBusy]=useState(false);

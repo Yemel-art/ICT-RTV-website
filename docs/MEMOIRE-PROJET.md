@@ -66,6 +66,18 @@ Journal de bord de tout ce qui a été fait, des décisions prises et de ce qui 
   - Testé en prod : log `notification sent` sur un message de contact réel ; message de test supprimé ensuite ; sauvegarde `~/backups/ict-prod-20261229-191354-before-notify-cleanup.db`.
 - WhatsApp (CallMeBot) non configuré pour l’instant.
 
+### 6. Espace équipe — projets, productions et tâches (v1.5, 30 décembre 2026)
+- **Base** : nouvelles tables `projects`, `tasks`, `task_comments`, `task_checklist` (dans `server/schema.sql`, créées avec `IF NOT EXISTS`) ; colonnes `pole`, `job_title`, `discord_user_id`, `discord_username` ajoutées à `admin_users` (`server/db.ts`, migration idempotente au démarrage). Les rôles restent `admin` (Direction) / `intern` (membre).
+- **Serveur** : `server/team.ts`, enregistré dans `server/index.ts` (`registerTeam(app)`), routes sous `/api/admin/team`, `/api/admin/projects`, `/api/admin/tasks` (session + CSRF vérifiés par le preHandler existant, contrôles de rôle internes).
+  - Projets : création/modification/archivage/restauration/suppression réservés à la Direction ; tâches, checklist et commentaires ouverts à toute l’équipe ; suppression d’une tâche par son créateur ou la Direction ; profil personnel modifiable par chacun, fiches des autres par la Direction.
+  - Garde-fous : dates AAAA-MM-JJ valides, liens http(s) uniquement, identifiant Discord numérique, projets archivés exclus des listes et interdits pour les nouvelles tâches, slug unique, fiche projet supprimée → tâches conservées sans projet.
+  - `/api/admin/overview` renvoie en plus `tasks` (mes tâches ouvertes) et `projects.active` pour le tableau de bord.
+- **Interface** : `src/admin/Tasks.tsx` (onglets Tâches / Projets & productions, Kanban avec glisser-déposer + sélecteur de statut, liste, filtres, tiroir de tâche avec checklist et commentaires, modale projet), `src/admin/Team.tsx` (mon profil + annuaire par pôle), `src/admin/teamShared.ts`, styles `src/styles/team.css` (importé dans `src/main.tsx`).
+  - `src/admin/Admin.tsx` : entrées **Tâches & projets** et **Équipe** pour tous (direction et membres) ; barre mobile (Tableau, Tâches, Rédaction, Médias) et menu « Plus » (Équipe, Pages du site, Demandes, Réglages, Compte).
+  - `src/admin/Dashboard.tsx` : carte « Mes tâches » + nombre de projets actifs. `src/admin/Account.tsx` : carte « Profil dans l’équipe ».
+- **Tests locaux (base de démo copiée dans un dossier temporaire, port 3001)** : 63 contrôles API (droits admin/membre, validations, statuts, checklist, commentaires, archivage, réordonnancement) et 32 contrôles d’interface Playwright (bureau et mobile) réussis. Seul échec attendu : le 401 de `/api/admin/me` avant connexion.
+- **Non inclus dans cette version** : présence façon GitHub, activités déclarées, rapports, Discord (lots 3–4, prévus en v1.6).
+
 ## Exploitation : déploiement et sauvegardes
 
 - **Déploiement automatique** : un `git push` sur `main` est détecté par le cron `ict-auto-deploy.py` (toutes les minutes) qui appelle l’API cPanel `WebApp/redeploy` et reconstruit/redémarre le conteneur.
@@ -89,6 +101,10 @@ Journal de bord de tout ce qui a été fait, des décisions prises et de ce qui 
 4. **WhatsApp notifications** (optionnel) : créer une clé CallMeBot et ajouter `CALLMEBOT_PHONE` / `CALLMEBOT_APIKEY` dans les variables cPanel.
 5. **Releases** : ajouter chaque nouvelle version en haut de `RELEASES.md`, créer la release GitHub (tag `vX.Y.Z`) et partager le message WhatsApp correspondant.
 6. **Sécurité** : le mot de passe de la boîte `notification@ictuniversity.tv` a circulé dans une conversation ; envisager de le changer dans cPanel et de mettre à jour `SMTP_PASS`.
+7. **Espace équipe — v1.6 (présence + Discord)** : lots 3–4 du plan `E:\Cerveau Copilot\Média\ICT.RTV - Espace équipe interne (projet).md` :
+   - présence façon GitHub (table `contributions`, `addContribution()` sur les routes contenus/médias/tâches, rattrapage historique, heatmap, export CSV) ;
+   - activités déclarées et rapports (présence active / régularité / productivité séparées) ;
+   - Discord via webhooks gratuits (`server/discord.ts`, forum `#projets` / `#articles`, `#publications`, réglages admin + bouton test) — attendre que Jonathan crée les webhooks.
 
 ## Documents de référence
 

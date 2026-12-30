@@ -1,5 +1,5 @@
 -- SQLite (portable to MySQL/Postgres). Translatable text lives in `translations`.
-CREATE TABLE admin_users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,recovery_hash TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,role TEXT NOT NULL DEFAULT 'admin' CHECK(role IN ('admin','intern')),display_name TEXT);
+CREATE TABLE admin_users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,recovery_hash TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,role TEXT NOT NULL DEFAULT 'admin' CHECK(role IN ('admin','intern')),display_name TEXT,pole TEXT,job_title TEXT,discord_user_id TEXT,discord_username TEXT);
 CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT);                       -- site name, contact, social URLs
 CREATE TABLE media_assets(id INTEGER PRIMARY KEY,kind TEXT CHECK(kind IN('image','video','audio')),path TEXT,youtube_id TEXT,thumb_path TEXT,credit TEXT,source_url TEXT,licence TEXT,is_placeholder INTEGER DEFAULT 1,bytes INTEGER,width INTEGER,height INTEGER,duration_ms INTEGER,mime TEXT,sha256_stored TEXT,clean_version INTEGER NOT NULL DEFAULT 0,cleaned_at TEXT,title TEXT,alt_fr TEXT,alt_en TEXT,uploaded_by INTEGER,created_at TEXT,folder_id INTEGER,sha256_original TEXT,original_name TEXT);
 CREATE TABLE media_slots(slot_id TEXT PRIMARY KEY,page TEXT,aspect TEXT,asset_id INTEGER REFERENCES media_assets(id));
@@ -30,3 +30,14 @@ CREATE INDEX i_activity_created ON activity_log(created_at);
 CREATE TABLE schema_migrations(version TEXT PRIMARY KEY,applied_at TEXT NOT NULL);
 -- Public article view counters (used by « Les plus lus » on the Actualités page; never stored in items.data).
 CREATE TABLE news_views(item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,views INTEGER NOT NULL DEFAULT 0,updated_at TEXT);
+-- Intranet équipe (v1.5): projets, productions et tâches. Les comptes restent admin_users (admin = Direction, intern = membre).
+CREATE TABLE projects(id INTEGER PRIMARY KEY,name TEXT NOT NULL,slug TEXT UNIQUE NOT NULL,client TEXT,category TEXT NOT NULL DEFAULT 'autre' CHECK(category IN ('redaction','video','design','communication','autre')),description TEXT,status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','paused','archived')),owner_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,due_date TEXT,drive_url TEXT,discord_thread_id TEXT,created_by INTEGER,archived_at TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE INDEX i_projects_status ON projects(status);
+CREATE TABLE tasks(id INTEGER PRIMARY KEY,project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,title TEXT NOT NULL,description TEXT,category TEXT NOT NULL DEFAULT 'autre' CHECK(category IN ('redaction','video','design','communication','autre')),status TEXT NOT NULL DEFAULT 'todo' CHECK(status IN ('todo','doing','review','done')),priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high','urgent')),assignee_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,due_date TEXT,position INTEGER NOT NULL DEFAULT 0,labels TEXT,drive_url TEXT,created_by INTEGER,completed_at TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE INDEX i_tasks_project ON tasks(project_id);
+CREATE INDEX i_tasks_status ON tasks(status);
+CREATE INDEX i_tasks_assignee ON tasks(assignee_id);
+CREATE TABLE task_comments(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,user_id INTEGER,body TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE INDEX i_task_comments_task ON task_comments(task_id,created_at);
+CREATE TABLE task_checklist(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,title TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0,position INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+CREATE INDEX i_task_checklist_task ON task_checklist(task_id,position);

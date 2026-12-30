@@ -4,6 +4,17 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
+## v1.5 — Espace équipe : projets, productions et tâches (30 décembre 2026)
+
+L’administration accueille un nouvel espace de travail pour l’équipe :
+
+- **Tâches & projets** : projets et productions classés par pôle (rédaction, vidéo, design, communication), tâches en **Kanban** (À faire / En cours / À relire / Terminé) ou en **liste**, avec priorité, assigné, échéance, étiquettes, lien Google Drive, checklist et commentaires de travail. La direction crée, modifie et archive les projets ; toute l’équipe gère les tâches.
+- **Équipe** : annuaire par pôle, fonction et compte Discord. Chacun complète son profil ; la direction peut modifier les fiches.
+- **Tableau de bord** : nouvelle carte « Mes tâches » (tâches assignées en cours et en retard).
+- **Mon compte** : accès direct au profil d’équipe.
+
+Les comptes, la sécurité et les sauvegardes restent les mêmes ; la base SQLite est migrée automatiquement au démarrage.
+
 ## v1.4 — Indexation : pages vides exclues, liens EN corrigés (29 décembre 2026)
 
 Les pages de rubrique encore vides (Radio, Émissions, Événements, Podcasts, News EN, page Musique, auteur sans article EN) restent accessibles mais passent en `noindex` et sortent du sitemap tant qu’elles n’ont pas de contenu publié. Les liens vers un article/événement/émission non traduit en anglais redirigent vers la liste EN au lieu d’une 404, et `/index.html` redirige vers l’accueil.

@@ -14,7 +14,10 @@ type Ov={
  drafts:{id:number;type:string;slug:string;status:string;label:string;updated_at:string|null}[];
  media:{total:number;missingAlt:number;uncleaned:number};
  news:{featured:number;photo:number;views:number;top:{id:number;slug:string;label:string;views:number}[]};
+ tasks:{open:number;list:{id:number;title:string;status:string;priority:string;dueDate:string|null;overdue:boolean}[]};
+ projects:{active:number};
 };
+const TST:Record<string,string>={todo:'À faire',doing:'En cours',review:'À relire',done:'Terminé'};
 const H={'X-Requested-With':'ict-admin'};
 const ST:Record<Status,string>={pending:'En attente',reviewed:'Examinée',completed:'Terminée'};
 const CATS=CFG as Record<string,{label:string}>;
@@ -38,6 +41,12 @@ export default function Dashboard({me,onTab}:{me:{displayName:string;role:'admin
   <section className="dash-card dash-main" aria-labelledby="dash-val">
    <header><h2 id="dash-val">À valider</h2><span className="cnt">{d.pending.length}</span></header>
    {d.pending.length?<ul className="dash-list">{d.pending.map(p=><li key={p.type+'-'+p.id}><div><strong>{p.label}</strong><span className="note">{CATS[p.type]?.label||p.type} · {p.author} · {dt(p.submitted_at)}</span></div><button type="button" className="btn line" onClick={()=>onTab(p.type)}>Relire</button></li>)}</ul>:<p className="note">{admin?'Aucun contenu en attente de validation.':'Aucun de vos contenus en attente de validation.'}</p>}
+  </section>
+  <section className="dash-card" aria-labelledby="dash-tasks">
+   <header><h2 id="dash-tasks">Mes tâches</h2><span className="cnt">{d.tasks?.open||0}</span></header>
+   {d.tasks?.list?.length?<ul className="dash-list compact">{d.tasks.list.map(t=><li key={t.id}><div><strong>{t.title}</strong><span className="note">{TST[t.status]||t.status}{t.dueDate?` · échéance ${t.dueDate.split('-').reverse().join('/')}`:''}</span></div>{t.overdue&&<span className="tag pending">En retard</span>}</li>)}</ul>:<p className="note">Aucune tâche assignée en cours.</p>}
+   <div className="acts"><button type="button" className="btn line" onClick={()=>onTab('tasks')}>Ouvrir mes tâches</button></div>
+   <p className="note">{d.projects?.active||0} projet{d.projects?.active>1?'s':''} actif{d.projects?.active>1?'s':''} dans l’équipe.</p>
   </section>
   {admin&&<section className="dash-card" aria-labelledby="dash-req">
    <header><h2 id="dash-req">Demandes en attente</h2><span className="cnt">{d.quotes.pending+(d.messages.unhandled||0)}</span></header>
