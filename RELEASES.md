@@ -4,6 +4,17 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
+## v1.6.2 — Site plus léger : images adaptées à l’écran et fichiers anciens ré-optimisés (30 décembre 2026)
+
+Optimisation de vitesse, sans changement visible pour les visiteurs :
+
+- **Images adaptées à l’écran** : les grandes photos sont désormais proposées en plusieurs versions (miniature 800 px pour téléphone, 1 280 px et 1 920 px maximum pour ordinateur), et le navigateur télécharge seulement celle qui correspond à son écran. La photo d’accueil passe par exemple de 221 Ko à 61 Ko (tablette/ordinateur portable) ou 116 Ko (grand écran). Le préchargement de la grande image d’accueil tient compte de ces versions.
+- **Envois futurs plafonnés** : toute nouvelle photo est ramenée à 1 920 px maximum (au lieu de 12 000 px) avec création automatique de la version 1 280 px. Les images importées depuis le téléphone ne pèsent plus 5–10 Mo.
+- **Médiathèque allégée** : les 45 images déjà en ligne ont été ré-encodées si besoin (1 920 px maximum, versions 1 280 px créées). Le poids total des images stockées passe d’environ 35 Mo à 5,3 Mo, sans changer leurs adresses ni leurs légendes.
+- **CSS de l’administration séparé** : les styles de l’administration ne sont plus envoyés aux visiteurs du site public (fichier séparé chargé uniquement sur `/admin`).
+
+Aucune base de données perdue : sauvegarde avant intervention dans `~/backups/` (base et dossier `uploads`).
+
 ## v1.6.1 — Envoi de photos simplifié dans l’administration (30 décembre 2026)
 
 Toutes les images de l’administration s’envoient maintenant directement depuis l’ordinateur, sans passer d’abord par la médiathèque :
