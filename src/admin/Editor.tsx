@@ -96,7 +96,7 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
  const saveRef=useRef(saveDraft);saveRef.current=saveDraft;
  useEffect(()=>{if(!dirty||conflict)return;if(isNew&&!idRef.current&&!String(data.title?.fr||'').trim())return;const t=setTimeout(async()=>{
   if(conflict)return;setSaveState('saving');const d=buildData();
-  try{const body:any={data:d,date,mediaId:media?.id??null};if(idRef.current)body.rev=revRef.current;
+  try{const body:any={data:d,date,mediaId:media?.id??null,autosave:true};if(idRef.current)body.rev=revRef.current;
    const r=await fetch(idRef.current?`/api/admin/items/news/${idRef.current}`:'/api/admin/items/news',{method:idRef.current?'PUT':'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
    if(r.status===409){setConflict(true);setSaveState('conflict');setErr('Conflit de version : ce contenu a été modifié ailleurs. Rechargez la liste sans écraser.');return}
    if(!r.ok){if(j.error==='missing'&&j.fields)setMissing(j.fields);setErr(j.message||'Enregistrement automatique impossible.');setSaveState('error');return}

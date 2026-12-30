@@ -38,9 +38,11 @@
 
 ## Administration en bref
 
-Huit espaces : **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
+Dix espaces : **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Présence**, **Rapports**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
 
 - **Tâches & projets** : projets et productions par pôle (rédaction, vidéo, design, communication), tâches en Kanban ou en liste (statut, priorité, assigné, échéance, étiquettes, lien Google Drive), checklist et commentaires de travail. La direction crée, modifie et archive les projets ; toute l’équipe gère les tâches.
+- **Présence** : calendrier d’activité façon GitHub (53 semaines), statut du jour, déclaration d’activités hors ligne (enquête, interview, tournage, montage, graphisme, recherche, réunion, autre), dernières contributions. L’export CSV et le recalcul de l’historique sont réservés à la direction.
+- **Rapports** : trois indicateurs séparés sur 7 ou 30 jours — présence active, régularité, productivité — sans note globale. Le jour est le jour local Africa/Douala ; l’enregistrement automatique des brouillons n’est pas compté.
 - **Équipe** : annuaire par pôle, fonction et compte Discord ; chacun modifie son propre profil, la direction peut modifier celui de tous les membres.
 - **Rédaction** : articles, événements, podcasts, équipe, programmes, émissions et statistiques, avec brouillons, validation et historique.
 - **Médiathèque** : images optimisées, dossiers, tags et réutilisation des photos sur tout le site.

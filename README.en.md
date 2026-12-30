@@ -38,9 +38,11 @@
 
 ## Administration in brief
 
-Eight areas: **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
+Ten areas: **Tableau de bord**, **Tâches & projets**, **Rédaction**, **Présence**, **Rapports**, **Médiathèque**, **Équipe**, **Pages du site**, **Demandes**, **Réglages**.
 
 - **Tâches & projets** (Tasks & projects): projects and productions by desk (editorial, video, design, communication), tasks as a Kanban board or a list (status, priority, assignee, due date, labels, Google Drive link), checklists and work comments. The direction creates, edits and archives projects; the whole team manages tasks.
+- **Présence** (Presence): GitHub-style activity calendar (53 weeks), today’s status, declaration of offline activities (field reporting, interview, filming, editing, graphic design, research, meeting, other), recent contributions. CSV export and history recalculation are restricted to the direction.
+- **Rapports** (Reports): three separate indicators over 7 or 30 days — active presence, regularity, productivity — with no overall score. Days use the local Africa/Douala date; automatic draft saving is not counted.
 - **Équipe** (Team): directory by desk, role and Discord account; everyone edits their own profile, the direction can edit all members.
 
 - **Rédaction**: articles, events, podcasts, team, programmes, shows and statistics, with drafts, validation and history.

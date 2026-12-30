@@ -41,3 +41,9 @@ CREATE TABLE task_comments(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL REFER
 CREATE INDEX i_task_comments_task ON task_comments(task_id,created_at);
 CREATE TABLE task_checklist(id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,title TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0,position INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
 CREATE INDEX i_task_checklist_task ON task_checklist(task_id,position);
+-- Intranet équipe (v1.6, lot 3): présence façon GitHub (une ligne = une contribution réelle, jour local Africa/Douala) et activités déclarées hors ligne.
+CREATE TABLE contributions(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,type TEXT NOT NULL,source TEXT NOT NULL DEFAULT 'auto' CHECK(source IN ('auto','declare')),ref_type TEXT NOT NULL,ref_id INTEGER NOT NULL DEFAULT 0,weight INTEGER NOT NULL DEFAULT 1,day TEXT NOT NULL,label TEXT,created_at TEXT NOT NULL,UNIQUE(user_id,type,ref_type,ref_id,day));
+CREATE INDEX i_contributions_day ON contributions(day);
+CREATE INDEX i_contributions_user_day ON contributions(user_id,day);
+CREATE TABLE declared_activities(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,type TEXT NOT NULL CHECK(type IN ('enquete','interview','tournage','montage','graphisme','recherche','reunion','autre')),label TEXT NOT NULL,project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,note TEXT,day TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE INDEX i_declared_user_day ON declared_activities(user_id,day);

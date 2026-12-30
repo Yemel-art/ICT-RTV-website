@@ -7,6 +7,7 @@ import {sanitizeNewsBodies} from '../src/lib/sanitize';
 import {userOf,userById,displayName,isAdmin,requireAdmin,canViewItem,canEditItem,canSubmitItem,canDeleteItem,canHistoryItem,logActivity,logHistory,itemHistory,otherAdmins,nowIso,type User} from './authz';
 import {validateItemForPublish} from './workflow';import {sendNotification,sendTestEmail} from './notify';
 import {registerTeam} from './team';
+import {registerPresence,addContribution,presenceOverview} from './presence';
 import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 /* TRUST_PROXY: number of reverse proxies in front of the app (e.g. 1 for Nginx/Caddy on the same machine, true for a
    single trusted platform proxy). Without it req.ip is the proxy's address and rate limits would hit every visitor at once. */
@@ -159,6 +160,8 @@ app.delete('/api/admin/admins/:id',async(req,reply)=>{if(!requireAdmin(req,reply
 
 /* ---- Espace équipe (v1.5) : annuaire/pôles, projets & productions, tâches (Kanban/liste). ---- */
 registerTeam(app);
+/* ---- Présence, activités déclarées et rapports (v1.6, lot 3). ---- */
+registerPresence(app);
 /* Quotes and contact messages: main administrator only. */
 app.get('/api/admin/quotes',async(req,reply)=>{if(!requireAdmin(req,reply))return;return (db.prepare('SELECT * FROM quotes ORDER BY created_at DESC,id DESC').all() as any[]).map(r=>({...r,services:JSON.parse(r.services)}))});
 app.patch('/api/admin/quotes/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const st=S((req.body as any)?.status,20);
@@ -194,6 +197,7 @@ app.post('/api/admin/media',async(req,reply)=>{
   if(!input)return reply.code(400).send({error:'nofile',message:'Aucun fichier reçu.'});
   const res=await processUpload(input,credit,userOf(req)?.id??null,{originalName:origName});
   logActivity(userOf(req),res.duplicate?'media.duplicate':'media.uploaded','media',res.id,res.path,{kind:res.kind,bytes:res.bytes,duplicate:res.duplicate});
+  if(!res.duplicate)addContribution(userOf(req)?.id,'media_added','media',res.id,{label:res.path});
   return res;
  }catch(e:any){
   if(e instanceof UploadError)return reply.code(e.status).send({error:e.code,message:e.message});
@@ -392,7 +396,8 @@ app.post('/api/admin/items/:type',async(req,reply)=>{if(!okType(req,reply))retur
  const r=db.prepare("INSERT INTO items(type,slug,published,date,media_id,data,updated_at,status,live_data,live_media_id,live_date,live_at,created_by,updated_by,rev) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)").run(type,slug,wantPub?1:0,b.date,b.m,b.j,now,wantPub?'published':'draft',wantPub?b.j:null,wantPub?b.m:null,wantPub?b.date:null,wantPub?now:null,u.id,u.id);
  const id=Number(r.lastInsertRowid),lab=itemLabel(type,b.d);
  logHistory(id,u.id,'created',null,'draft',null);logActivity(u,'item.created',type,id,lab,null);
- if(wantPub){logHistory(id,u.id,'published','draft','published',null);logActivity(u,'item.published',type,id,lab,null)}
+ addContribution(u.id,'item_created',type,id,{at:now,label:lab});
+ if(wantPub){logHistory(id,u.id,'published','draft','published',null);logActivity(u,'item.published',type,id,lab,null);addContribution(u.id,'item_published',type,id,{at:now,label:lab})}
  rebuildMediaUsages();return {ok:true,id,slug,status:wantPub?'published':'draft',rev:0}});
 app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))return;const b=parse(req);if(!b)return reply.code(400).send({error:'invalid'});const p=req.params as any,u=userOf(req)!;
  const old=db.prepare(SEL_ADMIN+' WHERE i.id=? AND i.type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
@@ -409,6 +414,8 @@ app.put('/api/admin/items/:type/:id',async(req,reply)=>{if(!okType(req,reply))re
  const r=db.prepare('UPDATE items SET date=?,media_id=?,data=?,updated_at=?,status=?,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?').run(b.date,b.m,b.j,now,status,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  if(revising&&old.status==='published'){logHistory(old.id,u.id,'revised','published','draft',null);logActivity(u,'item.revised',p.type,old.id,itemLabel(p.type,b.d),{onlineUnchanged:true})}
+ /* Présence : une modification manuelle compte (1 pt par contenu et par jour) ; l'enregistrement automatique est ignoré. */
+ if((req.body as any)?.autosave!==true){logActivity(u,'item.updated',p.type,old.id,itemLabel(p.type,b.d),null);addContribution(u.id,'item_updated',p.type,old.id,{at:now,label:itemLabel(p.type,b.d)})}
  rebuildMediaUsages();return {ok:true,id:old.id,rev:old.rev+1,status,live:revising,live_at:old.live_at||null,hasRevision:revising&&status!=='published'}});
 app.post('/api/admin/items/:type/:id/submit',async(req,reply)=>{if(!okType(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
@@ -421,6 +428,7 @@ app.post('/api/admin/items/:type/:id/submit',async(req,reply)=>{if(!okType(req,r
  const r=db.prepare("UPDATE items SET status='pending',submitted_at=?,updated_at=?,updated_by=?,rev=rev+1,review_comment=NULL WHERE id=? AND type=? AND rev=?").run(now,now,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  logHistory(old.id,u.id,'submitted',old.status,'pending',null);logActivity(u,'item.submitted',p.type,old.id,itemLabel(p.type,data),null);
+ addContribution(u.id,'item_submitted',p.type,old.id,{at:now,label:itemLabel(p.type,data)});
  return {ok:true,id:old.id,status:'pending',rev:old.rev+1}});
 app.post('/api/admin/items/:type/:id/publish',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const old=db.prepare('SELECT * FROM items WHERE id=? AND type=?').get(p.id,p.type) as any;if(!old)return reply.code(404).send({error:'notfound'});
@@ -431,6 +439,8 @@ app.post('/api/admin/items/:type/:id/publish',async(req,reply)=>{if(!okType(req,
  const now=nowIso(),jdata=JSON.stringify(data),r=db.prepare("UPDATE items SET data=?,live_data=?,live_media_id=media_id,live_date=date,live_at=COALESCE(live_at,?),published=1,status='published',reviewed_by=?,reviewed_at=?,review_comment=NULL,updated_by=?,rev=rev+1 WHERE id=? AND type=? AND rev=?").run(jdata,jdata,now,u.id,now,u.id,p.id,p.type,old.rev);
  if(r.changes!==1)return reply.code(409).send({error:'conflict',rev:Number((db.prepare('SELECT rev FROM items WHERE id=?').get(p.id) as any)?.rev??0)});
  logHistory(old.id,u.id,'published',old.status,'published',null);logActivity(u,'item.published',p.type,old.id,itemLabel(p.type,data),{revision:!!old.live_at});
+ /* Publication créditée à l'auteur du contenu (created_by), même si c'est la direction qui valide. */
+ addContribution(old.created_by??u.id,'item_published',p.type,old.id,{at:now,label:itemLabel(p.type,data)});
  rebuildMediaUsages();return {ok:true,id:old.id,status:'published',rev:old.rev+1}});
 app.post('/api/admin/items/:type/:id/request-changes',async(req,reply)=>{if(!okType(req,reply))return;if(!requireAdmin(req,reply))return;const p=req.params as any,u=userOf(req)!;
  const b=(req.body??{}) as any,comment=S(b.comment,2000);if(!comment)return reply.code(400).send({error:'comment',message:'Un commentaire est obligatoire pour demander des corrections.'});
@@ -686,7 +696,7 @@ app.get('/api/admin/overview',async(req)=>{
   items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},slotsByPage,
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},
   settings:{missing:admin?Object.keys(PUBL).filter(k=>!st[k]).map(k=>PUBL[k]):[]},
-  pending,activity:act,drafts,media,news,tasks:myTasks,projects:{active:projectsActive}}});
+  pending,activity:act,drafts,media,news,tasks:myTasks,projects:{active:projectsActive},...presenceOverview(u.id)}});
 const seo=await import('./seo');
 app.get('/robots.txt',async(_q,reply)=>reply.type('text/plain').send(NOINDEX?`User-agent: *\nDisallow: /\n`:`User-agent: *\nAllow: /\nAllow: /assets/\nAllow: /uploads/\nDisallow: /admin\nDisallow: /api/\nSitemap: ${seo.SITE}/sitemap.xml\nSitemap: ${seo.SITE}/news-sitemap.xml\n`));
 app.get('/sitemap.xml',async(_q,reply)=>reply.type('application/xml').send(seo.sitemap()));

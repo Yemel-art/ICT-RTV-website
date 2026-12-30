@@ -4,7 +4,19 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
-## v1.5 — Espace équipe : projets, productions et tâches (30 décembre 2026)
+## v1.6 - Présence, activités déclarées et rapports (30 décembre 2026)
+
+Deux nouveaux espaces dans l’administration, réservés aux comptes de l’équipe :
+
+- **Présence** : calendrier d’activité façon GitHub (53 semaines), statut du jour (Actif / Activité déclarée / Inactif), dernières contributions, déclaration d’activités hors ligne (enquête, interview, tournage, montage, graphisme, recherche, réunion, autre — aujourd’hui ou jusqu’à 7 jours en arrière), export CSV et recalcul de l’historique réservés à la Direction.
+- **Rapports** : trois indicateurs volontairement séparés sur 7 ou 30 jours — présence active, régularité, productivité — sans note globale.
+- **Points d’activité** (jour local Africa/Douala ; un jour est actif dès qu’il porte au moins une contribution) : créer un contenu 1 pt, modifier un contenu 1 pt (une fois par contenu et par jour ; l’enregistrement automatique des brouillons n’est pas compté), envoyer à validation 2 pts, publier 3 pts (crédités à l’auteur du contenu), livrer une image 2 pts, terminer une tâche 2 pts, commenter une tâche 1 pt (3 par jour au maximum), activité déclarée 1 pt (2 par jour au maximum ; les suivantes restent enregistrées et visibles par la Direction).
+- **Tableau de bord** : cartes « Présence du jour » et « Activité de l’équipe » (membres actifs aujourd’hui).
+- L’historique déjà enregistré (contenus, médias, tâches, commentaires) est reconstruit automatiquement au premier démarrage ; la Direction peut le recalculer à tout moment.
+
+Rien n’est public : présences et activités déclarées restent dans l’administration. La base SQLite est mise à jour automatiquement au démarrage.
+
+## v1.5 - Espace équipe : projets, productions et tâches (30 décembre 2026)
 
 L’administration accueille un nouvel espace de travail pour l’équipe :
 

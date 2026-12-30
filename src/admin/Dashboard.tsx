@@ -1,6 +1,6 @@
 /* Tableau de bord (lot 1): centred on actions — what needs doing now, drafts, requests, empty photo slots,
    media to classify and recent activity. Every number comes from GET /api/admin/overview (role-filtered server-side). */
-import {useEffect,useState} from 'react';import {CFG} from './Items';
+import {useEffect,useState} from 'react';import {CFG} from './Items';import {PRESENCE_STATUS,type PresenceStatus} from './presenceShared';
 type Status='pending'|'reviewed'|'completed';
 type Ov={
  role:'admin'|'intern';
@@ -16,12 +16,14 @@ type Ov={
  news:{featured:number;photo:number;views:number;top:{id:number;slug:string;label:string;views:number}[]};
  tasks:{open:number;list:{id:number;title:string;status:string;priority:string;dueDate:string|null;overdue:boolean}[]};
  projects:{active:number};
+ presence:{todayStatus:PresenceStatus;todayPoints:number;activeDays30:number;currentStreak:number};
+ teamPresence:{activeToday:number;totalMembers:number;activeUsers:{id:number;displayName:string}[]};
 };
 const TST:Record<string,string>={todo:'À faire',doing:'En cours',review:'À relire',done:'Terminé'};
 const H={'X-Requested-With':'ict-admin'};
 const ST:Record<Status,string>={pending:'En attente',reviewed:'Examinée',completed:'Terminée'};
 const CATS=CFG as Record<string,{label:string}>;
-const ACT:Record<string,string>={'item.created':'Contenu créé','item.revised':'Contenu modifié (révision)','item.submitted':'Contenu soumis','item.published':'Contenu publié','item.changes_requested':'Corrections demandées','item.unpublished':'Contenu dépublié','item.deleted':'Contenu supprimé','media.uploaded':'Image envoyée','media.updated':'Métadonnées modifiées','media.deleted':'Image supprimée','quote.updated':'Demande mise à jour','quote.deleted':'Demande supprimée','message.handled':'Message traité','message.reopened':'Message rouvert','account.created':'Compte créé','account.updated':'Compte modifié','account.deleted':'Compte supprimé'};
+const ACT:Record<string,string>={'item.created':'Contenu créé','item.revised':'Contenu modifié (révision)','item.submitted':'Contenu soumis','item.published':'Contenu publié','item.changes_requested':'Corrections demandées','item.unpublished':'Contenu dépublié','item.deleted':'Contenu supprimé','media.uploaded':'Image envoyée','media.updated':'Métadonnées modifiées','media.deleted':'Image supprimée','quote.updated':'Demande mise à jour','quote.deleted':'Demande supprimée','message.handled':'Message traité','message.reopened':'Message rouvert','account.created':'Compte créé','account.updated':'Compte modifié','account.deleted':'Compte supprimé','item.updated':'Contenu modifié','project.created':'Projet créé','project.updated':'Projet modifié','project.archived':'Projet archivé','project.restored':'Projet restauré','project.deleted':'Projet supprimé','task.created':'Tâche créée','task.updated':'Tâche modifiée','task.status':'Statut de tâche','task.completed':'Tâche terminée','task.deleted':'Tâche supprimée','task.comment':'Commentaire de tâche','profile.updated':'Profil mis à jour','activity.declared':'Activité déclarée','activity.deleted':'Activité déclarée supprimée','contributions.recomputed':'Présence recalculée'};
 const dt=(s:string|null|undefined)=>{if(!s)return '';try{return new Date(s).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}catch{return s}};
 const STATUS_LABEL:Record<string,string>={draft:'Brouillon',pending:'À valider',changes:'À corriger',published:'Publié'};
 export default function Dashboard({me,onTab}:{me:{displayName:string;role:'admin'|'intern'}|null;onTab:(t:string)=>void}){
@@ -47,6 +49,16 @@ export default function Dashboard({me,onTab}:{me:{displayName:string;role:'admin
    {d.tasks?.list?.length?<ul className="dash-list compact">{d.tasks.list.map(t=><li key={t.id}><div><strong>{t.title}</strong><span className="note">{TST[t.status]||t.status}{t.dueDate?` · échéance ${t.dueDate.split('-').reverse().join('/')}`:''}</span></div>{t.overdue&&<span className="tag pending">En retard</span>}</li>)}</ul>:<p className="note">Aucune tâche assignée en cours.</p>}
    <div className="acts"><button type="button" className="btn line" onClick={()=>onTab('tasks')}>Ouvrir mes tâches</button></div>
    <p className="note">{d.projects?.active||0} projet{d.projects?.active>1?'s':''} actif{d.projects?.active>1?'s':''} dans l’équipe.</p>
+  </section>
+  <section className="dash-card" aria-labelledby="dash-pres">
+   <header><h2 id="dash-pres">Présence du jour</h2><span className={'pr-status is-'+(d.presence?.todayStatus||'inactive')}>{PRESENCE_STATUS[d.presence?.todayStatus||'inactive']}</span></header>
+   <p className="note"><strong>{d.presence?.todayPoints||0}</strong> point{(d.presence?.todayPoints||0)>1?'s':''} aujourd’hui · <strong>{d.presence?.activeDays30||0}</strong> jour{(d.presence?.activeDays30||0)>1?'s':''} actif{(d.presence?.activeDays30||0)>1?'s':''} sur 30 · série de <strong>{d.presence?.currentStreak||0}</strong> jour{(d.presence?.currentStreak||0)>1?'s':''}.</p>
+   <div className="acts"><button type="button" className="btn line" onClick={()=>onTab('presence')}>Ouvrir la présence</button></div>
+  </section>
+  <section className="dash-card" aria-labelledby="dash-teamact">
+   <header><h2 id="dash-teamact">Activité de l’équipe</h2><span className="cnt">{d.teamPresence?.activeToday||0}/{d.teamPresence?.totalMembers||0}</span></header>
+   <p className="note">Membre{(d.teamPresence?.activeToday||0)>1?'s':''} actif{(d.teamPresence?.activeToday||0)>1?'s':''} aujourd’hui : {d.teamPresence?.activeUsers?.length?d.teamPresence.activeUsers.map(x=>x.displayName).join(', '):'personne pour le moment'}.</p>
+   <div className="acts"><button type="button" className="btn line" onClick={()=>onTab('reports')}>Voir les rapports</button></div>
   </section>
   {admin&&<section className="dash-card" aria-labelledby="dash-req">
    <header><h2 id="dash-req">Demandes en attente</h2><span className="cnt">{d.quotes.pending+(d.messages.unhandled||0)}</span></header>

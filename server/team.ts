@@ -6,6 +6,7 @@
    - annuaire : lecture par l'équipe, modification des profils des autres : Direction. */
 import {db} from './db';
 import {userOf,displayName,requireAdmin,logActivity,nowIso} from './authz';
+import {addContribution} from './presence';
 
 const S=(v:unknown,max=500)=>String(v??'').trim().slice(0,max);
 /* Jour local Africa/Douala (AAAA-MM-JJ) : sert aux échéances en retard et aux filtres. */
@@ -209,6 +210,7 @@ export function registerTeam(app:any){
   const r=db.prepare('INSERT INTO tasks(project_id,title,description,category,status,priority,assignee_id,due_date,position,labels,drive_url,created_by,completed_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
    .run(projectId,c.title,c.description??null,c.category??'autre',status,c.priority??'normal',c.assignee_id??null,c.due_date??null,nextPos(status,projectId),c.labels??'[]',c.drive_url??null,u.id,status==='done'?now:null,now,now);
   const id=Number(r.lastInsertRowid);logActivity(u,'task.created','task',id,c.title as string,{projectId});
+  if(status==='done'){logActivity(u,'task.completed','task',id,c.title as string,{from:null,to:'done'});addContribution(u.id,'task_done','task',id,{at:now,label:c.title as string})}
   return taskRow(db.prepare('SELECT * FROM tasks WHERE id=?').get(id),true);
  });
  app.patch('/api/admin/tasks/:id',async(req:any,reply:any)=>{
@@ -219,6 +221,7 @@ export function registerTeam(app:any){
   if('status' in c&&c.status!==old.status){if(c.status==='done'){c.completed_at=now;c.position=nextPos('done',('project_id' in c?(c.project_id as number|null):old.project_id))}else c.completed_at=null}
   db.prepare(`UPDATE tasks SET ${[...keys,'updated_at'].map(k=>k+'=?').join(',')} WHERE id=?`).run(...keys.map(k=>c[k]),now,id);
   logActivity(u,('status' in c&&c.status!==old.status)?'task.status':'task.updated','task',id,c.title??old.title,{status:c.status??old.status});
+  if('status' in c&&c.status!==old.status&&c.status==='done')addContribution(u.id,'task_done','task',id,{at:now,label:String(c.title??old.title)});
   return taskRow(db.prepare('SELECT * FROM tasks WHERE id=?').get(id),true);
  });
  /* Changement de statut dédié (Kanban) : accepte une position optionnelle pour le tri dans la colonne. */
@@ -229,15 +232,21 @@ export function registerTeam(app:any){
   if(status===old.status)return taskRow(old,true);
   db.prepare('UPDATE tasks SET status=?,position=?,completed_at=?,updated_at=? WHERE id=?').run(status,pos??nextPos(status,old.project_id||null),status==='done'?now:null,now,id);
   logActivity(u,status==='done'?'task.completed':'task.status','task',id,old.title,{from:old.status,to:status});
+  if(status==='done')addContribution(u.id,'task_done','task',id,{at:now,label:old.title});
   return taskRow(db.prepare('SELECT * FROM tasks WHERE id=?').get(id),true);
  });
  /* Réordonnancement dans une colonne (glisser-déposer ou flèches) : {status, ids:[...]} avec contrôle des rôles. */
  app.post('/api/admin/tasks/reorder',async(req:any,reply:any)=>{
-  const b=(req.body??{}) as any,status=S(b.status,20),ids=Array.isArray(b.ids)?b.ids.map((x:unknown)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>0).slice(0,500):null;
+  const u=userOf(req)!,b=(req.body??{}) as any,status=S(b.status,20),ids=Array.isArray(b.ids)?b.ids.map((x:unknown)=>Number(x)).filter((n:number)=>Number.isInteger(n)&&n>0).slice(0,500):null;
   if(!TASK_STATUSES[status]||!ids)return reply.code(400).send({error:'invalid'});
+  const oldMap=new Map<number,{id:number;status:string;title:string}>();
+  if(ids.length){const marks=ids.map(()=>'?').join(',');for(const r of db.prepare(`SELECT id,status,title FROM tasks WHERE id IN (${marks})`).all(...ids) as any[])oldMap.set(Number(r.id),r)}
   const run=db.transaction(()=>{const now=nowIso(),stmt=db.prepare('UPDATE tasks SET status=?,position=?,completed_at=CASE WHEN status=? THEN completed_at WHEN ?=\'done\' THEN COALESCE(completed_at,?) ELSE NULL END,updated_at=? WHERE id=?');
    ids.forEach((id:number,i:number)=>stmt.run(status,i,status,status,now,now,id))});
-  run();return {ok:true};
+  run();
+  /* Glisser-déposer vers « Terminé » : même crédit présence qu'un changement de statut classique. */
+  if(status==='done'){const now=nowIso();for(const id of ids){const o=oldMap.get(Number(id));if(o&&o.status!=='done'){logActivity(u,'task.completed','task',id,o.title,{from:o.status,to:'done'});addContribution(u.id,'task_done','task',id,{at:now,label:o.title})}}}
+  return {ok:true};
  });
  app.delete('/api/admin/tasks/:id',async(req:any,reply:any)=>{
   const u=userOf(req)!,id=Number((req.params as any).id),old=db.prepare('SELECT * FROM tasks WHERE id=?').get(id) as any;if(!old)return reply.code(404).send({error:'notfound'});
@@ -250,6 +259,7 @@ export function registerTeam(app:any){
   const body=S((req.body??{})?.body,2000);if(!body)return reply.code(400).send({error:'body'});
   const now=nowIso(),r=db.prepare('INSERT INTO task_comments(task_id,user_id,body,created_at) VALUES(?,?,?,?)').run(id,u.id,body,now);
   db.prepare('UPDATE tasks SET updated_at=? WHERE id=?').run(now,id);logActivity(u,'task.comment','task',id,t.title,null);
+  addContribution(u.id,'task_commented','task',id,{at:now,label:t.title});
   return {id:Number(r.lastInsertRowid),userId:u.id,author:displayName(u),body,createdAt:now};
  });
  app.delete('/api/admin/tasks/:id/comments/:cid',async(req:any,reply:any)=>{
