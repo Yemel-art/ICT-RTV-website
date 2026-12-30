@@ -550,6 +550,7 @@ picture{display:contents}
 .acc{display:grid;gap:1.2rem;max-width:860px}.acc-card{border:1px solid var(--line);background:var(--slate);padding:1.2rem}.acc-card h3{margin:0 0 .6rem;font-size:1.3rem}.acc-card .form{margin-top:.6rem}
 .adm-list{list-style:none;padding:0;margin:.6rem 0 1rem;display:grid}.adm-list li{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--line)}
 .btn.file{position:relative;overflow:hidden;cursor:pointer}.btn.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.btn.file:focus-within{outline:2px solid var(--lilac);outline-offset:2px}
+.btn.file.is-busy,.btn.file:has(input:disabled){opacity:.6;cursor:wait}.btn.file:has(input:disabled) input{cursor:wait}
 .slot-sum{font-size:1.1rem}.slots .tabs{align-items:center}.slots .tabs button[aria-pressed=true]{background:var(--violet);border-color:var(--violet)}
 .slots h3{margin:2.4rem 0 .4rem;font-size:clamp(1.4rem,3vw,2rem)}
 .slot-grid{display:grid;gap:1.2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
@@ -739,9 +740,25 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
 .cr-zoom input[type=range]{flex:1 1 130px;min-width:110px;margin:0;padding:0;border:0;background:none;accent-color:var(--lilac)}
 .cr-zoom .btn{margin:0;padding:.4em .7em;min-width:2.3rem;line-height:1.2}
 .cr-out{margin-left:auto;font-size:.76rem;letter-spacing:.04em;white-space:nowrap}
+.cr-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .45rem;padding-top:.55rem;border-top:1px solid var(--line)}
+.cr-tools>label{flex:none;margin:0;min-width:7.6rem}
+.cr-tools .btn{margin:0;padding:.4em .7em;line-height:1.2;font-size:.8rem}
+.cr .cr-tools .btn[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
 .cr-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem;padding-top:.65rem;border-top:1px solid var(--line)}
 .cr .btn:not(.line){background:var(--violet)}.cr .btn.line{background:none}
-@media(max-width:560px){.cr-ov{padding:.5rem}.cr{padding:1rem .9rem}.cr-zoom>label{min-width:0;flex-basis:100%}.cr-out{margin-left:0}.cr-acts .btn{flex:1 1 auto;text-align:center}}
+@media(max-width:560px){.cr-ov{padding:.5rem}.cr{padding:1rem .9rem}.cr-zoom>label,.cr-tools>label{min-width:0;flex-basis:100%}.cr-out{margin-left:0}.cr-tools .btn,.cr-acts .btn{flex:1 1 auto;text-align:center}}
+
+/* ---- Upload progress bar (Dec 2026): real byte progress, then server cleanup/WebP conversion ---- */
+.upbar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem;margin:.35rem 0;font-size:.78rem;line-height:1.3}
+.upbar.compact{flex-direction:column;align-items:stretch;gap:.25rem}
+.upbar-name{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--chalk)}
+.upbar-track{position:relative;flex:1 1 130px;min-width:90px;height:7px;border-radius:999px;background:rgba(245,243,238,.14);overflow:hidden}
+.upbar.compact .upbar-track{flex:none;width:100%}
+.upbar-track>i{display:block;height:100%;border-radius:999px;background:var(--violet);transition:width .15s linear}
+.upbar-track>i.is-proc{width:100%;background:repeating-linear-gradient(115deg,var(--violet) 0 10px,rgba(245,243,238,.75) 10px 20px);background-size:200% 100%;animation:up-slide 1s linear infinite}
+@keyframes up-slide{from{background-position:200% 0}to{background-position:0 0}}
+.upbar-txt{flex:none;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.04em;color:var(--smoke);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.upbar-track>i.is-proc{animation:none}}
 
 /* ---- Drop shadow on text zones over photos (Dec 2026): home split (slogan strip, side text, vertical letters),
    side heroes, the other-side panel and photo tiles. Night shadow only (no glow), so chalk text stays crisp on
@@ -1257,7 +1274,13 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
 .media-results{border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem;margin:0 0 1rem;background:var(--v2-card,var(--slate))}
 .media-results header{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
 .media-results ul{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.35rem}
-.media-results li{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;font-size:.84rem;align-items:center}
+.media-results li{display:flex;justify-content:flex-start;gap:.6rem .7rem;flex-wrap:nowrap;font-size:.84rem;align-items:center}
+.media-res-th{flex:none;width:42px;height:42px;border-radius:8px;overflow:hidden;background:var(--night);border:1px solid var(--line)}
+.media-res-th img{display:block;width:100%;height:100%;object-fit:cover}
+.media-res-name{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.media-res-state{flex:2 1 220px;min-width:0;display:flex;justify-content:flex-end}
+.media-res-state .upbar{flex:1;margin:0}
+@media(max-width:640px){.media-results li{flex-wrap:wrap}.media-res-state{flex-basis:100%;justify-content:flex-start}}
 .media-usages{margin-top:.4rem;border-top:1px solid var(--line);padding-top:.7rem}
 .media-usages h3{margin:0 0 .4rem;font-size:.92rem}
 .media-usages ul{list-style:none;padding:0;margin:0;display:grid;gap:.3rem;font-size:.85rem}
@@ -1268,6 +1291,11 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
 .picker-box h2{font-size:1.15rem;margin:0}
 .picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem}
 .picker-box>.picker-grid>.btn{margin:0;text-align:left;font-size:.8rem;padding:.65em .8em}
+.picker-upload{display:grid;gap:.5rem;padding:.75rem;border:1px dashed var(--line);border-radius:12px;background:rgba(245,243,238,.03)}
+.picker-upload .f{margin:0}
+.picker-upload .acts{margin:0}
+.picker-up-prev{margin:0 auto;max-width:320px;width:100%;max-height:160px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--night);display:grid;place-items:center}
+.picker-up-prev img{display:block;max-width:100%;max-height:160px;object-fit:contain}
 @media(max-width:900px){
  .media-layout{grid-template-columns:1fr}
  .media-folders{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}

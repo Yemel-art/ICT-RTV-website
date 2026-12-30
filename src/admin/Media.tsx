@@ -3,13 +3,15 @@
    métadonnées, dossier, tags, « Utilisé dans » et suppression protégée (admin, jamais un fichier utilisé ni une
    ancienne vidéo/audio). Le sélecteur MediaPicker réutilise un fichier sans nouvel envoi. */
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {uploadMedia,UploadBar} from './upload';
+import type {UploadProgress} from './upload';
 type Role='admin'|'intern';
 type Tag={id:number;name:string;slug:string;count?:number};
 type Folder={id:number;name:string;slug:string;pageKey:string|null;eventItemId:number|null;position:number;count?:number};
 type Usage={ref_type:string;ref_id:number|null;ref_key:string;ref_field:string;label:string|null;url:string|null};
 type M={id:number;kind:string;path:string;thumb:string|null;credit:string;title:string;altFr:string;altEn:string;bytes:number|null;width:number|null;height:number|null;mime:string|null;cleanVersion:number;cleanedAt:string|null;sha256Stored:string|null;sha256Original:string|null;originalName:string|null;uploadedBy:number|null;uploader:string|null;createdAt:string|null;folderId:number|null;folderName:string|null;tags:Tag[];usageCount:number;canEdit:boolean;canDelete:boolean;usages?:Usage[]};
 type Data={items:M[];total:number;page:number;pageSize:number;pages:number;folders:Folder[];tags:Tag[];counts:{total:number;unclassified:number}};
-type UpResult={name:string;status:'added'|'duplicate'|'error';msg:string};
+type UpResult={name:string;preview:string;status:'waiting'|'uploading'|'added'|'duplicate'|'error';msg:string;prog?:UploadProgress|null};
 const H={'X-Requested-With':'ict-admin'};
 const fmtBytes=(n:number|null)=>{if(!n)return '—';return n<1024*1024?Math.max(1,Math.round(n/1024))+' Ko':(n/1048576).toFixed(1)+' Mo'};
 const extOf=(m:M)=>{const p=m.mime||'';if(p==='image/webp')return 'WebP';if(p==='video/mp4')return 'MP4';if(p==='audio/mpeg')return 'MP3';if(p==='audio/mp4')return 'M4A';const e=String(m.path||'').split('.').pop()||'';return e.toUpperCase()||m.kind};
@@ -19,9 +21,10 @@ export default function Media({role='admin',target,onOpen}:{role?:Role;target?:{
  const [data,setData]=useState<Data|null>(null),[err,setErr]=useState(''),[ok,setOk]=useState(''),[q,setQ]=useState(target?.q||''),[dq,setDq]=useState(target?.q||'');
  const [folder,setFolder]=useState('all'),[type,setType]=useState('all'),[tag,setTag]=useState(''),[sort,setSort]=useState('recent'),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(24),[view,setView]=useState<'grid'|'list'>('grid');
  const [sel,setSel]=useState<M|null>(null),[form,setForm]=useState({title:'',altFr:'',altEn:'',credit:'',folderId:'' as string,tags:''}),[busy,setBusy]=useState(false),[del,setDel]=useState(false);
- const [results,setResults]=useState<UpResult[]|null>(null),[upBusy,setUpBusy]=useState(false),[upProg,setUpProg]=useState('');
+ const [results,setResults]=useState<UpResult[]|null>(null),[upBusy,setUpBusy]=useState(false);
  const [newFolder,setNewFolder]=useState<string|null>(null),[folderEdit,setFolderEdit]=useState<Folder|null>(null),[useIn,setUseIn]=useState<{id:string;label:string;page:string}[]|null>(null);
- const fileRef=useRef<HTMLInputElement>(null);
+ const fileRef=useRef<HTMLInputElement>(null),previewsRef=useRef<string[]>([]);
+ useEffect(()=>()=>{previewsRef.current.forEach(u=>URL.revokeObjectURL(u));previewsRef.current=[]},[]);
  useEffect(()=>{if(target){setQ(target.q||'');setDq(target.q||'');setPage(1)}},[target?.stamp]);
  useEffect(()=>{const t=setTimeout(()=>{setDq(q.trim());setPage(1)},220);return()=>clearTimeout(t)},[q]);
  const load=useCallback(async()=>{try{const p=new URLSearchParams();if(dq)p.set('q',dq);if(folder!=='all')p.set('folder',folder);if(type!=='all')p.set('type',type);if(tag)p.set('tag',tag);p.set('sort',sort);p.set('page',String(page));p.set('pageSize',String(pageSize));
@@ -34,9 +37,22 @@ export default function Media({role='admin',target,onOpen}:{role?:Role;target?:{
  const choose=(f:string)=>{setFolder(f);setPage(1)};
  const save=async()=>{if(!sel)return;setBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/media/'+sel.id,{method:'PATCH',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({title:form.title,altFr:form.altFr,altEn:form.altEn,credit:form.credit,folderId:form.folderId?Number(form.folderId):null,tags:form.tags.split(',').map(s=>s.trim()).filter(Boolean)})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Enregistrement impossible.');setOk('Fichier enregistré.');await refreshDetail(sel.id);await load()}catch(x){setErr((x as Error).message)}setBusy(false)};
  const remove=async()=>{if(!sel)return;setBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/media/'+sel.id,{method:'DELETE',headers:H});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Suppression impossible.');setOk('Fichier supprimé.');close();await load()}catch(x){setErr((x as Error).message);await refreshDetail(sel.id).catch(()=>{})}setBusy(false)};
- const importFiles=async(files:FileList|File[])=>{const arr=Array.from(files);if(!arr.length)return;setUpBusy(true);setErr('');setOk('');const out:UpResult[]=[];setResults([]);
-  for(let i=0;i<arr.length;i++){const f=arr[i];setUpProg(`Envoi ${i+1} / ${arr.length} · ${f.name}`);try{const fd=new FormData();fd.append('credit','');fd.append('file',f);const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});const j=await r.json().catch(()=>({}));if(r.ok)out.push({name:f.name,status:j.duplicate?'duplicate':'added',msg:j.duplicate?'Doublon : fichier existant réutilisé (aucun nouvel envoi).':'Ajouté et nettoyé (WebP, sans EXIF ni GPS).'});else out.push({name:f.name,status:'error',msg:j.message||'Envoi refusé.'})}catch{out.push({name:f.name,status:'error',msg:'Envoi impossible.'})}setResults([...out])}
-  setUpBusy(false);setUpProg('');await load()};
+ const clearResults=()=>{previewsRef.current.forEach(u=>URL.revokeObjectURL(u));previewsRef.current=[];setResults(null)};
+ const importFiles=async(files:FileList|File[])=>{const arr=Array.from(files);if(!arr.length)return;setUpBusy(true);setErr('');setOk('');
+  previewsRef.current.forEach(u=>URL.revokeObjectURL(u));
+  const rows:UpResult[]=arr.map(f=>({name:f.name,preview:URL.createObjectURL(f),status:'waiting',msg:'En attente…',prog:null}));
+  previewsRef.current=rows.map(r=>r.preview);setResults(rows);
+  for(let i=0;i<arr.length;i++){
+   const f=arr[i];
+   setResults(rs=>rs?rs.map((r,k)=>k===i?{...r,status:'uploading',msg:'Envoi…',prog:{phase:'upload',percent:0}}:r):rs);
+   try{
+    const j=await uploadMedia(f,'',p=>setResults(rs=>rs?rs.map((r,k)=>k===i?{...r,prog:p}:r):rs));
+    setResults(rs=>rs?rs.map((r,k)=>k===i?{...r,status:j.duplicate?'duplicate':'added',prog:null,msg:j.duplicate?'Doublon : fichier existant réutilisé (aucun nouvel envoi).':'Ajouté et nettoyé (WebP, sans EXIF ni GPS).'}:r):rs);
+   }catch(x){
+    setResults(rs=>rs?rs.map((r,k)=>k===i?{...r,status:'error',prog:null,msg:(x as Error).message||'Envoi impossible.'}:r):rs);
+   }
+  }
+  setUpBusy(false);await load()};
  const createFolder=async()=>{const name=(newFolder||'').trim();if(!name)return;setBusy(true);setErr('');try{const r=await fetch('/api/admin/media/folders',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({name})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Création impossible.');setNewFolder(null);setOk('Dossier créé.');await load()}catch(x){setErr((x as Error).message)}setBusy(false)};
  const renameFolder=async()=>{if(!folderEdit)return;setBusy(true);setErr('');try{const r=await fetch('/api/admin/media/folders/'+folderEdit.id,{method:'PATCH',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({name:folderEdit.name})});if(!r.ok)throw new Error('Renommage impossible.');setFolderEdit(null);await load()}catch(x){setErr((x as Error).message)}setBusy(false)};
  const deleteFolder=async(f:Folder)=>{setBusy(true);setErr('');try{const r=await fetch('/api/admin/media/folders/'+f.id,{method:'DELETE',headers:H});if(!r.ok)throw new Error();if(String(folder)===String(f.id))setFolder('all');await load()}catch{setErr('Suppression du dossier impossible.')}setBusy(false)};
@@ -46,10 +62,9 @@ export default function Media({role='admin',target,onOpen}:{role?:Role;target?:{
  const folderOptions=data?.folders||[],tagOptions=(data?.tags||[]).filter(t=>t.count&&t.count>0);
  return(<div className="media-adm">
   <header className="page-head"><div><p className="label">Ressources</p><h1>Médiathèque</h1><p className="note">{data?`${total} fichier${total>1?'s':''} · ${unclass} non classé${unclass>1?'s':''}`:'Chargement…'} · Nettoyage à l’import (WebP, sans EXIF ni GPS) ; vidéos et audios sur YouTube, les anciens fichiers restent lisibles.</p></div>
-   <div className="acts">{role==='admin'&&<button type="button" className="btn line" onClick={()=>setNewFolder('')}>+ Nouveau dossier</button>}<button type="button" className="btn" disabled={upBusy} onClick={()=>fileRef.current?.click()}>{upBusy?'Envoi…':'Importer des fichiers'}</button><input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr" aria-label="Importer des fichiers (images)" onChange={e=>{if(e.target.files)importFiles(e.target.files);e.target.value=''}}/></div></header>
+   <div className="acts">{role==='admin'&&<button type="button" className="btn line" onClick={()=>setNewFolder('')}>+ Nouveau dossier</button>}<button type="button" className="btn" disabled={upBusy} onClick={()=>fileRef.current?.click()}>{upBusy?'Envoi en cours…':'Importer des fichiers'}</button><input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr" aria-label="Importer des fichiers (images)" onChange={e=>{if(e.target.files)importFiles(e.target.files);e.target.value=''}}/></div></header>
   {newFolder!==null&&<div className="media-newfolder"><div className="f"><label htmlFor="nf-name">Nom du nouveau dossier</label><input id="nf-name" value={newFolder} maxLength={60} autoFocus onChange={e=>setNewFolder(e.target.value)} placeholder="ex. Reportage campus"/></div><div className="acts"><button type="button" className="btn" disabled={busy||!newFolder.trim()} onClick={createFolder}>Créer le dossier</button><button type="button" className="btn line" onClick={()=>setNewFolder(null)}>Annuler</button></div></div>}
-  {upProg&&<p className="note" role="status">{upProg}</p>}
-  {results&&<div className="media-results" role="status"><header><strong>Import terminé</strong><button type="button" className="linkbtn" onClick={()=>setResults(null)}>Fermer</button></header><ul>{results.map((r,i)=><li key={i}><span>{r.name}</span><span className={r.status==='error'?'err':r.status==='duplicate'?'tag pending':'tag completed'}>{r.msg}</span></li>)}</ul></div>}
+  {results&&<div className="media-results" role="status"><header><strong>{upBusy?'Import en cours…':'Import terminé'}</strong><button type="button" className="linkbtn" disabled={upBusy} onClick={clearResults}>Fermer</button></header><ul>{results.map((r,i)=><li key={i}><span className="media-res-th"><img src={r.preview} alt=""/></span><span className="media-res-name">{r.name}</span><span className="media-res-state">{r.status==='uploading'&&r.prog?<UploadBar progress={r.prog} compact/>:<span className={r.status==='error'?'err':r.status==='duplicate'?'tag pending':r.status==='added'?'tag completed':''}>{r.msg}</span>}</span></li>)}</ul></div>}
   {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}
   <div className="media-layout">
    <aside className="media-folders" aria-label="Dossiers"><p className="label">Dossiers</p>

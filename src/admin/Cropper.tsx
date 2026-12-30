@@ -1,8 +1,11 @@
 /* Photo cropper for the admin (Dec 2026): opens as soon as a photo is chosen in « Photos et vidéos du site » or in a
-   content item, BEFORE anything is uploaded. The frame has the exact shape the site displays (16:9, 4:5, 3:2, 1:1):
-   drag the photo to move it, zoom with the slider or the mouse wheel; the frame shows exactly what will be sent.
+   content item, BEFORE anything is uploaded. The frame has the exact shape the site displays (16:9, 4:5, 3:2, 1:1,
+   or ratio="source" to keep the photo's own shape, e.g. article body images):
+   drag the photo to move it, zoom with the slider or the mouse wheel, rotate 90° left/right, mirror horizontally or
+   vertically; the frame shows exactly what will be sent.
    On « Utiliser ce cadrage » the crop is drawn on a canvas (at most 2400 px wide, JPEG 90 %) and the cropped File
-   continues through the normal upload flow in place of the original. « Sans recadrage » keeps the original file.
+   continues through the normal upload flow in place of the original. « Sans recadrage » keeps the original file (or
+   the whole rotated/mirrored image).
    variant="logo" (partner logos): same tool, landscape 3:1 frame, transparency kept (PNG, no fill, at most 1200 px wide).
    No library, no network. Portaled to <body>; Escape or the backdrop cancels; the page behind does not scroll. */
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -14,9 +17,10 @@ const MAXW=2400,MAXW_LOGO=1200;
 
 export default function Cropper({file,ratio,label,variant='photo',minW,minH,requireAspect,onCancel,onDone}:{file:File;ratio:string;label?:string;variant?:'photo'|'logo';minW?:number;minH?:number;requireAspect?:boolean;onCancel:()=>void;onDone:(r:CropDone)=>void}){
  const logo=variant==='logo',maxW=logo?MAXW_LOGO:MAXW;
- const [rw,rh]=ratio.split('/').map(Number),ar=rw>0&&rh>0?rw/rh:3/2;
+ const source=ratio==='source';
+ const fixedAr=(()=>{const [rw,rh]=ratio.split('/').map(Number);return rw>0&&rh>0?rw/rh:3/2})();
  const [src,setSrc]=useState(''),[nat,setNat]=useState({w:0,h:0}),[fr,setFr]=useState({w:0,h:0}),[ready,setReady]=useState(false),[loadErr,setLoadErr]=useState(false);
- const [z,setZ]=useState(1),[off,setOff]=useState({x:0,y:0}),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ const [z,setZ]=useState(1),[off,setOff]=useState({x:0,y:0}),[rot,setRot]=useState(0),[flipH,setFlipH]=useState(false),[flipV,setFlipV]=useState(false),[busy,setBusy]=useState(false),[err,setErr]=useState('');
  const stageRef=useRef<HTMLDivElement>(null),frameRef=useRef<HTMLDivElement>(null),imgRef=useRef<HTMLImageElement>(null);
  const drag=useRef<{id:number;x:number;y:number;ox:number;oy:number}|null>(null);
  const zr=useRef(1),orr=useRef({x:0,y:0}),live=useRef({fr,nat,ready});
@@ -24,9 +28,13 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
  useEffect(()=>{zr.current=z;orr.current=off},[z,off]);
 
  /* local preview of the chosen file */
- useEffect(()=>{const u=URL.createObjectURL(file);setSrc(u);setReady(false);setNat({w:0,h:0});setLoadErr(false);return()=>URL.revokeObjectURL(u)},[file]);
+ useEffect(()=>{const u=URL.createObjectURL(file);setSrc(u);setReady(false);setNat({w:0,h:0});setLoadErr(false);setRot(0);setFlipH(false);setFlipV(false);setZ(1);setOff({x:0,y:0});return()=>URL.revokeObjectURL(u)},[file]);
 
- /* frame size: fits the dialog's width and a share of the window's height, keeping the slot's exact ratio.
+ /* oriented shape: rotation by 90°/270° swaps width and height; "source" follows the photo's own shape. */
+ const oriented=rot%180===0?nat:{w:nat.h,h:nat.w};
+ const ar=source?(oriented.w>0&&oriented.h>0?oriented.w/oriented.h:4/3):fixedAr;
+
+ /* frame size: fits the dialog's width and a share of the window's height, keeping the exact ratio.
     Measured before first paint (useLayoutEffect) so the frame never flashes at the wrong size. */
  useLayoutEffect(()=>{const el=stageRef.current;if(!el)return;
   const m=()=>{const avail=el.clientWidth;if(avail<40)return;const cap=window.innerWidth<560?window.innerHeight*.36:Math.min(window.innerHeight*.52,460);
@@ -35,11 +43,12 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
 
  /* keep the image inside the frame: |offset| <= overflow / 2. Photos must always cover the frame (max scale);
     logos start contained (min scale, transparent margins) and cover it once zoomed in. */
- const clampOff=useCallback((x:number,y:number,zz:number)=>{const {fr:F,nat:N}=live.current;if(!N.w||!F.w)return {x:0,y:0};
-  const s=(logo?Math.min(F.w/N.w,F.h/N.h):Math.max(F.w/N.w,F.h/N.h))*zz,mx=Math.max(0,(N.w*s-F.w)/2),my=Math.max(0,(N.h*s-F.h)/2);
+ const clampOff=useCallback((x:number,y:number,zz:number,r:number)=>{const {fr:F,nat:N}=live.current;if(!N.w||!F.w)return {x:0,y:0};
+  const ow=r%180===0?N.w:N.h,oh=r%180===0?N.h:N.w;
+  const s=(logo?Math.min(F.w/ow,F.h/oh):Math.max(F.w/ow,F.h/oh))*zz,mx=Math.max(0,(ow*s-F.w)/2),my=Math.max(0,(oh*s-F.h)/2);
   return {x:Math.max(-mx,Math.min(mx,x)),y:Math.max(-my,Math.min(my,y))}},[logo]);
- const zoomBy=useCallback((nz:number)=>{const zz=Math.min(4,Math.max(1,nz)),c=clampOff(orr.current.x,orr.current.y,zz);zr.current=zz;orr.current=c;setZ(zz);setOff(c)},[clampOff]);
- useEffect(()=>{const c=clampOff(orr.current.x,orr.current.y,zr.current);if(Math.abs(c.x-orr.current.x)>.01||Math.abs(c.y-orr.current.y)>.01){orr.current=c;setOff(c)}},[fr,clampOff]);
+ const zoomBy=useCallback((nz:number)=>{const zz=Math.min(4,Math.max(1,nz)),c=clampOff(orr.current.x,orr.current.y,zz,rot);zr.current=zz;orr.current=c;setZ(zz);setOff(c)},[clampOff,rot]);
+ useEffect(()=>{const c=clampOff(orr.current.x,orr.current.y,zr.current,rot);if(Math.abs(c.x-orr.current.x)>.01||Math.abs(c.y-orr.current.y)>.01){orr.current=c;setOff(c)}},[fr,rot,clampOff]);
 
  /* mouse wheel = zoom (non-passive so the page behind does not scroll) */
  useEffect(()=>{const el=frameRef.current;if(!el)return;const w=(e:WheelEvent)=>{if(!live.current.ready)return;e.preventDefault();zoomBy(zr.current*Math.exp(-e.deltaY*.0015))};
@@ -50,42 +59,70 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
   return()=>{window.removeEventListener('keydown',k);document.body.style.overflow=o}},[busy,onCancel]);
 
  const down=(e:RPointerEvent<HTMLDivElement>)=>{if(!ready||busy)return;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,ox:orr.current.x,oy:orr.current.y}};
- const move=(e:RPointerEvent<HTMLDivElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const c=clampOff(d.ox+e.clientX-d.x,d.oy+e.clientY-d.y,zr.current);orr.current=c;setOff(c)};
+ const move=(e:RPointerEvent<HTMLDivElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const c=clampOff(d.ox+e.clientX-d.x,d.oy+e.clientY-d.y,zr.current,rot);orr.current=c;setOff(c)};
  const up=(e:RPointerEvent<HTMLDivElement>)=>{const d=drag.current;if(d&&d.id===e.pointerId){drag.current=null;try{e.currentTarget.releasePointerCapture(e.pointerId)}catch{}}};
 
+ /* rotation: the offset turns with the image so the part being looked at stays in the frame. */
+ const rotateBy=(d:number)=>{if(!ready||busy)return;const nr=(rot+d+360)%360,o=orr.current,nx=d===90?-o.y:o.y,ny=d===90?o.x:-o.x,c=clampOff(nx,ny,zr.current,nr);orr.current=c;setOff(c);setRot(nr)};
+ /* mirror: the offset flips on the same axis so the chosen part is mirrored in place. */
+ const flipBy=(axis:'h'|'v')=>{if(!ready||busy)return;const o=orr.current,nx=axis==='h'?-o.x:o.x,ny=axis==='v'?-o.y:o.y,c=clampOff(nx,ny,zr.current,rot);orr.current=c;setOff(c);if(axis==='h')setFlipH(v=>!v);else setFlipV(v=>!v)};
+ const recenter=()=>{if(!ready||busy)return;zr.current=1;orr.current={x:0,y:0};setZ(1);setOff({x:0,y:0})};
+ const resetAll=()=>{if(!ready||busy)return;zr.current=1;orr.current={x:0,y:0};setZ(1);setOff({x:0,y:0});setRot(0);setFlipH(false);setFlipV(false)};
+
  /* displayed geometry + output pixel size (capped at MAXW) */
- const sAbs=fr.w&&nat.w?(logo?Math.min(fr.w/nat.w,fr.h/nat.h):Math.max(fr.w/nat.w,fr.h/nat.h))*z:0;
- const dw=nat.w*sAbs,dh=nat.h*sAbs,left=(fr.w-dw)/2+off.x,top=(fr.h-dh)/2+off.y;
+ const sAbs=fr.w&&oriented.w?(logo?Math.min(fr.w/oriented.w,fr.h/oriented.h):Math.max(fr.w/oriented.w,fr.h/oriented.h))*z:0;
+ const dw=nat.w*sAbs,dh=nat.h*sAbs;
+ const tx=fr.w/2+off.x-dw/2,ty=fr.h/2+off.y-dh/2;
+ const fx=flipH?-1:1,fy=flipV?-1:1;
  const cw=sAbs?fr.w/sAbs:0,ch=sAbs?fr.h/sAbs:0;
  const ow=cw?Math.max(1,Math.round(Math.min(cw,maxW))):0,oh=ow?Math.max(1,Math.round(ow/ar)):0;
  const tooSmall=!!(minW&&minH)&&ready&&(ow<minW||oh<minH);
  const minLabel=minW&&minH?`${minW} × ${minH} px minimum (sans agrandir l’image)`:'';
- const wholeOk=ready&&nat.w>0&&(!(minW&&minH)||(nat.w>=minW&&nat.h>=minH))&&(!requireAspect||Math.abs(nat.w/nat.h-ar)<=ar*0.02);
+ const wholeOk=ready&&oriented.w>0&&(!(minW&&minH)||(oriented.w>=minW&&oriented.h>=minH))&&(!requireAspect||Math.abs(oriented.w/oriented.h-ar)<=ar*0.02);
+ const transformed=rot!==0||flipH||flipV;
+ const resetNeeded=transformed||z!==1||off.x!==0||off.y!==0;
+ const outName=(base:string)=>base+(logo?'-logo.png':'-recadre.jpg');
 
+ /* draw the visible frame on a canvas at output size. The transform matches the on-screen preview:
+    translate(center + offset), scale(mirror), rotate, then draw the image centred. */
+ const drawCrop=(ctx:CanvasRenderingContext2D,w:number,h:number,img:HTMLImageElement,scale:number,r:number,fh:boolean,fv:boolean)=>{
+  ctx.setTransform(w/fr.w,0,0,w/fr.w,0,0);
+  ctx.translate(fr.w/2+off.x,fr.h/2+off.y);
+  ctx.scale(fh?-1:1,fv?-1:1);
+  ctx.rotate(r*Math.PI/180);
+  ctx.drawImage(img,-nat.w*scale/2,-nat.h*scale/2,nat.w*scale,nat.h*scale);
+ };
  const confirm=async()=>{const img=imgRef.current;if(!img||!sAbs||busy||tooSmall)return;setBusy(true);setErr('');
   try{const cv=document.createElement('canvas');cv.width=ow;cv.height=oh;const ctx=cv.getContext('2d');if(!ctx)throw new Error('ctx');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    if(!logo){ctx.fillStyle='#000000';ctx.fillRect(0,0,ow,oh);}/* JPEG: no alpha, black behind any transparent area; logo: PNG keeps transparency */
-   const ix=(nat.w-cw)/2-off.x/sAbs,iy=(nat.h-ch)/2-off.y/sAbs;
-   if(logo){/* visible part of the logo, centred in the frame with transparent margins when it does not fill the canvas */
-    const x0=Math.max(0,ix),y0=Math.max(0,iy),x1=Math.min(nat.w,ix+cw),y1=Math.min(nat.h,iy+ch);
-    if(x1>x0&&y1>y0)ctx.drawImage(img,x0,y0,x1-x0,y1-y0,(x0-ix)*(ow/cw),(y0-iy)*(oh/ch),(x1-x0)*(ow/cw),(y1-y0)*(oh/ch));
-   }else{const sx=Math.max(0,Math.min(nat.w-cw,ix)),sy=Math.max(0,Math.min(nat.h-ch,iy));
-    ctx.drawImage(img,sx,sy,cw,ch,0,0,ow,oh);}
+   drawCrop(ctx,ow,oh,img,sAbs,rot,flipH,flipV);
    const blob=await new Promise<Blob|null>(res=>cv.toBlob(res,logo?'image/png':'image/jpeg',logo?undefined:.9));if(!blob)throw new Error('blob');
    const base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').slice(0,50)||(logo?'logo':'photo');
-   onDone({file:new File([blob],base+(logo?'-logo.png':'-recadre.jpg'),{type:logo?'image/png':'image/jpeg'}),width:ow,height:oh});
+   onDone({file:new File([blob],outName(base),{type:logo?'image/png':'image/jpeg'}),width:ow,height:oh});
   }catch{setErr('Recadrage impossible. Essayez « Sans recadrage » ou une autre '+(logo?'image.':'photo.'));setBusy(false)}};
- const whole=()=>{if(ready&&nat.w)onDone({file,width:nat.w,height:nat.h})};
+ const whole=async()=>{if(!ready||!nat.w||busy||!wholeOk)return;
+  if(!transformed){onDone({file,width:nat.w,height:nat.h});return}
+  const img=imgRef.current;if(!img)return;setBusy(true);setErr('');
+  try{const k=Math.min(1,maxW/Math.max(oriented.w,oriented.h)),w=Math.max(1,Math.round(oriented.w*k)),h=Math.max(1,Math.round(oriented.h*k));
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)throw new Error('ctx');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   if(!logo){ctx.fillStyle='#000000';ctx.fillRect(0,0,w,h);}
+   ctx.setTransform(k,0,0,k,0,0);ctx.translate(oriented.w/2,oriented.h/2);ctx.scale(fx,fy);ctx.rotate(rot*Math.PI/180);
+   ctx.drawImage(img,-nat.w/2,-nat.h/2,nat.w,nat.h);
+   const blob=await new Promise<Blob|null>(res=>cv.toBlob(res,logo?'image/png':'image/jpeg',logo?undefined:.9));if(!blob)throw new Error('blob');
+   const base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w-]+/g,'-').slice(0,50)||(logo?'logo':'photo');
+   onDone({file:new File([blob],outName(base),{type:logo?'image/png':'image/jpeg'}),width:w,height:h});
+  }catch{setErr('Préparation impossible. Réessayez ou utilisez « Utiliser ce cadrage ».');setBusy(false)}};
 
  return createPortal(<div className="cr-ov" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onCancel()}}>
   <div className="cr" role="dialog" aria-modal="true" aria-labelledby="cr-t">
    <header><p className="label">Recadrage{label?' · '+label:''}</p><h3 id="cr-t">{logo?'Cadrez le logo avant l’envoi':'Cadrez la photo avant l’envoi'}</h3></header>
-   <p className="note">{logo?<>Le logo entier tient dans le cadre au départ : glissez-le pour le positionner, zoomez avec la barre ou la molette pour le recadrer. Le cadre montre exactement ce qui sera envoyé au site (format {ratio.replace('/',':')}, fond transparent conservé). Rien n’est envoyé avant votre confirmation.</>:<>Glissez la photo pour choisir la partie visible, zoomez avec la barre ou la molette de la souris. Le cadre montre exactement ce qui sera envoyé au site (format {ratio.replace('/',':')}). Rien n’est envoyé avant votre confirmation.</>}</p>
+   <p className="note">{logo?<>Le logo entier tient dans le cadre au départ : glissez-le pour le positionner, zoomez avec la barre ou la molette pour le recadrer, pivotez-le ou inversez-le avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {ratio.replace('/',':')}, fond transparent conservé). Rien n’est envoyé avant votre confirmation.</>:<>Glissez la photo pour choisir la partie visible, zoomez avec la barre ou la molette de la souris, pivotez-la ou inversez-la avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {source?'libre, celui de la photo':ratio.replace('/',':')}). Rien n’est envoyé avant votre confirmation.</>}</p>
    <div className="cr-stage" ref={stageRef}>
     <div className={'cr-frame'+(logo?' is-logo':'')} ref={frameRef} style={{width:fr.w||undefined,height:fr.h||undefined,aspectRatio:ar}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
      {src&&<img ref={imgRef} src={src} alt={logo?'Logo à recadrer':'Photo à recadrer'} draggable={false} onLoad={e=>{setNat({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight});setReady(true)}}
-      onError={()=>{setLoadErr(true);setErr('Lecture de cette image impossible. Choisissez une autre '+(logo?'image.':'photo.'))}} style={{width:dw||undefined,height:dh||undefined,transform:`translate3d(${left}px,${top}px,0)`,opacity:ready?1:0}}/>}
+      onError={()=>{setLoadErr(true);setErr('Lecture de cette image impossible. Choisissez une autre '+(logo?'image.':'photo.'))}} style={{width:dw||undefined,height:dh||undefined,transformOrigin:'50% 50%',transform:`translate(${tx}px,${ty}px) scale(${fx},${fy}) rotate(${rot}deg)`,opacity:ready?1:0}}/>}
      {!ready&&!loadErr&&<p className="cr-wait label" aria-hidden="true">{logo?'Chargement du logo…':'Chargement de la photo…'}</p>}
     </div>
    </div>
@@ -93,8 +130,16 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
     <button type="button" className="btn line" aria-label="Zoom arrière" disabled={!ready||z<=1} onClick={()=>zoomBy(z-.25)}>−</button>
     <input id="cr-z" type="range" min={1} max={4} step={.01} value={z} disabled={!ready} onChange={e=>zoomBy(Number(e.target.value))}/>
     <button type="button" className="btn line" aria-label="Zoom avant" disabled={!ready||z>=4} onClick={()=>zoomBy(z+.25)}>+</button>
-    <button type="button" className="btn line" disabled={!ready||(z===1&&off.x===0&&off.y===0)} onClick={()=>zoomBy(1)}>Recentrer</button>
+    <button type="button" className="btn line" disabled={!ready||busy||(z===1&&off.x===0&&off.y===0)} onClick={recenter}>Recentrer</button>
     {ready&&<span className="note cr-out">{ow} × {oh} px</span>}</div>
+   <div className="cr-tools" role="group" aria-label="Rotation et miroir">
+    <span className="label">Rotation et miroir</span>
+    <button type="button" className="btn line" disabled={!ready||busy} onClick={()=>rotateBy(-90)} title="Pivoter de 90° vers la gauche">↺ Pivoter à gauche</button>
+    <button type="button" className="btn line" disabled={!ready||busy} onClick={()=>rotateBy(90)} title="Pivoter de 90° vers la droite">↻ Pivoter à droite</button>
+    <button type="button" className="btn line" aria-pressed={flipH} disabled={!ready||busy} onClick={()=>flipBy('h')} title="Inverser gauche ↔ droite">⇋ Miroir horizontal</button>
+    <button type="button" className="btn line" aria-pressed={flipV} disabled={!ready||busy} onClick={()=>flipBy('v')} title="Inverser haut ↕ bas">⇅ Miroir vertical</button>
+    <button type="button" className="btn line" disabled={!ready||busy||!resetNeeded} onClick={resetAll}>Réinitialiser</button>
+   </div>
    {tooSmall&&<p className="err" role="alert">Image trop petite : {minLabel}. Choisissez une image plus grande (elle ne sera pas agrandie).</p>}
    {err&&<p className="err" role="alert">{err}</p>}
    <div className="cr-acts"><button type="button" className="btn" disabled={!ready||busy||tooSmall} onClick={confirm} autoFocus>{busy?'Préparation…':'Utiliser ce cadrage'}</button>

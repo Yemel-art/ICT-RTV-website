@@ -1,7 +1,7 @@
 /* Pages du site (lot 1): the 15 public pages + « Menu du site », each with the state of its texts and photos.
    Detail: public URLs FR/EN, preview link, text groups (open the existing forms), photos (existing slots; choosing a
    photo from the media library directly in this page arrives with lot 2) and related contents. */
-import {useCallback,useEffect,useState} from 'react';import Slots from './Slots';import MediaPicker from './MediaPicker';
+import {useCallback,useEffect,useState} from 'react';import Slots,{slotRatio} from './Slots';import MediaPicker from './MediaPicker';
 type SlotM={id:number;path:string;thumb:string|null;credit:string};
 type SlotRow={id:string;label:string;page?:string;media:SlotM|null};
 type Group={label:string;tab:string;state:string;detail:string};
@@ -15,7 +15,7 @@ export default function Pages({onTab,target}:{onTab:(t:string,opts?:{slotId?:str
  const load=useCallback(async()=>{try{const r=await fetch('/api/admin/pages',{headers:H});if(r.status===403)throw new Error('forbidden');if(!r.ok)throw new Error();setData(await r.json());setErr('')}catch(x){setErr((x as Error).message==='forbidden'?'Accès réservé à l’administrateur principal.':'Chargement des pages impossible.')}},[]);
  useEffect(()=>{load()},[load]);
  useEffect(()=>{if(target){setSel(target.key);setView('detail');setOk('')}},[target?.stamp]);
- const assignSlot=async(m:{id:number})=>{if(!pickSlot)return;setAssignBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/slots/'+encodeURIComponent(pickSlot.id),{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({mediaId:m.id})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Association impossible.');setOk('Photo choisie depuis la médiathèque (fichier réutilisé, aucun nouvel envoi).');setPickSlot(null);await load()}catch(x){setErr((x as Error).message)}setAssignBusy(false)};
+ const assignSlot=async(m:{id:number;uploaded?:boolean})=>{if(!pickSlot)return;setAssignBusy(true);setErr('');setOk('');try{const r=await fetch('/api/admin/slots/'+encodeURIComponent(pickSlot.id),{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({mediaId:m.id})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Association impossible.');setOk(m.uploaded?'Photo envoyée depuis l’ordinateur, recadrée et associée.':'Photo choisie depuis la médiathèque (fichier réutilisé, aucun nouvel envoi).');setPickSlot(null);await load()}catch(x){setErr((x as Error).message)}setAssignBusy(false)};
  if(err)return <p className="err" role="alert">{err}</p>;
  if(!data)return <p role="status">Chargement…</p>;
  if(view==='slots')return(<div className="pages-adm"><p><button type="button" className="btn line" onClick={()=>setView('list')}>← Retour aux pages</button></p><Slots/></div>);
@@ -34,10 +34,10 @@ export default function Pages({onTab,target}:{onTab:(t:string,opts?:{slotId?:str
     {!page.slots.length&&!page.sharedSlots.length&&<p className="note">Cette page n’utilise aucun emplacement photo géré dans l’administration.</p>}
     <div className="pages-slots">{page.slots.map(s=><article key={s.id} className="pages-slot"><div className="pages-slot-th">{s.media?<img src={s.media.thumb||s.media.path} alt="" loading="lazy"/>:<span className="label">Sans photo</span>}</div><div><strong>{s.label}</strong><p className="note">{s.media?(s.media.credit?`Crédit : ${s.media.credit}`:'Photo en ligne'):'Emplacement vide'}</p><button type="button" className="btn line" onClick={()=>setPickSlot(s)}>{s.media?'Remplacer la photo':'Choisir une photo'}</button></div></article>)}</div>
     {!!page.sharedSlots.length&&<><h3 className="pages-shared">Photo partagée avec l’Accueil</h3><div className="pages-slots">{page.sharedSlots.map(s=><article key={s.id} className="pages-slot"><div className="pages-slot-th">{s.media?<img src={s.media.thumb||s.media.path} alt="" loading="lazy"/>:<span className="label">Sans photo</span>}</div><div><strong>{s.label}</strong><p className="note">La même photo sert sur l’Accueil et sur cette page ; la remplacer depuis Photos et vidéos du site la change aux deux endroits.</p><button type="button" className="btn line" onClick={()=>setPickSlot(s)}>{s.media?'Remplacer la photo':'Choisir une photo'}</button></div></article>)}</div></>}
-    <p className="note">« Choisir une photo » ouvre la médiathèque sans quitter cette page : le fichier existant est réutilisé tel quel, sans nouvel envoi. Pour les réglages avancés (archive vidéo), utilisez « Photos et vidéos du site ».</p>
+    <p className="note">« Choisir une photo » ouvre la médiathèque sans quitter cette page : réutilisez un fichier existant ou envoyez directement une photo de votre ordinateur (recadrage au format de l’emplacement, barre de progression, aperçu immédiat). Pour les réglages avancés (archive vidéo), utilisez « Photos et vidéos du site ».</p>
    </section>
    {!!page.related.length&&<section className="pages-sec"><h2>Contenus liés</h2><ul className="pages-related">{page.related.map(r=><li key={r.label}><span><strong>{r.label}</strong> · <span className="note">{r.count}</span></span>{r.tab&&<button type="button" className="btn line" onClick={()=>onTab(r.tab)}>Ouvrir</button>}</li>)}</ul></section>}
-   <MediaPicker open={!!pickSlot} onClose={()=>setPickSlot(null)} onPick={m=>assignSlot(m)} title={pickSlot?'Choisir une photo · '+pickSlot.label:'Choisir une photo'}/>
+   <MediaPicker open={!!pickSlot} onClose={()=>setPickSlot(null)} onPick={m=>assignSlot(m)} title={pickSlot?'Choisir une photo · '+pickSlot.label:'Choisir une photo'} uploadRatio={pickSlot?slotRatio(pickSlot.id):'3/2'} uploadLabel={pickSlot?.label}/>
   </div>)}
  return(<div className="pages-adm">
   <header className="page-head"><div><p className="label">Site public</p><h1>Pages du site</h1><p className="note">Les 15 pages publiques et le menu du site : état des textes et des photos. {data.filledSlots} / {data.totalSlots} emplacements photo remplis au total.</p></div><button type="button" className="btn line" onClick={()=>setView('slots')}>Photos et vidéos du site</button></header>

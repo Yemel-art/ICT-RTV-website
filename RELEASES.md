@@ -4,6 +4,19 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
+## v1.6.1 — Envoi de photos simplifié dans l’administration (30 décembre 2026)
+
+Toutes les images de l’administration s’envoient maintenant directement depuis l’ordinateur, sans passer d’abord par la médiathèque :
+
+- **Aperçu immédiat** : la photo choisie s’affiche tout de suite dans la page, avant même la fin de l’envoi et de la conversion.
+- **Barre de progression** : pourcentage réel de l’envoi, puis phase « Nettoyage et conversion… » (WebP sans EXIF ni GPS côté serveur).
+- **Recadrage partout** : le cadre s’ouvre avant l’envoi pour les couvertures d’articles (16:9), les images du corps des articles (format libre), les émissions et autres contenus, les emplacements des pages du site (format de l’emplacement) et les logos des partenaires (3:1, transparence conservée). Nouveaux outils : **rotation 90° à gauche / à droite** et **miroir horizontal / vertical**, en plus du zoom, du glisser et de « Sans recadrage ».
+- **Pages du site** : « Choisir une photo » propose désormais aussi « Envoyer une photo depuis l’ordinateur » (crédit, recadrage au format de l’emplacement, progression, aperçu).
+- **Médiathèque** : import multiple avec vignettes locales immédiates et barre de progression par fichier.
+- **Couverture d’article** : l’envoi d’une nouvelle couverture marque bien l’article comme modifié.
+
+Aucun changement côté site public ni dans la base : uniquement l’administration.
+
 ## v1.6 - Présence, activités déclarées et rapports (30 décembre 2026)
 
 Deux nouveaux espaces dans l’administration, réservés aux comptes de l’équipe :

@@ -7,7 +7,7 @@
    quitter, collage Word/web nettoyé, FR obligatoire / EN facultatif (traduction manuelle). */
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';import {createPortal} from 'react-dom';
 import {useEditor,EditorContent} from '@tiptap/react';import StarterKit from '@tiptap/starter-kit';import TextAlign from '@tiptap/extension-text-align';import Placeholder from '@tiptap/extension-placeholder';import {Node} from '@tiptap/core';
-import MediaPicker from './MediaPicker';import ArticleBody from '../components/ArticleBody';import {articleBodyHtml,cleanPastedHtml,sanitizeNewsBodies,safeUrl} from '../lib/sanitize';import {ytId} from '../yt';import {mediaForm} from './thumb';
+import MediaPicker from './MediaPicker';import Cropper from './Cropper';import {uploadMedia,UploadBar,useObjectUrl} from './upload';import type {UploadProgress} from './upload';import ArticleBody from '../components/ArticleBody';import {articleBodyHtml,cleanPastedHtml,sanitizeNewsBodies,safeUrl} from '../lib/sanitize';import {ytId} from '../yt';
 type Role='admin'|'intern';
 type Media={id:number;path:string;thumb?:string|null;credit?:string}|null;
 type Item={id:number;slug:string;published:boolean;date?:string|null;live?:boolean;live_at?:string|null;status?:string;rev?:number;created_by?:number|null;updated_at?:string|null;review_comment?:string|null;views?:number;data:Record<string,any>;media:Media};
@@ -52,7 +52,9 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
  const [imgOpen,setImgOpen]=useState(false),[imgForm,setImgForm]=useState({src:'',alt:'',caption:'',credit:'',mediaId:'',align:'align-left'}),[imgPick,setImgPick]=useState(false);
  const [spell,setSpell]=useState(true),[busy,setBusy]=useState(false),[rcOpen,setRcOpen]=useState(false),[rcComment,setRcComment]=useState(''),[hist,setHist]=useState<Hist[]>([]);
  const [conflict,setConflict]=useState(false);
- const uploadRef=useRef<HTMLInputElement>(null);
+ /* Envoi d'images avec aperçu immédiat + progression : couverture (recadrage 16:9) et image du corps (format libre). */
+ const [coverCrop,setCoverCrop]=useState<File|null>(null),[coverFile,setCoverFile]=useState<File|null>(null),coverLocal=useObjectUrl(coverFile),[coverProg,setCoverProg]=useState<UploadProgress|null>(null),[coverBusy,setCoverBusy]=useState(false);
+ const [imgCrop,setImgCrop]=useState<File|null>(null),[imgFile,setImgFile]=useState<File|null>(null),imgLocal=useObjectUrl(imgFile),[imgProg,setImgProg]=useState<UploadProgress|null>(null),[imgBusy,setImgBusy]=useState(false);
  useEffect(()=>{fetch('/api/admin/items/team',{headers:H}).then(r=>r.ok?r.json():[]).then((l:any[])=>{const o:{slug:string;name:string;role?:any}[]=l.map(x=>({slug:x.slug,name:String(x.data?.name||x.slug),role:x.data?.role}));if(!o.some(x=>x.slug==='redaction-ictrtv'))o.unshift({slug:'redaction-ictrtv',name:'Rédaction ICT.RTV'});setAuthors(o)}).catch(()=>{})},[]);
  const loadHist=useCallback(async()=>{if(!idRef.current)return;try{const r=await fetch(`/api/admin/items/news/${idRef.current}/history`,{headers:H});if(r.ok)setHist(await r.json())}catch{}},[]);
  useEffect(()=>{if(itemId)loadHist()},[itemId,loadHist]);
@@ -76,8 +78,14 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
  const switchLang=(l:'fr'|'en')=>{if(l===lang)return;setLang(l);langRef.current=l;setLinkOpen(false);if(editor)editor.commands.setContent(articleBodyHtml(data,l),{emitUpdate:false})};
  useEffect(()=>{if(!editor||saveState==='saved')return;/* keep editor content in sync only when switching lang handled above */},[editor]);
  useEffect(()=>{if(editor){try{editor.view.dom.setAttribute('spellcheck',spell?'true':'false')}catch{}}},[spell,editor]);
- /* Upload d'une image (couverture ou corps) via le pipeline serveur unique (sharp, WebP, sans EXIF) */
- const uploadImage=async(file:File)=>{setBusy(true);setErr('');try{const fd=await mediaForm(credit,file);const r=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Envoi impossible.');if(j.duplicate)setOk('Image déjà présente : fichier existant réutilisé.');return j}catch(x){setErr((x as Error).message);return null}finally{setBusy(false)}};
+ /* Upload d'une image (couverture ou corps) via le pipeline serveur unique (sharp, WebP, sans EXIF). L'aperçu local
+    s'affiche immédiatement ; la barre indique l'envoi puis le nettoyage/la conversion. */
+ const startCoverUpload=async(file:File)=>{setErr('');setOk('');setCoverFile(file);setCoverProg({phase:'upload',percent:0});setCoverBusy(true);
+  try{const md=await uploadMedia(file,credit,setCoverProg);setMedia({id:md.id,path:md.path,thumb:md.thumb,credit:md.credit||''});markDirty();if(md.duplicate)setOk('Image déjà présente : fichier existant réutilisé.');setCoverFile(null);setCoverProg(null)}
+  catch(x){setErr((x as Error).message||'Téléversement impossible.');setCoverFile(null);setCoverProg(null)}setCoverBusy(false)};
+ const startImgUpload=async(file:File)=>{setErr('');setOk('');setImgFile(file);setImgProg({phase:'upload',percent:0});setImgBusy(true);
+  try{const md=await uploadMedia(file,imgForm.credit||credit,setImgProg);setImgForm(f=>({...f,src:md.path,credit:md.credit||f.credit,mediaId:String(md.id)}));if(md.duplicate)setOk('Image déjà présente : fichier existant réutilisé.');setImgFile(null);setImgProg(null)}
+  catch(x){setErr((x as Error).message||'Téléversement impossible.');setImgFile(null);setImgProg(null)}setImgBusy(false)};
  const saveDraft=async(manual=true):Promise<{id:number;rev:number;status:string;slug:string}|null>=>{
   if(conflict||busy)return null;setBusy(true);setErr('');
   try{
@@ -105,7 +113,7 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
   }catch{setSaveState('error');setErr('Enregistrement automatique impossible.')}
  },1500);return()=>clearTimeout(t)},[dirty,data,media,date,conflict]);
  /* Alerte avant de quitter s'il reste des modifications non enregistrées ou un envoi en cours. */
- useEffect(()=>{const h=(e:BeforeUnloadEvent)=>{if(dirty||saveState==='saving'||busy){e.preventDefault();e.returnValue=''}};addEventListener('beforeunload',h);return()=>removeEventListener('beforeunload',h)},[dirty,saveState,busy]);
+ useEffect(()=>{const h=(e:BeforeUnloadEvent)=>{if(dirty||saveState==='saving'||busy||coverBusy||imgBusy){e.preventDefault();e.returnValue=''}};addEventListener('beforeunload',h);return()=>removeEventListener('beforeunload',h)},[dirty,saveState,busy,coverBusy,imgBusy]);
  const leave=()=>{if((dirty||saveState==='saving')&&!window.confirm('Des modifications ne sont pas encore enregistrées. Quitter l’éditeur sans les enregistrer ?'))return;onDone()};
  const workflow=async(action:'submit'|'publish'|'unpublish'|'request-changes',body?:object)=>{
   if(dirty||!idRef.current){const s=await saveDraft(false);if(!s)return}
@@ -119,12 +127,13 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
  const openLink=()=>{setLinkErr('');setLinkUrl(String(editor?.getAttributes('link').href||''));setLinkOpen(true)};
  const applyLink=()=>{if(!editor)return;const href=safeUrl(linkUrl);if(!href){setLinkErr('Lien refusé : utilisez https://…, mailto:, tel: ou un chemin interne /…');return}editor.chain().focus().extendMarkRange('link').setLink({href}).run();setLinkOpen(false);markDirty()};
  const removeLink=()=>{editor?.chain().focus().extendMarkRange('link').unsetLink().run();setLinkOpen(false);markDirty()};
- const openImage=()=>{if(!editor)return;const a=editor.getAttributes('figureImage');if(editor.isActive('figureImage')&&a?.src)setImgForm({src:a.src,alt:a.alt||'',caption:a.caption||'',credit:a.credit||'',mediaId:a.mediaId||'',align:a.align||'align-left'});else setImgForm({src:'',alt:'',caption:'',credit:'',mediaId:'',align:'align-left'});setImgOpen(true)};
+ const openImage=()=>{if(!editor)return;setImgFile(null);setImgProg(null);const a=editor.getAttributes('figureImage');if(editor.isActive('figureImage')&&a?.src)setImgForm({src:a.src,alt:a.alt||'',caption:a.caption||'',credit:a.credit||'',mediaId:a.mediaId||'',align:a.align||'align-left'});else setImgForm({src:'',alt:'',caption:'',credit:'',mediaId:'',align:'align-left'});setImgOpen(true)};
  const insertImage=()=>{if(!editor||!imgForm.src)return;const html=`<figure data-media-id="${imgForm.mediaId||''}"><img src="${imgForm.src}" alt="${imgForm.alt.replace(/"/g,'&quot;')}">${imgForm.caption||imgForm.credit?`<figcaption>${(imgForm.caption+(imgForm.caption&&imgForm.credit?' — ':'')+imgForm.credit).replace(/</g,'&lt;').replace(/>/g,'&gt;')}</figcaption>`:''}</figure>`;
   if(editor.isActive('figureImage')){editor.chain().focus().deleteSelection().insertContent(html).run()}else{editor.chain().focus().insertContent(html).run()}
   setImgOpen(false);markDirty()};
  const deleteImage=()=>{if(editor?.isActive('figureImage')){editor.chain().focus().deleteSelection().run();markDirty()}setImgOpen(false)};
- const insertUploadedImage=async(file:File)=>{const j=await uploadImage(file);if(j){setImgForm(f=>({...f,src:j.path,credit:j.credit||f.credit,mediaId:String(j.id)}));setImgPick(false)}};
+ const pickImgFile=(f?:File)=>{if(!f)return;setErr('');setOk('');if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (JPEG, PNG ou WebP). Publiez sur YouTube et collez le lien.');return}setImgCrop(f)};
+ const pickCoverFile=(f?:File)=>{if(!f)return;setErr('');setOk('');if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (JPEG, PNG ou WebP). Publiez sur YouTube et collez le lien.');return}setCoverCrop(f)};
  /* ---- Contrôles / listes ---- */
  const titleFr=plain(data.title?.fr),excerptFr=plain(data.excerpt?.fr),bodyFr=plain(data.body?.fr),catFr=plain(data.category?.fr),bodyEn=plain(data.body?.en);
  const srcOk=cleanSources().some(s=>(s.name||s.title)&&(!s.url||/^https?:\/\/\S+$/i.test(s.url)));
@@ -140,9 +149,9 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
     <span className="ed-save note" role="status" aria-live="polite">{saveState==='saving'?'Enregistrement…':saveState==='saved'?`Enregistré à ${savedAt?fmtTime(savedAt):''}`:saveState==='conflict'?'Conflit de version':saveState==='error'?'Échec de l’enregistrement':dirty?'Modifications non enregistrées':'À jour'}</span>
     <div className="ed-viewtog" role="group" aria-label="Aperçu"><button type="button" aria-pressed={preview==='desktop'} className={preview==='desktop'?'on':''} onClick={()=>setPreview('desktop')}>Ordinateur</button><button type="button" aria-pressed={preview==='mobile'} className={preview==='mobile'?'on':''} onClick={()=>setPreview('mobile')}>Mobile</button></div>
     <button type="button" className="btn line" onClick={()=>setPanel(p=>!p)} aria-pressed={panel}>{panel?'Masquer le panneau':'Afficher le panneau'}</button>
-    <button type="button" className="btn line" disabled={busy||conflict} onClick={()=>saveDraft(true)}>Enregistrer</button>
-    {!!itemId&&own&&['draft','changes'].includes(status)&&<button type="button" className="btn" disabled={busy||conflict} onClick={()=>workflow('submit')}>{role==='admin'?'Soumettre':'Demander la publication'}</button>}
-    {!!itemId&&role==='admin'&&status!=='published'&&<button type="button" className="btn" disabled={busy||conflict} onClick={()=>workflow('publish')}>Publier</button>}
+    <button type="button" className="btn line" disabled={busy||coverBusy||conflict} onClick={()=>saveDraft(true)}>Enregistrer</button>
+    {!!itemId&&own&&['draft','changes'].includes(status)&&<button type="button" className="btn" disabled={busy||coverBusy||conflict} onClick={()=>workflow('submit')}>{role==='admin'?'Soumettre':'Demander la publication'}</button>}
+    {!!itemId&&role==='admin'&&status!=='published'&&<button type="button" className="btn" disabled={busy||coverBusy||conflict} onClick={()=>workflow('publish')}>Publier</button>}
     {!!itemId&&role==='admin'&&status==='pending'&&<button type="button" className="btn line" disabled={busy} onClick={()=>setRcOpen(o=>!o)}>Demander des corrections</button>}
     {!!itemId&&role==='admin'&&liveAt&&<button type="button" className="btn line" disabled={busy} onClick={()=>workflow('unpublish')}>Dépublier</button>}
    </div>
@@ -206,11 +215,12 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
      {typeof item?.views==='number'&&<p className="note">Lectures comptées : <strong>{item.views}</strong></p>}
     </section>
     <section><h2>Couverture</h2>
-     {media?<figure className="ed-cover"><img src={media.thumb||media.path} alt={field('image_alt')||'Couverture'}/></figure>:<p className="note">Aucune image de couverture.</p>}
-     {media&&<p className="note">Crédit : {media.credit||'—'} · 16:9 obligatoire, 1200 × 675 px minimum.</p>}
-     <div className="acts"><button type="button" className="btn line" onClick={()=>setPicker('cover')}>{media?'Remplacer la couverture':'Choisir une photo'}</button>
-      <label className="btn file">Envoyer une image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{const f=e.target.files?.[0];if(f){const j=await uploadImage(f);if(j)setMedia({id:j.id,path:j.path,thumb:j.thumb,credit:j.credit||''})}e.target.value=''}}/></label>
-      {media&&<button type="button" className="btn line" onClick={()=>{setMedia(null);markDirty()}}>Retirer</button>}</div>
+     {(coverLocal||media)?<figure className="ed-cover"><img src={coverLocal||media?.thumb||media?.path} alt={field('image_alt')||'Couverture'}/></figure>:<p className="note">Aucune image de couverture.</p>}
+     {coverProg&&<UploadBar progress={coverProg} label="Envoi de la couverture"/>}
+     {coverLocal?<p className="note">Aperçu immédiat de la nouvelle couverture — envoi et nettoyage en cours. Vous pouvez continuer à écrire pendant ce temps.</p>:media&&<p className="note">Crédit : {media.credit||'-'} · 16:9 obligatoire, 1200 × 675 px minimum.</p>}
+     <div className="acts"><button type="button" className="btn line" disabled={coverBusy} onClick={()=>setPicker('cover')}>{media?'Remplacer la couverture':'Choisir une photo'}</button>
+      <label className={'btn file'+(coverBusy?' is-busy':'')}>Envoyer une image<input type="file" accept="image/jpeg,image/png,image/webp" disabled={coverBusy} onChange={e=>{pickCoverFile(e.target.files?.[0]);e.target.value=''}}/></label>
+      {media&&!coverBusy&&<button type="button" className="btn line" onClick={()=>{setMedia(null);markDirty()}}>Retirer</button>}</div>
      <div className="f"><label htmlFor="cr-cover">Crédit de la prochaine image envoyée</label><input id="cr-cover" value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
     </section>
     <section><h2>Sources</h2>
@@ -229,20 +239,23 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
   </div>
   {imgOpen&&<div className="search-ov" onMouseDown={e=>{if(e.target===e.currentTarget)setImgOpen(false)}}><div className="ed-imgbox" role="dialog" aria-modal="true" aria-label="Image dans l’article">
    <header><h2>{editor?.isActive('figureImage')?'Modifier l’image':'Insérer une image'}</h2><button type="button" className="btn line" onClick={()=>setImgOpen(false)}>Fermer</button></header>
-   {imgForm.src?<figure className="ed-imgprev"><img src={imgForm.src} alt={imgForm.alt}/></figure>:<p className="note">Choisissez une image de la médiathèque ou envoyez-en une nouvelle (nettoyée en WebP, sans EXIF ni GPS).</p>}
-   <div className="acts"><button type="button" className="btn line" onClick={()=>setImgPick(true)}>Choisir dans la médiathèque</button><label className="btn file">Envoyer une image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f)insertUploadedImage(f);e.target.value=''}}/></label></div>
+   {(imgLocal||imgForm.src)?<figure className="ed-imgprev"><img src={imgLocal||imgForm.src} alt={imgForm.alt}/></figure>:<p className="note">Choisissez une image de la médiathèque ou envoyez-en une nouvelle depuis l’ordinateur : le cadre de recadrage s’ouvre (format libre, rotation et miroir), l’aperçu s’affiche tout de suite puis le serveur la nettoie en WebP sans EXIF ni GPS.</p>}
+   {imgProg&&<UploadBar progress={imgProg} label="Envoi de l’image"/>}
+   <div className="acts"><button type="button" className="btn line" disabled={imgBusy} onClick={()=>setImgPick(true)}>Choisir dans la médiathèque</button><label className={'btn file'+(imgBusy?' is-busy':'')}>Envoyer une image<input type="file" accept="image/jpeg,image/png,image/webp" disabled={imgBusy} onChange={e=>{pickImgFile(e.target.files?.[0]);e.target.value=''}}/></label></div>
    <div className="f"><label htmlFor="img-alt">Texte alternatif</label><input id="img-alt" value={imgForm.alt} maxLength={300} onChange={e=>setImgForm({...imgForm,alt:e.target.value})}/></div>
    <div className="f"><label htmlFor="img-caption">Légende</label><input id="img-caption" value={imgForm.caption} onChange={e=>setImgForm({...imgForm,caption:e.target.value})}/></div>
    <div className="f"><label htmlFor="img-credit">Crédit</label><input id="img-credit" value={imgForm.credit} onChange={e=>setImgForm({...imgForm,credit:e.target.value})}/></div>
    <div className="f"><label htmlFor="img-align">Alignement</label><select id="img-align" value={imgForm.align} onChange={e=>setImgForm({...imgForm,align:e.target.value})}><option value="align-left">Gauche</option><option value="align-center">Centré</option></select></div>
-   <div className="acts"><button type="button" className="btn" disabled={!imgForm.src} onClick={insertImage}>{editor?.isActive('figureImage')?'Enregistrer l’image':'Insérer l’image'}</button>{editor?.isActive('figureImage')&&<button type="button" className="btn line" onClick={deleteImage}>Supprimer l’image</button>}<button type="button" className="btn line" onClick={()=>setImgOpen(false)}>Annuler</button></div>
+   <div className="acts"><button type="button" className="btn" disabled={!imgForm.src||imgBusy} onClick={insertImage}>{imgBusy?'Envoi en cours…':(editor?.isActive('figureImage')?'Enregistrer l’image':'Insérer l’image')}</button>{editor?.isActive('figureImage')&&<button type="button" className="btn line" onClick={deleteImage}>Supprimer l’image</button>}<button type="button" className="btn line" onClick={()=>setImgOpen(false)}>Annuler</button></div>
   </div></div>}
   {preview&&<div className="ed-preview-ov" onMouseDown={e=>{if(e.target===e.currentTarget)setPreview(null)}}><div className="ed-preview" role="dialog" aria-modal="true" aria-label={'Aperçu '+(preview==='mobile'?'mobile':'ordinateur')}>
    <header><strong>Aperçu {preview==='mobile'?'mobile (390 px)':'ordinateur'}</strong><span className="tabs ed-viewtog"><button type="button" aria-pressed={preview==='desktop'} className={preview==='desktop'?'on':''} onClick={()=>setPreview('desktop')}>Ordinateur</button><button type="button" aria-pressed={preview==='mobile'} className={preview==='mobile'?'on':''} onClick={()=>setPreview('mobile')}>Mobile</button></span><button type="button" className="btn line" onClick={()=>setPreview(null)}>Fermer</button></header>
    <div className={'ed-preview-frame '+(preview==='mobile'?'mobile':'desktop')}><article className="page article ed-art"><p className="label">{plain(data.category?.[lang])||'Rubrique'} · {date||'Date à préciser'}</p><h1>{field('title')||'Titre de l’article'}</h1>{field('excerpt')&&<p className="lead art-lead">{field('excerpt')}</p>}{media&&<figure><img src={media.path} alt={field('image_alt')||''}/>{media.credit&&<figcaption className="label">Photo : {media.credit}</figcaption>}</figure>}<ArticleBody data={data} lang={lang}/></article></div>
   </div></div>}
   <MediaPicker open={picker==='cover'} onClose={()=>setPicker(null)} title="Choisir la couverture dans la médiathèque" onPick={m=>{setMedia({id:m.id,path:m.path,thumb:m.thumb,credit:m.credit});markDirty()}}/>
-  <MediaPicker open={imgPick} onClose={()=>setImgPick(false)} title="Choisir une image pour l’article" onPick={m=>{setImgForm(f=>({...f,src:m.path,alt:f.alt||m.altFr||'',credit:f.credit||m.credit||'',mediaId:String(m.id)}));setImgPick(false)}}/>
+  <MediaPicker open={imgPick} onClose={()=>setImgPick(false)} title="Choisir une image pour l’article" onPick={m=>{setImgFile(null);setImgForm(f=>({...f,src:m.path,alt:f.alt||m.altFr||'',credit:f.credit||m.credit||'',mediaId:String(m.id)}));setImgPick(false)}}/>
+  {coverCrop&&<Cropper file={coverCrop} ratio="16/9" label="Couverture de l’article" minW={1200} minH={675} requireAspect onCancel={()=>setCoverCrop(null)} onDone={({file})=>{setCoverCrop(null);startCoverUpload(file)}}/>}
+  {imgCrop&&<Cropper file={imgCrop} ratio="source" label="Image de l’article" onCancel={()=>setImgCrop(null)} onDone={({file})=>{setImgCrop(null);startImgUpload(file)}}/>}
  </div>);
  /* Éditeur dédié : plein écran au-dessus de l'administration (masque la liste et ses filtres pendant l'édition). */
  return createPortal(<div className="ed-overlay">{content}</div>,document.body);

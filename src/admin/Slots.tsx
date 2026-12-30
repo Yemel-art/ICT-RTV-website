@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';import {ytId} from '../yt';import Cropper from './Cropper';import {mediaForm} from './thumb';
+import {useEffect,useMemo,useState} from 'react';import {ytId} from '../yt';import Cropper from './Cropper';import {uploadMedia,UploadBar} from './upload';import type {UploadProgress} from './upload';
 /* « Photos et vidéos du site »: every image slot of the public site, each shown exactly as the site shows it right
    now (your photo, or the example photo / borrowed photo / tile shown while it is empty), at its real shape,
    with where it appears and a link to that page. Replacing shows the current and the new picture side by side
@@ -10,6 +10,16 @@ type Row={id:string;label:string;page:string;kind:'image'|'video';media:Media|nu
 type Show={slug:string;published:boolean;media:{path:string;thumb?:string|null}|null;data:Record<string,any>};
 type Live={path?:string;thumb?:string;kind:'mine'|'example'|'borrowed'|'tile'|'none'|'off';note:string};
 const H={'X-Requested-With':'ict-admin'};
+/* Format d'affichage de chaque emplacement (partagé avec Pages du site pour le recadrage avant envoi). */
+export function slotRatio(id:string):string{
+ if(id.startsWith('split.')||id.startsWith('home.hero.')||id==='about.main')return '16/9';
+ if(id.startsWith('home.shows.')||id.startsWith('menu.'))return '4/5';
+ if(id.startsWith('home.moments.'))return '3/2';
+ if(id==='production.about'||id.startsWith('production.svc.')||id.startsWith('production.work.'))return '4/3';
+ if(id==='production.event')return '16/10';
+ if(id.startsWith('services.'))return '1/1';
+ return '3/2';
+}
 const PAGES:[string,string][]=[['split','Créatifs / Média'],['production','Créatifs'],['media','Média'],['about','À propos'],['services','Services médias'],['menu','Menu (aperçus au survol des liens)']];
 const PSVC:Record<string,{n:string;id:string;fb:string}>={audiovisual:{n:'Audiovisuel',id:'audiovisual-production',fb:'/production/svc-audiovisual.webp'},digital:{n:'Communication digitale',id:'digital-communication',fb:'/production/svc-digital.webp'},graphic:{n:'Design graphique & branding',id:'graphic-design-branding',fb:'/production/svc-graphic.webp'},web:{n:'Conception & développement web',id:'web-design-development',fb:'/production/svc-web.webp'},creative:{n:'Solutions créatives',id:'creative-solutions',fb:'/production/svc-creative.webp'}};
 const PWORK=['Photographie','Couverture d’événements','Design graphique','Communication digitale','Vidéographie','Branding','Design de sites web','Couverture d’événements','Photographie','Design graphique','Design de sites web','Communication digitale','Vidéographie','Branding'];
@@ -72,17 +82,16 @@ function HeroYt({side,value,onSaved}:{side:'media'|'production';value:string;onS
  </div>)}
 function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;shows:Show[];onDone:()=>void;yt?:string;onYt?:(v:string)=>void}){
  const m=meta(r.id,all,shows),vid=r.kind==='video';
- const [file,setFile]=useState<File|null>(null),[url,setUrl]=useState(''),[credit,setCredit]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[rm,setRm]=useState(false),[ok,setOk]=useState(''),[crop,setCrop]=useState<File|null>(null);
+ const [file,setFile]=useState<File|null>(null),[url,setUrl]=useState(''),[credit,setCredit]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[rm,setRm]=useState(false),[ok,setOk]=useState(''),[crop,setCrop]=useState<File|null>(null),[prog,setProg]=useState<UploadProgress|null>(null);
  useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url]);
  const put=(mediaId:number|null)=>fetch('/api/admin/slots/'+r.id,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({mediaId})});
  const apply=(f:File)=>{setFile(f);setUrl(URL.createObjectURL(f));setCredit(r.media?.credit||'')};
  const pick=(f?:File)=>{setErr('');setOk('');if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setErr('Format refusé (JPEG, PNG ou WebP). Les vidéos ne sont plus hébergées sur le site : publiez sur YouTube et collez le lien.');return}
   setCrop(f)};/* photos open in the cropper first; the upload only starts after the crop is confirmed (or skipped) */
- const cancel=()=>{setFile(null);setUrl('');setCrop(null)};
- const confirm=async()=>{if(!file)return;setBusy(true);setErr('');try{const fd=await mediaForm(credit,file);
-  const u=await fetch('/api/admin/media',{method:'POST',headers:H,body:fd});if(!u.ok){let j:any={};try{j=await u.json()}catch{};throw new Error(j.message||(u.status===415?'Format refusé (JPEG, PNG ou WebP).':u.status===413?'Fichier trop volumineux.':'Téléversement impossible.'));}
-  const md=await u.json();if(md.kind!=='image')throw new Error('Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
-  cancel();setOk('Remplacé. C’est en ligne.');onDone()}catch(x){setErr((x as Error).message)}setBusy(false)};
+ const cancel=()=>{setFile(null);setUrl('');setCrop(null);setProg(null)};
+ const confirm=async()=>{if(!file)return;setBusy(true);setErr('');setProg({phase:'upload',percent:0});try{
+  const md=await uploadMedia(file,credit,setProg);if(md.kind!=='image')throw new Error('Une image est attendue.');if(!(await put(md.id)).ok)throw new Error('Association impossible.');
+  cancel();setOk('Remplacé. C’est en ligne.');onDone()}catch(x){setErr((x as Error).message);setProg(null)}setBusy(false)};
  const size=file?(file.size<1048576?Math.max(1,Math.round(file.size/1024))+' Ko':(file.size/1048576).toFixed(1)+' Mo'):'';
  if(vid)return(<><article className="slot" id={'slot-'+r.id}>
   <div className="slot-media"><Preview live={m.live} ratio={m.ratio} video label={m.title}/></div>
@@ -97,8 +106,9 @@ function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;sho
  <p className="slot-meta"><span>Format {m.ratio.replace('/',':')}</span><span>JPEG, PNG ou WebP</span><a href={m.url} target="_blank" rel="noreferrer">Voir sur le site ↗</a></p>
  {r.id.startsWith('split.')&&onYt&&<HeroYt side={r.id.slice(6) as 'media'|'production'} value={yt||''} onSaved={onYt}/>}
  {file?<div className="slot-act"><p className="note">{file.name} · {size}</p>
-  <div className="f"><label htmlFor={'c-'+r.id}>Crédit photo (affiché sur le site)</label><input id={'c-'+r.id} value={credit} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
-  <div className="acts"><button className="btn" disabled={busy} onClick={confirm}>{busy?'Envoi…':'Confirmer le remplacement'}</button><button className="btn line" disabled={busy} onClick={cancel}>Annuler</button></div></div>
+  <div className="f"><label htmlFor={'c-'+r.id}>Crédit photo (affiché sur le site)</label><input id={'c-'+r.id} value={credit} disabled={busy} onChange={e=>setCredit(e.target.value)} placeholder="Nom / ICT.RTV"/></div>
+   <UploadBar progress={prog} label="Envoi de la photo"/>
+  <div className="acts"><button className="btn" disabled={busy} onClick={confirm}>{busy?(prog?.phase==='process'?'Nettoyage…':'Envoi…'):'Confirmer le remplacement'}</button><button className="btn line" disabled={busy} onClick={cancel}>Annuler</button></div></div>
  :<div className="acts"><label className="btn file">{r.media?'Remplacer…':'Ajouter…'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={(r.media?'Remplacer ':'Ajouter ')+m.title} onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/></label>
   {r.media&&(rm?<><button className="btn line" disabled={busy} onClick={async()=>{setBusy(true);await put(null);setRm(false);setBusy(false);onDone()}}>Confirmer le retrait</button><button className="btn line" onClick={()=>setRm(false)}>Annuler</button><span className="note">Après retrait : {meta(r.id,{...all,[r.id]:{...r,media:null}},shows).live.note.replace(/^Vide : /,'')}</span></>:<button className="btn line" onClick={()=>setRm(true)}>Retirer</button>)}</div>}
  {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}</div></article>
