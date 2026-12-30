@@ -1,6 +1,6 @@
 import Fastify from 'fastify';import cookie from '@fastify/cookie';import rate from '@fastify/rate-limit';
 import multipart from '@fastify/multipart';import fstatic from '@fastify/static';import {readFileSync,statSync,existsSync} from 'node:fs';import {resolve as rp,join} from 'node:path';import {pathToFileURL} from 'node:url';import {brotliCompressSync,gzipSync,constants} from 'node:zlib';
-import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage} from './media';import {resolve,PAGES,path as pagePath} from '../src/i18n/routes';import type {Boot} from '../src/boot';
+import {randomBytes,createHash} from 'node:crypto';import {db} from './db';import {verify,hash,newKey,normKey} from './auth';import {fileDim} from './img';import {UP,MAX_UPLOAD_MB,UploadError,processUpload,receiveUploadPart,removeTemp,sizeMessage,imageSrcset} from './media';import {resolve,PAGES,path as pagePath} from '../src/i18n/routes';import type {Boot} from '../src/boot';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,cleanSources,cleanTags,readingMinutes,readPolicy,policyFor,newsImageIssue,hasTranslation} from './editorial';
 import {ytId} from '../src/yt';
 import {sanitizeNewsBodies} from '../src/lib/sanitize';
@@ -296,7 +296,7 @@ const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 /* Admin item query: working copy (data, media_id) + published snapshot (live_*, lm alias). */
 const SEL_ADMIN='SELECT i.*,m.path mpath,m.thumb_path mthumb,m.credit mcredit,lm.path lmpath,lm.thumb_path lmthumb,lm.credit lmcredit,(SELECT views FROM news_views v WHERE v.item_id=i.id) views FROM items i LEFT JOIN media_assets m ON m.id=i.media_id LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
 /* Public item query: only the published snapshot (live_data / live_media_id / live_date); never the working copy. */
-const SEL_PUB='SELECT i.id,i.type,i.slug,i.status,i.created_by,i.live_at,i.live_date pub_date,i.live_media_id,i.live_data pub_data,i.updated_at,lm.path mpath,lm.thumb_path mthumb,lm.credit mcredit,(SELECT views FROM news_views v WHERE v.item_id=i.id) views FROM items i LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
+const SEL_PUB='SELECT i.id,i.type,i.slug,i.status,i.created_by,i.live_at,i.live_date pub_date,i.live_media_id,i.live_data pub_data,i.updated_at,lm.path mpath,lm.thumb_path mthumb,lm.credit mcredit,lm.width lmwidth,(SELECT views FROM news_views v WHERE v.item_id=i.id) views FROM items i LEFT JOIN media_assets lm ON lm.id=i.live_media_id';
 const safeParse=(s:any,f:any={})=>{try{const v=JSON.parse(s);return v&&typeof v==='object'?v:f}catch{return f}};
 const okType=(req:any,reply:any)=>{if(TYPES.includes(req.params.type))return true;reply.code(404).send({error:'type'});return false};
 const parse=(req:any)=>{const b=(req.body??{}) as any,d=b.data&&typeof b.data==='object'&&!Array.isArray(b.data)?b.data:null,j=JSON.stringify(d);
@@ -323,8 +323,8 @@ const adminRow=(r:any,viewer:User)=>{const own=viewer.role==='admin'||r.created_
  return {id:r.id,slug:r.slug,type:r.type,published:!!r.live_at,live:!!r.live_at,live_at:r.live_at||null,date:r.date,updated_at:r.updated_at||null,status:r.status,rev:r.rev,created_by:r.created_by,updated_by:r.updated_by,submitted_at:r.submitted_at||null,reviewed_at:r.reviewed_at||null,review_comment:r.review_comment||null,live_date:r.live_date||null,hasRevision:!!r.live_at&&r.status!=='published',media:r.mpath?{id:r.media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,data:safeParse(r.data),...(r.type==='news'?{views:Number(r.views||0)}:{})}};
 /* Public item shape: published snapshot only, without admin workflow fields (never in #ict-init / public API).
    News items carry their resolved author (team row: name, role, bio, photo, author page slug), reading time and views. */
-const publicRow=(r:any)=>{const data=safeParse(r.pub_data);
- return {id:r.id,slug:r.slug,date:r.pub_date||r.live_date||null,updated_at:r.live_at||r.pub_date||r.live_date||null,media:r.mpath?{id:r.live_media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit}:null,...(r.type==='news'?{author:authorForItem(data),reading:{fr:readingMinutes(data,'fr'),en:readingMinutes(data,'en')},views:Number(r.views||0),enReady:hasTranslation(data,['title','body'],'en')}:{}),data}};
+const publicRow=(r:any)=>{const data=safeParse(r.pub_data),srcset=r.mpath?imageSrcset(r.mpath,r.mthumb||null,r.lmwidth):'';
+ return {id:r.id,slug:r.slug,date:r.pub_date||r.live_date||null,updated_at:r.live_at||r.pub_date||r.live_date||null,media:r.mpath?{id:r.live_media_id,path:r.mpath,thumb:r.mthumb||null,credit:r.mcredit,...(srcset?{srcset}:{})}:null,...(r.type==='news'?{author:authorForItem(data),reading:{fr:readingMinutes(data,'fr'),en:readingMinutes(data,'en')},views:Number(r.views||0),enReady:hasTranslation(data,['title','body'],'en')}:{}),data}};
 const publicItems=(type:string)=> (db.prepare(SEL_PUB+' WHERE i.type=? AND i.live_at IS NOT NULL ORDER BY i.live_date DESC,i.id DESC').all(type) as any[]).map(publicRow);
 const publicItem=(type:string,slug:string)=>{const r=db.prepare(SEL_PUB+' WHERE i.type=? AND i.slug=? AND i.live_at IS NOT NULL').get(type,slug) as any;return r?publicRow(r):null};
 app.get('/api/items/:type',async(req,reply)=>{if(!okType(req,reply))return;return publicItems((req.params as any).type)});
@@ -540,8 +540,8 @@ const SLOTS:{id:string;label:string;page:string;kind?:'image'|'video'}[]=[
  ...Object.entries(MENUN).map(([k,n])=>({id:`menu.${k}`,label:`Menu · aperçu « ${n} » (format 4:5)`,page:'menu'}))];
 const kindOf=(id:string)=>SLOTS.find(x=>x.id===id)?.kind||'image';
 const slotRows=()=>(db.prepare("SELECT s.slot_id,m.id mid,m.path,m.thumb_path,m.credit,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id").all() as any[]).filter(r=>r.kind===kindOf(r.slot_id));
-const publicSlots=()=>Object.fromEntries(slotRows().map(r=>{const d=imgDims(r.path),t=imgDims(r.thumb_path);
- return [r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind,...(d?{w:d.w,h:d.h}:{}),...(t?{tw:t.w,th:t.h}:{})}]}));
+const publicSlots=()=>Object.fromEntries(slotRows().map(r=>{const d=imgDims(r.path),t=imgDims(r.thumb_path),srcset=imageSrcset(r.path,r.thumb_path||null,d?.w);
+ return [r.slot_id,{path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',kind:r.kind,...(d?{w:d.w,h:d.h}:{}),...(t?{tw:t.w,th:t.h}:{}),...(srcset?{srcset}:{})}]}));
 app.get('/api/slots',async()=>publicSlots());
 app.get('/api/admin/slots',async()=>{const m=Object.fromEntries(slotRows().map(r=>[r.slot_id,{id:r.mid,path:r.path,thumb:r.thumb_path||null,credit:r.credit||''}]));return SLOTS.map(x=>({...x,kind:x.kind||'image',media:m[x.id]||null}))});
 app.put('/api/admin/slots/:id',async(req,reply)=>{if(!requireAdmin(req,reply))return;const def=SLOTS.find(x=>x.id===(req.params as any).id);if(!def)return reply.code(404).send({error:'slot'});

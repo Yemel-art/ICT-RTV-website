@@ -11,7 +11,7 @@ import type {Lang} from './i18n/routes';import {path,authorPath} from './i18n/ro
 import L from './components/L';import AdSlot from './components/AdSlot';import Breadcrumb,{crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import ArticleBody from './components/ArticleBody';
 import {completeIn} from './i18n/translation';
 
-type It={id?:number;slug:string;date:string|null;updated_at?:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor;reading?:{fr:number;en:number};views?:number;enReady?:boolean};
+type It={id?:number;slug:string;date:string|null;updated_at?:string|null;media:{path:string;thumb?:string|null;credit?:string;srcset?:string}|null;data:Record<string,any>;author?:BootAuthor;reading?:{fr:number;en:number};views?:number;enReady?:boolean};
 const tr=(o:any,l:Lang)=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={
  fr:{t:'Actualités',kicker:'Journal ICT.RTV',lead:'À la une',images:'En images',latest:'Dernières publications',more:'Voir plus',popular:'Les plus lus',shows:'Nos émissions',show:'Émission',all:'Tout',filter:'Rubriques',none:'Aucun article pour le moment.',noMatch:'Aucun article dans cette rubrique pour le moment.',load:'Chargement.',back:'Retour aux actualités',nf:'Article introuvable.',share:'Partager',wa:'WhatsApp',fb:'Facebook',x:'X',copy:'Copier le lien',copied:'Lien copié',by:'Par',min:'min de lecture',updated:'Mis à jour le',sources:'Sources',related:'À lire aussi',moreRead:'Continuer la lecture',view:'consulter la source',photo:'Photo',emptyLead:'Les prochains articles publiés apparaîtront ici.'},
@@ -162,7 +162,7 @@ export function Article({lang}:{lang:Lang}){const z=Z[lang],{slug}=useParams();
       <p className="ap-byline" suppressHydrationWarning>{z.by} <L to={authorPath(lang,author.slug)}>{author.name}</L><span aria-hidden="true"> · </span><time dateTime={a.date||undefined}>{pub}</time><span aria-hidden="true"> · </span>{read} {z.min}{mod&&mod!==pub?<><span aria-hidden="true"> · </span>{z.updated} {mod}</>:null}</p>
       <div className="ap-share-top"><Share title={title} lang={lang}/></div>
      </div>
-     {a.media&&<figure className="ap-figure"><span className="kbw"><img src={a.media.path} alt={alt} data-hero/></span>{a.media.credit&&<figcaption>{z.photo} : {a.media.credit}</figcaption>}</figure>}
+     {a.media&&<figure className="ap-figure"><span className="kbw"><img src={a.media.path} srcSet={a.media.srcset||undefined} sizes={a.media.srcset?'(max-width: 1000px) 100vw, 1000px':undefined} alt={alt} data-hero/></span>{a.media.credit&&<figcaption>{z.photo} : {a.media.credit}</figcaption>}</figure>}
      {excerpt&&<p className="ap-chapo">{excerpt}</p>}
      <ArticleBody data={a.data} lang={lang}/>
      <AdSlot key={a.slug} name="newsArticle" lang={lang}/>

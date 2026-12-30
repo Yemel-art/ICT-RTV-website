@@ -20,7 +20,7 @@ const ctx=gsap.context(()=>{gsap.to('.side-hero-bg img',{yPercent:12,scale:1.06,
 requestAnimationFrame(()=>ScrollTrigger.refresh());return()=>ctx.revert()},[ready])}
 
 function Hero({side,lang,slots,cta}:{side:Side;lang:Lang;slots:Record<string,Slot>;cta?:React.ReactNode}){const s=SP[lang][side],sl=sideSlot(side,slots),cr=sl?.credit;
-return(<header className={'side-hero sp-'+side}><div className="side-hero-bg" aria-hidden="true"><Pic path={sideImg(side,slots)} thumb={sl?.thumb} dataHero fetchpriority="high"/><i className="sp-veil"/></div>
+return(<header className={'side-hero sp-'+side}><div className="side-hero-bg" aria-hidden="true"><Pic path={sideImg(side,slots)} thumb={sl?.thumb} srcset={sl?.srcset} sizes="100vw" dataHero fetchpriority="high"/><i className="sp-veil"/></div>
 <div className="side-hero-in"><p className="label"><span>{s.n}</span> — ICT.RTV · {s.k}</p><h1>{s.t}</h1><p className="lead">{s.d}</p>
 {cta&&<p className="side-cta">{cta}</p>}
 {cr&&<p className="label side-cr">Photo: {cr}</p>}</div></header>)}
@@ -28,7 +28,7 @@ return(<header className={'side-hero sp-'+side}><div className="side-hero-bg" ar
 /* the other side, as a half-screen panel that opens with the same wipe */
 export function Other({side,lang,slots}:{side:Side;lang:Lang;slots:Record<string,Slot>}){const nav=useNavigate(),ref=useRef<HTMLAnchorElement>(null),s=SP[lang][side],x=X[lang];
 return(<a ref={ref} href={path(side,lang)} className={'side-other sp-half sp-'+side} data-cursor="open" onClick={e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();wipe(nav,path(side,lang),ref.current!,side==='production'?1:-1)}}>
-<Pic path={sideImg(side,slots)} thumb={sideSlot(side,slots)?.thumb} cls="sp-img" loading="lazy"/><i className="sp-veil"/>
+<Pic path={sideImg(side,slots)} thumb={sideSlot(side,slots)?.thumb} srcset={sideSlot(side,slots)?.srcset} sizes="100vw" cls="sp-img" loading="lazy"/><i className="sp-veil"/>
 <span className="sp-in"><span className="label sp-k">{x.other} · {s.n}</span><span className="sp-t">{s.t} <span aria-hidden="true">{side==='production'?'→':'←'}</span></span></span></a>)}
 
 export function MediaPage({lang}:{lang:Lang}){const x=X[lang],sl=useSlots(),root=useRef<HTMLElement>(null),[d,setD]=useState<ChapterData|null>(()=>bootHere()?.chapters||null);

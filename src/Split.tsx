@@ -69,7 +69,7 @@ const half=(s:Side)=>{const x=t[s];/* optional YouTube video on the home screen:
  return(
 <div ref={refs[s]} className={'sp-half sp-'+s+(hot===s?' is-hot':'')} onPointerEnter={e=>{if(e.pointerType==='mouse')setHot(s)}}
  onPointerDown={down(s)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={click(s)} data-cursor="open">
-<Pic path={sl?.path||SIDE_IMG[s]} thumb={sl?.thumb} cls="sp-img on" loading={s==='media'?undefined:'lazy'} fetchpriority={s==='media'?'high':undefined}/>
+<Pic path={sl?.path||SIDE_IMG[s]} thumb={sl?.thumb} srcset={sl?.srcset} sizes="(max-width: 700px) 100vw, 85vw" cls="sp-img on" loading={s==='media'?undefined:'lazy'} fetchpriority={s==='media'?'high':undefined}/>
 {yt&&isPlaying&&<div className="sp-yt is-playing"><iframe key={yt} src={ytPlayerSrc(yt)} title={`${t.playVideo} : ${x.t}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>}
 {yt&&!isPlaying&&<button type="button" className="sp-vidbtn label" onClick={e=>{e.preventDefault();e.stopPropagation();setPlaying(s)}} aria-label={`${t.playVideo} : ${x.t}`}><span className="sp-vidbtn-i" aria-hidden="true"/>{t.playVideo}</button>}
 <i className="sp-veil"/>

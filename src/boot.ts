@@ -3,8 +3,8 @@
    JSON data block (#ict-init). On the first render the hooks read it synchronously, so the browser HTML
    and the hydrated React tree are identical and no /api round-trip is needed for the first screen. */
 import type {Slot} from './slots';import type {Lang} from './i18n/routes';
-export type BootAuthor={slug:string;name:string;role?:{fr:string;en:string};bio?:{fr:string;en:string};media?:{id?:number;path:string;thumb?:string|null;credit?:string}|null};
-export type BootItem={id:number;slug:string;published?:boolean;date:string|null;updated_at?:string|null;media:{id?:number;path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>;author?:BootAuthor;reading?:{fr:number;en:number};views?:number;enReady?:boolean};
+export type BootAuthor={slug:string;name:string;role?:{fr:string;en:string};bio?:{fr:string;en:string};media?:{id?:number;path:string;thumb?:string|null;credit?:string;srcset?:string}|null};
+export type BootItem={id:number;slug:string;published?:boolean;date:string|null;updated_at?:string|null;media:{id?:number;path:string;thumb?:string|null;credit?:string;srcset?:string}|null;data:Record<string,any>;author?:BootAuthor;reading?:{fr:number;en:number};views?:number;enReady?:boolean};
 export type BootPartner={name:string;path:string|null;thumb?:string|null};
 export type Boot={
  path?:string;

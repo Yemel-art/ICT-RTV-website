@@ -13,6 +13,7 @@ import {pipeline} from 'node:stream/promises';
 import {join,resolve as rp} from 'node:path';
 import sharp,{type Metadata,type OutputInfo} from 'sharp';
 import {db} from './db';
+import {fileDim} from './img';
 
 export const CLEAN_VERSION=1;
 export const UP=rp(process.env.UPLOAD_DIR||'uploads');
@@ -23,7 +24,12 @@ mkdirSync(UP,{recursive:true});mkdirSync(TMP,{recursive:true});
 export const MAX_UPLOAD_MB=Math.min(500,Math.max(1,Number(process.env.MAX_UPLOAD_MB)||100));
 const MAX_IMAGE_PIXELS=Math.max(1_000_000,Number(process.env.MAX_IMAGE_PIXELS)||50_000_000);
 const MAX_IMAGE_EDGE=12_000;
-const WEBP_QUALITY=82,WEBP_ALPHA_QUALITY=90,THUMB_MAX=800,THUMB_QUALITY=78;
+/* Stored image sizes: the cleaned main file is capped at 1920 px (largest edge), the 1280 px variant and the
+   800 px thumbnail feed the responsive <picture> elements; the original is never kept, so a 50 MP upload can no
+   longer turn into a 6 MB WebP displayed on the site. */
+export const MAIN_MAX=1920,MAIN_QUALITY=80,WEBP_ALPHA_QUALITY=90;
+export const VARIANT_WIDTHS=[1280] as const,VARIANT_QUALITY=78;
+export const THUMB_MAX=800,THUMB_QUALITY=78;
 
 export type MediaKind='image';
 export class UploadError extends Error{
@@ -38,7 +44,7 @@ export type UploadResult={id:number;kind:MediaKind;path:string;thumb:string|null
 const rowResult=(r:any,duplicate:boolean):UploadResult=>({id:r.id,kind:'image',path:r.path,thumb:r.thumb_path||null,credit:r.credit||'',width:r.width??null,height:r.height??null,durationMs:r.duration_ms??null,bytes:r.bytes??0,mime:r.mime||'image/webp',duplicate});
 
 type Sig={type:'image';format:'jpeg'|'png'|'webp'}|{type:'av'};
-type Cleaned={kind:MediaKind;mime:string;tmpMain:string;tmpThumb:string|null;thumbReuseMain:boolean;width:number;height:number};
+type Cleaned={kind:MediaKind;mime:string;tmpMain:string;tmpThumb:string|null;tmpVariants:string[];thumbReuseMain:boolean;width:number;height:number};
 
 /* ---- Temp input: the multipart stream is written straight to TMP, never to uploads/. ---- */
 export async function receiveUploadPart(part:any):Promise<string>{
@@ -89,7 +95,7 @@ async function cleanImage(src:string):Promise<Cleaned>{
  if(meta.width>MAX_IMAGE_EDGE||meta.height>MAX_IMAGE_EDGE)throw new UploadError(422,'too_large','Image trop grande (maximum 12 000 px de côté) : l’envoi a été refusé.');
  const base=randomBytes(12).toString('hex');
  const tmpMain=join(TMP,base+'.webp');
- let tmpThumb:string|null=null;
+ let tmpThumb:string|null=null,tmpVariants:string[]=[];
  try{
   let info:OutputInfo,outBuf:Buffer;
   try{
@@ -97,8 +103,8 @@ async function cleanImage(src:string):Promise<Cleaned>{
       sharp copies no metadata (EXIF, GPS, XMP, IPTC, ICC are dropped) unless explicitly asked; alpha is preserved.
       Buffers are encoded in memory then written with writeFileSync: no sharp file handle lingers on Windows. */
    ({data:outBuf,info}=await sharp(src,{failOn:'error',limitInputPixels:MAX_IMAGE_PIXELS,sequentialRead:true})
-    .rotate().toColourspace('srgb')
-    .webp({quality:WEBP_QUALITY,alphaQuality:WEBP_ALPHA_QUALITY,effort:4}).toBuffer({resolveWithObject:true}));
+    .rotate().toColourspace('srgb').resize({width:MAIN_MAX,height:MAIN_MAX,fit:'inside',withoutEnlargement:true})
+    .webp({quality:MAIN_QUALITY,alphaQuality:WEBP_ALPHA_QUALITY,effort:4}).toBuffer({resolveWithObject:true}));
   }catch{throw new UploadError(422,'corrupt',CORRUPT)}
   if(info.format!=='webp'||!info.width||!info.height||!outBuf?.length)throw new UploadError(422,'corrupt',CORRUPT);
   writeFileSync(tmpMain,outBuf);
@@ -112,9 +118,18 @@ async function cleanImage(src:string):Promise<Cleaned>{
     writeFileSync(tmpThumb,thBuf);
    }catch{throw new UploadError(422,'processing','La miniature n’a pas pu être générée : l’envoi a été refusé.')}
   }
-  return {kind:'image',mime:'image/webp',tmpMain,tmpThumb,thumbReuseMain,width:info.width,height:info.height};
+  for(const w of VARIANT_WIDTHS){
+   if(info.width<=w)continue;
+   const vp=join(TMP,base+`-${w}.webp`);
+   try{
+    const vBuf=await sharp(outBuf).resize({width:w,withoutEnlargement:true})
+     .webp({quality:VARIANT_QUALITY,alphaQuality:WEBP_ALPHA_QUALITY,effort:4}).toBuffer();
+    writeFileSync(vp,vBuf);tmpVariants.push(vp);
+   }catch{throw new UploadError(422,'processing','La version responsive n’a pas pu être générée : l’envoi a été refusé.')}
+  }
+  return {kind:'image',mime:'image/webp',tmpMain,tmpThumb,tmpVariants,thumbReuseMain,width:info.width,height:info.height};
  }catch(e){
-  for(const f of [tmpMain,tmpThumb])if(f)try{unlinkSync(f)}catch{}
+  for(const f of [tmpMain,tmpThumb,...tmpVariants])if(f)try{unlinkSync(f)}catch{}
   throw e;
  }
 }
@@ -168,10 +183,11 @@ export async function processUpload(inputPath:string,creditRaw:string,userId:num
  try{
   const cleanSha=await sha256File(c.tmpMain);
   const dupClean=db.prepare("SELECT * FROM media_assets WHERE kind='image' AND (sha256_stored=? OR sha256_original=?) ORDER BY id LIMIT 1").get(cleanSha,cleanSha) as any;
-  if(dupClean){for(const f of [c.tmpMain,c.tmpThumb])if(f)try{unlinkSync(f)}catch{};return rowResult(dupClean,true)}
+  if(dupClean){for(const f of [c.tmpMain,c.tmpThumb,...c.tmpVariants])if(f)try{unlinkSync(f)}catch{};return rowResult(dupClean,true)}
   await moveFile(c.tmpMain,finalMain);moved.push(finalMain);
   let finalThumb:string|null=null;
   if(c.tmpThumb){finalThumb=join(UP,baseOf(c.tmpThumb));await moveFile(c.tmpThumb,finalThumb);moved.push(finalThumb)}
+  for(const v of c.tmpVariants){const finalVar=join(UP,baseOf(v));await moveFile(v,finalVar);moved.push(finalVar)}
   const st=statSync(finalMain);
   const sha=await sha256File(finalMain);
   const path='/uploads/'+mainName;
@@ -183,8 +199,22 @@ export async function processUpload(inputPath:string,creditRaw:string,userId:num
   for(const f of moved)try{unlinkSync(f)}catch{}
   throw e;
  }finally{
-  for(const f of [c.tmpMain,c.tmpThumb])if(f)try{rmSync(f,{force:true})}catch{}
+  for(const f of [c.tmpMain,c.tmpThumb,...c.tmpVariants])if(f)try{rmSync(f,{force:true})}catch{}
  }
+}
+
+/* Responsive srcset of an uploaded WebP: 800 px thumb, 1280 px variant (when the file exists), capped main file.
+   Only files that really exist are listed, so an older upload without variants simply keeps its single URL. */
+export function imageSrcset(path:string,thumb?:string|null,width?:number|null):string{
+ if(!/^\/uploads\/[A-Za-z0-9._-]+\.webp$/i.test(path))return '';
+ const cands=new Map<number,string>();
+ const add=(u:string)=>{if(!u.startsWith('/uploads/'))return;const d=fileDim(join(UP,u.slice('/uploads/'.length)));if(d&&d.w>0)cands.set(d.w,u)};
+ if(thumb&&thumb!==path)add(thumb);
+ const base=path.replace(/\.webp$/i,'');
+ for(const w of VARIANT_WIDTHS){const vp=`${base}-${w}.webp`;if(existsSync(join(UP,vp.slice('/uploads/'.length))))add(vp)}
+ if(width&&width>0)cands.set(width,path);else add(path);
+ if(cands.size<2)return '';
+ return [...cands.entries()].sort((a,b)=>a[0]-b[0]).map(([w,u])=>`${u} ${w}w`).join(', ');
 }
 
 /* Remove a temp input file (called by the route in a finally block). */

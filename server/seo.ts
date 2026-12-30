@@ -1,4 +1,4 @@
-import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';
+import {existsSync} from 'node:fs';import {resolve as rp} from 'node:path';import {imageSrcset} from './media';
 import {resolve,path,PAGES,LANGS,Lang,PageKey,authorPath} from '../src/i18n/routes';import {NAV,pageTitle} from '../src/i18n/messages';import {db} from './db';import {P_SERVICES,pick} from '../src/data/production';import {buildProdContent,prodOverridesFrom} from '../src/data/prodContent';
 import {DEFAULT_AUTHOR,getAuthor,authorForItem,authorHasArticles,authorsList,authorArticles,cleanSources,cleanTags,bodyWordCount,doualaIso,hasTranslation,policyFor,mediaInfo} from './editorial';
 import {CATS,PKGS,DEFAULTS} from '../src/data/services';
@@ -65,6 +65,8 @@ const authorEnArticles=(slug:string)=>authorArticles(slug).filter(r=>{try{return
 type HeadResult={html:string;lang:Lang;status:number;redirect?:string};
 const LCP_PRELOAD=(key:string)=>{if(key!=='home'&&key!=='production'&&key!=='media')return '';const slotId=key==='production'?'split.production':'split.media',r=db.prepare("SELECT m.path,m.thumb_path,m.kind FROM media_slots s JOIN media_assets m ON m.id=s.asset_id WHERE s.slot_id=?").get(slotId) as any;
  const path=r?.kind==='image'?r.path:(key==='production'?'/production/svc-audiovisual.webp':'/placeholders/split-media.jpg'),thumb=r?.kind==='image'&&r.thumb_path?r.thumb_path:null;
+ const sizes=key==='home'?'(max-width: 700px) 100vw, 85vw':'100vw',srcset=imageSrcset(path,thumb);
+ if(srcset)return `${thumb?`<link rel="preload" as="image" href="${esc(thumb)}" media="(max-width: 700px)" fetchpriority="high">`:''}<link rel="preload" as="image" imagesrcset="${esc(srcset)}" imagesizes="${sizes}" media="(min-width: 701px)" fetchpriority="high">`;
  return thumb?`<link rel="preload" as="image" href="${esc(thumb)}" media="(max-width: 700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(path)}" media="(min-width: 701px)" fetchpriority="high">`:`<link rel="preload" as="image" href="${esc(path)}" fetchpriority="high">`};
 export function head(url:string):HeadResult{
  const p=url.split('?')[0];

@@ -35,7 +35,7 @@ function useHeroParallax(root:React.RefObject<HTMLElement>){
 function Hero({lang,ui,slots}:{lang:Lang;ui:UI;slots:Record<string,Slot>}){
  const h=pic(slots,'split.production',HERO_FALLBACK,true);
  return(<header className="side-hero sp-production pr-hero">
-  <div className="side-hero-bg" aria-hidden="true"><Pic path={h.src} thumb={slots['split.production']?.thumb} dataHero fetchpriority="high"/><i className="sp-veil"/></div>
+  <div className="side-hero-bg" aria-hidden="true"><Pic path={h.src} thumb={slots['split.production']?.thumb} srcset={slots['split.production']?.srcset} sizes="100vw" dataHero fetchpriority="high"/><i className="sp-veil"/></div>
   <div className="side-hero-in">
    <p className="label"><span>01</span> — ICT.RTV · {ui.heroKicker}</p>
    <h1>{ui.heroTitle}</h1>

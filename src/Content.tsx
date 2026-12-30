@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {bootHere} from './boot';import {dateParts,fmtDate} from './data/dates';import type {Lang,PageKey} from './i18n/routes';import {NAV} from './i18n/messages';import {Navigate,useParams} from 'react-router-dom';import {path} from './i18n/routes';import L from './components/L';import {useReveal} from './reveal';import {setTone,showTone} from './film';import {Video,ytId} from './Video';import Breadcrumb,{PageCrumbs,crumbLabel} from './components/Breadcrumb';import NotFound from './components/NotFound';import {completeIn} from './i18n/translation';import {teamNames} from './lib/team';
-type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string}|null;data:Record<string,any>};
+type It={id:number;slug:string;date:string|null;media:{path:string;thumb?:string|null;credit?:string;srcset?:string}|null;data:Record<string,any>};
 const tr=(o:any,l:Lang):string=>typeof o==='string'?o:(o?.[l]||o?.[l==='en'?'fr':'en']||'');
 const Z={en:{up:'Upcoming',past:'Past',noev:'No events yet.',nopod:'No podcasts yet.',noteam:'The team will be introduced here soon.',notv:'Shows will appear here soon.',noradio:'Programmes will be presented here.',with:'With',play:'Play',load:'Loading…',err:'This video could not be loaded.',more:'More information',photo:'Photo',next:'Next show',nfShow:'Show not found.',trailer:'Watch'},
 fr:{up:'À venir',past:'Passés',noev:'Aucun événement pour le moment.',nopod:'Aucun podcast pour le moment.',noteam:'L’équipe sera présentée ici bientôt.',notv:'Les émissions apparaîtront ici bientôt.',noradio:'Les programmes seront présentés ici.',with:'Avec',play:'Lire',load:'Chargement…',err:'Cette vidéo n’a pas pu être chargée.',more:'Plus d’informations',photo:'Photo',next:'Émission suivante',nfShow:'Émission introuvable.',trailer:'Regarder'}};
@@ -8,7 +8,8 @@ const [l,setL]=useState<It[]|null>(init);useEffect(()=>{if(init())return;fetch('
 const when=(d:string|null,l:Lang)=>fmtDate(d,l,true);
 const ext=(u:string)=>/^https?:\/\//i.test(u)?u:'';/* only real http(s) links are rendered */
 const Img=({m,cls,vt,alt=''}:{m:It['media'];cls?:string;vt?:'morph'|'hero';alt?:string})=>{const a=vt?{['data-'+vt]:''}:{};/* morph source / hero target for page transitions */
-const im=<img src={vt==='hero'?m?.path:(m?.thumb||m?.path)} alt={alt} loading={vt==='hero'?undefined:'lazy'} {...a}/>;/* kbw: frame for the slow Ken Burns zoom (src/film.ts); not on portraits */
+const hero=m?.srcset&&vt==='hero'?{srcSet:m.srcset,sizes:'100vw'}:{};
+const im=<img src={vt==='hero'?m?.path:(m?.thumb||m?.path)} {...hero} alt={alt} loading={vt==='hero'?undefined:'lazy'} {...a}/>;/* kbw: frame for the slow Ken Burns zoom (src/film.ts); not on portraits */
 return m&&!/\.mp4$/.test(m.path)?<figure className={cls}>{cls==='portrait'?im:<span className="kbw">{im}</span>}{m.credit&&<figcaption className="label">{m.credit}</figcaption>}</figure>:<div className={'ph '+(cls||'')} {...a}/>};
 function Shell({k,lang,l,empty,children}:{k:PageKey;lang:Lang;l:It[]|null;empty:string;children:React.ReactNode}){
 return(<main id="main" className="page"><PageCrumbs lang={lang} k={k}/><p className="label">ICT.RTV</p><h1>{NAV[lang][k]}</h1>{l===null?<p>{Z[lang].load}</p>:!l.length?<p className="note">{empty}</p>:children}</main>)}
