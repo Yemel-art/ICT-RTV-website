@@ -255,7 +255,7 @@ export default function Editor({item,role='admin',uid=null,onDone}:{item:Item|nu
   <MediaPicker open={picker==='cover'} onClose={()=>setPicker(null)} title="Choisir la couverture dans la médiathèque" onPick={m=>{setMedia({id:m.id,path:m.path,thumb:m.thumb,credit:m.credit});markDirty()}}/>
   <MediaPicker open={imgPick} onClose={()=>setImgPick(false)} title="Choisir une image pour l’article" onPick={m=>{setImgFile(null);setImgForm(f=>({...f,src:m.path,alt:f.alt||m.altFr||'',credit:f.credit||m.credit||'',mediaId:String(m.id)}));setImgPick(false)}}/>
   {coverCrop&&<Cropper file={coverCrop} ratio="16/9" label="Couverture de l’article" minW={1200} minH={675} requireAspect onCancel={()=>setCoverCrop(null)} onDone={({file})=>{setCoverCrop(null);startCoverUpload(file)}}/>}
-  {imgCrop&&<Cropper file={imgCrop} ratio="source" label="Image de l’article" onCancel={()=>setImgCrop(null)} onDone={({file})=>{setImgCrop(null);startImgUpload(file)}}/>}
+  {imgCrop&&<Cropper file={imgCrop} ratio="source" allowFormats label="Image de l’article" onCancel={()=>setImgCrop(null)} onDone={({file})=>{setImgCrop(null);startImgUpload(file)}}/>}
  </div>);
  /* Éditeur dédié : plein écran au-dessus de l'administration (masque la liste et ses filtres pendant l'édition). */
  return createPortal(<div className="ed-overlay">{content}</div>,document.body);

@@ -109,6 +109,12 @@ Journal de bord de tout ce qui a été fait, des décisions prises et de ce qui 
 - **Mesures prod après** : hero `a86f…webp` 116 Ko (1 920 px) / 61 Ko (1 280 px) au lieu de 221 Ko ; HTML `/fr` ~35 Ko brotli (`imagesrcset` présent, `team.css` absent).
 - **Pistes restantes** : Cloudflare (DNS GoDaddy), différer AdSense hors Actualités, intro raccourcie/optionnelle, lazy-loading des écrans lourds de l'admin (éditeur TipTap).
 
+### 10. Formats SEO 16:9 et 9:16 dans le recadreur (v1.6.3 — 30 décembre 2026)
+- **Principe** : dans le recadreur, un sélecteur « Format de l’image » propose **Paysage 16:9 · 1600 × 900 px** et **Portrait 9:16 · 1080 × 1920 px** (constante `SEO_FORMATS` dans `src/admin/Cropper.tsx`), en plus du format de l’emplacement (ou « Format d’origine » pour les images du corps d’article). L’image produite par le canvas est toujours exactement 1600 × 900 ou 1080 × 1920 ; la résolution naturelle du cadrage doit atteindre au minimum 1200 × 675 (16:9) ou 720 × 1280 (9:16), sinon message « Image trop petite » (pas d’étirement d’une petite image). Ces tailles passent intactes dans le plafond serveur de 1 920 px sur le grand côté (`MAIN_MAX`).
+- **Présélection** : pour une image du corps d’article (`ratio="source"`, `allowFormats`), le format est choisi automatiquement dès que l’image est chargée (16:9 si paysage, 9:16 si portrait) ; « Format d’origine » reste accessible. Les couvertures d’articles et les actualités gardent le 16:9 imposé (désormais 1600 × 900).
+- **Écrans** : `allowFormats` activé dans `Editor.tsx` (image du corps seulement), `Items.tsx` (formulaires hors actualités), `MediaPicker.tsx` (envoi depuis les pages du site) et `Slots.tsx` ; styles `.cr-fmt*` dans `src/styles/tokens.css`.
+- **Tests locaux (copie de la base de démo, port 3002)** : 26 contrôles Playwright — présélection 16:9/9:16 selon l’orientation, dimensions serveur exactes 1600 × 900 et 1080 × 1920, quadrants vérifiés pixel par pixel, passage 16:9 → 9:16, message image trop petite en 9:16, format d’origine, couverture 16:9 seule, envoi 9:16 depuis la médiathèque des pages, sélecteur présent sur les emplacements, mobile sans débordement.
+
 ## Exploitation : déploiement et sauvegardes
 
 - **Déploiement automatique** : un `git push` sur `main` est détecté par le cron `ict-auto-deploy.py` (toutes les minutes) qui appelle l’API cPanel `WebApp/redeploy` et reconstruit/redémarre le conteneur.

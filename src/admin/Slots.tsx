@@ -112,7 +112,7 @@ function SlotCard({r,all,shows,onDone,yt,onYt}:{r:Row;all:Record<string,Row>;sho
  :<div className="acts"><label className="btn file">{r.media?'Remplacer…':'Ajouter…'}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label={(r.media?'Remplacer ':'Ajouter ')+m.title} onChange={e=>{pick(e.target.files?.[0]);e.target.value=''}}/></label>
   {r.media&&(rm?<><button className="btn line" disabled={busy} onClick={async()=>{setBusy(true);await put(null);setRm(false);setBusy(false);onDone()}}>Confirmer le retrait</button><button className="btn line" onClick={()=>setRm(false)}>Annuler</button><span className="note">Après retrait : {meta(r.id,{...all,[r.id]:{...r,media:null}},shows).live.note.replace(/^Vide : /,'')}</span></>:<button className="btn line" onClick={()=>setRm(true)}>Retirer</button>)}</div>}
  {err&&<p className="err" role="alert">{err}</p>}{ok&&<p className="okmsg" role="status">{ok}</p>}</div></article>
- {crop&&<Cropper file={crop} ratio={m.ratio} label={m.title} onCancel={()=>setCrop(null)} onDone={({file:f})=>{setCrop(null);apply(f)}}/>}</>)}
+ {crop&&<Cropper file={crop} ratio={m.ratio} allowFormats label={m.title} onCancel={()=>setCrop(null)} onDone={({file:f})=>{setCrop(null);apply(f)}}/>}</>)}
 export default function Slots(){const [rows,setRows]=useState<Row[]>([]),[shows,setShows]=useState<Show[]>([]),[err,setErr]=useState(''),[pg,setPg]=useState('all'),[only,setOnly]=useState(false),[hero,setHero]=useState({media:'',production:''});
  const load=()=>fetch('/api/admin/slots',{headers:H}).then(r=>r.json()).then(setRows).catch(()=>setErr('Chargement impossible.'));
  useEffect(()=>{load();fetch('/api/admin/items/shows',{headers:H}).then(r=>r.ok?r.json():[]).then(setShows).catch(()=>{});

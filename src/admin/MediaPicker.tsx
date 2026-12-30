@@ -46,6 +46,6 @@ export default function MediaPicker({open,onClose,onPick,title='Choisir une phot
     </button>)}</div>
    </div>
   </div>
-  {crop&&<Cropper file={crop} ratio={uploadRatio||'3/2'} label={uploadLabel||title} onCancel={()=>setCrop(null)} onDone={({file})=>{setCrop(null);setPreviewFile(file);doUpload(file)}}/>}
+  {crop&&<Cropper file={crop} ratio={uploadRatio||'3/2'} allowFormats label={uploadLabel||title} onCancel={()=>setCrop(null)} onDone={({file})=>{setCrop(null);setPreviewFile(file);doUpload(file)}}/>}
  </>);
 }

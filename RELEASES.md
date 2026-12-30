@@ -4,6 +4,15 @@ Historique des mises à jour importantes du site, avec les textes prêts à part
 
 ---
 
+## v1.6.3 — Photos 16:9 et 9:16 prêtes pour le SEO (30 décembre 2026)
+
+Un outil de format directement dans le recadreur de l’administration :
+
+- **Choisir le format avant l’envoi** : à chaque ajout de photo (articles, émissions et autres contenus, emplacements des pages du site, photos et vidéos du site), le recadreur propose **Paysage 16:9 (1600 × 900 px)** et **Portrait 9:16 (1080 × 1920 px)**, les dimensions recommandées pour le référencement. Le format de l’emplacement reste le choix par défaut, et le format d’origine reste disponible pour les images du corps des articles.
+- **Présélection intelligente** : une image du corps d’article est automatiquement cadrée en 16:9 si elle est paysage, en 9:16 si elle est portrait ; un clic permet de changer ou de garder le format d’origine.
+- **Réglage exact des pixels** : l’image envoyée est toujours produite à 1600 × 900 px (16:9) ou 1080 × 1920 px (9:16), sans jamais étirer une toute petite image (message « Image trop petite » si la résolution naturelle est insuffisante : 1200 × 675 px minimum en 16:9, 720 × 1280 px minimum en 9:16).
+- **Couvertures d’articles** : elles gardent le 16:9 imposé par le site, désormais produites à 1600 × 900 px.
+
 ## v1.6.2 — Site plus léger : images adaptées à l’écran et fichiers anciens ré-optimisés (30 décembre 2026)
 
 Optimisation de vitesse, sans changement visible pour les visiteurs :
