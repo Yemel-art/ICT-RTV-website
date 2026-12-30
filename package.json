@@ -8,7 +8,8 @@
   "server": "tsx --env-file-if-exists=.env server/index.ts",
   "admin:create": "tsx --env-file-if-exists=.env server/create-admin.ts",
   "media:classify": "tsx --env-file-if-exists=.env server/classify-media.ts",
-  "build": "tsc && vite build && node scripts/preload-fonts.mjs && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/precompress.mjs",
+  "media:optimize": "tsx --env-file-if-exists=.env server/optimize-media.ts",
+  "build": "tsc && vite build && node scripts/preload-fonts.mjs && vite build --ssr src/entry-server.tsx --outDir dist/server && node scripts/precompress.mjs && (npm run media:optimize -- --apply || true)",
   "smoke": "bash scripts/smoke.sh",
   "local": "npm run build && npm run start"
  },
