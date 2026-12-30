@@ -1,8 +1,8 @@
 /* Photo cropper for the admin (Dec 2026): opens as soon as a photo is chosen in « Photos et vidéos du site » or in a
    content item, BEFORE anything is uploaded. The frame has the exact shape the site displays (16:9, 4:5, 3:2, 1:1,
    or ratio="source" to keep the photo's own shape, e.g. article body images):
-   drag the photo to move it, zoom with the slider or the mouse wheel, rotate 90° left/right, mirror horizontally or
-   vertically; the frame shows exactly what will be sent.
+   drag the photo to move it, zoom with the slider or the mouse wheel, rotate freely with the angle slider (e.g. 13°),
+   in 90° steps, or type the exact angle, mirror horizontally or vertically; the frame shows exactly what will be sent.
    On « Utiliser ce cadrage » the crop is drawn on a canvas (at most 2400 px wide, JPEG 90 %) and the cropped File
    continues through the normal upload flow in place of the original. « Sans recadrage » keeps the original file (or
    the whole rotated/mirrored image).
@@ -14,24 +14,29 @@ import {createPortal} from 'react-dom';
 
 export type CropDone={file:File;width:number;height:number};
 const MAXW=2400,MAXW_LOGO=1200;
+/* Bounding box of a w×h image rotated by r degrees (used for the frame, the cover/contain scale and clamping). */
+const bbox=(w:number,h:number,r:number)=>{const a=r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return {w:w*c+h*s,h:w*s+h*c}};
+const degLabel=(r:number)=>`${Math.round(r)}°`;
 
 export default function Cropper({file,ratio,label,variant='photo',minW,minH,requireAspect,onCancel,onDone}:{file:File;ratio:string;label?:string;variant?:'photo'|'logo';minW?:number;minH?:number;requireAspect?:boolean;onCancel:()=>void;onDone:(r:CropDone)=>void}){
  const logo=variant==='logo',maxW=logo?MAXW_LOGO:MAXW;
  const source=ratio==='source';
  const fixedAr=(()=>{const [rw,rh]=ratio.split('/').map(Number);return rw>0&&rh>0?rw/rh:3/2})();
  const [src,setSrc]=useState(''),[nat,setNat]=useState({w:0,h:0}),[fr,setFr]=useState({w:0,h:0}),[ready,setReady]=useState(false),[loadErr,setLoadErr]=useState(false);
- const [z,setZ]=useState(1),[off,setOff]=useState({x:0,y:0}),[rot,setRot]=useState(0),[flipH,setFlipH]=useState(false),[flipV,setFlipV]=useState(false),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ const [z,setZ]=useState(1),[off,setOff]=useState({x:0,y:0}),[rot,setRot]=useState(0),[angTxt,setAngTxt]=useState('0'),[flipH,setFlipH]=useState(false),[flipV,setFlipV]=useState(false),[busy,setBusy]=useState(false),[err,setErr]=useState('');
  const stageRef=useRef<HTMLDivElement>(null),frameRef=useRef<HTMLDivElement>(null),imgRef=useRef<HTMLImageElement>(null);
  const drag=useRef<{id:number;x:number;y:number;ox:number;oy:number}|null>(null);
- const zr=useRef(1),orr=useRef({x:0,y:0}),live=useRef({fr,nat,ready});
+ const zr=useRef(1),orr=useRef({x:0,y:0}),rotr=useRef(0),live=useRef({fr,nat,ready});
  live.current={fr,nat,ready};
- useEffect(()=>{zr.current=z;orr.current=off},[z,off]);
+ useEffect(()=>{zr.current=z;orr.current=off;rotr.current=rot},[z,off,rot]);
+ useEffect(()=>{setAngTxt(String(Math.round(rot)))},[rot]);
 
  /* local preview of the chosen file */
- useEffect(()=>{const u=URL.createObjectURL(file);setSrc(u);setReady(false);setNat({w:0,h:0});setLoadErr(false);setRot(0);setFlipH(false);setFlipV(false);setZ(1);setOff({x:0,y:0});return()=>URL.revokeObjectURL(u)},[file]);
+ useEffect(()=>{const u=URL.createObjectURL(file);setSrc(u);setReady(false);setNat({w:0,h:0});setLoadErr(false);setRot(0);setAngTxt('0');setFlipH(false);setFlipV(false);setZ(1);setOff({x:0,y:0});return()=>URL.revokeObjectURL(u)},[file]);
 
- /* oriented shape: rotation by 90°/270° swaps width and height; "source" follows the photo's own shape. */
- const oriented=rot%180===0?nat:{w:nat.h,h:nat.w};
+ /* oriented shape: bounding box of the photo at any angle (90°/270° swap width and height);
+    "source" follows the photo's own shape. */
+ const oriented=bbox(nat.w,nat.h,rot);
  const ar=source?(oriented.w>0&&oriented.h>0?oriented.w/oriented.h:4/3):fixedAr;
 
  /* frame size: fits the dialog's width and a share of the window's height, keeping the exact ratio.
@@ -44,8 +49,8 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
  /* keep the image inside the frame: |offset| <= overflow / 2. Photos must always cover the frame (max scale);
     logos start contained (min scale, transparent margins) and cover it once zoomed in. */
  const clampOff=useCallback((x:number,y:number,zz:number,r:number)=>{const {fr:F,nat:N}=live.current;if(!N.w||!F.w)return {x:0,y:0};
-  const ow=r%180===0?N.w:N.h,oh=r%180===0?N.h:N.w;
-  const s=(logo?Math.min(F.w/ow,F.h/oh):Math.max(F.w/ow,F.h/oh))*zz,mx=Math.max(0,(ow*s-F.w)/2),my=Math.max(0,(oh*s-F.h)/2);
+  const b=bbox(N.w,N.h,r);
+  const s=(logo?Math.min(F.w/b.w,F.h/b.h):Math.max(F.w/b.w,F.h/b.h))*zz,mx=Math.max(0,(b.w*s-F.w)/2),my=Math.max(0,(b.h*s-F.h)/2);
   return {x:Math.max(-mx,Math.min(mx,x)),y:Math.max(-my,Math.min(my,y))}},[logo]);
  const zoomBy=useCallback((nz:number)=>{const zz=Math.min(4,Math.max(1,nz)),c=clampOff(orr.current.x,orr.current.y,zz,rot);zr.current=zz;orr.current=c;setZ(zz);setOff(c)},[clampOff,rot]);
  useEffect(()=>{const c=clampOff(orr.current.x,orr.current.y,zr.current,rot);if(Math.abs(c.x-orr.current.x)>.01||Math.abs(c.y-orr.current.y)>.01){orr.current=c;setOff(c)}},[fr,rot,clampOff]);
@@ -62,12 +67,16 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
  const move=(e:RPointerEvent<HTMLDivElement>)=>{const d=drag.current;if(!d||d.id!==e.pointerId)return;const c=clampOff(d.ox+e.clientX-d.x,d.oy+e.clientY-d.y,zr.current,rot);orr.current=c;setOff(c)};
  const up=(e:RPointerEvent<HTMLDivElement>)=>{const d=drag.current;if(d&&d.id===e.pointerId){drag.current=null;try{e.currentTarget.releasePointerCapture(e.pointerId)}catch{}}};
 
- /* rotation: the offset turns with the image so the part being looked at stays in the frame. */
- const rotateBy=(d:number)=>{if(!ready||busy)return;const nr=(rot+d+360)%360,o=orr.current,nx=d===90?-o.y:o.y,ny=d===90?o.x:-o.x,c=clampOff(nx,ny,zr.current,nr);orr.current=c;setOff(c);setRot(nr)};
+ /* rotation (slider, exact angle or 90° buttons): the offset turns with the image so the part being looked at
+    stays in the frame. The angle is kept between -180° and 180°. */
+ const rotateTo=(nr:number)=>{if(!ready||busy)return;const n=Math.max(-180,Math.min(180,Math.round(nr))),d=(n-rotr.current)*Math.PI/180,o=orr.current;
+  const nx=o.x*Math.cos(d)-o.y*Math.sin(d),ny=o.x*Math.sin(d)+o.y*Math.cos(d),c=clampOff(nx,ny,zr.current,n);
+  orr.current=c;rotr.current=n;setOff(c);setRot(n)};
+ const rotateBy=(d:number)=>{if(!ready||busy)return;let n=rotr.current+d;while(n>180)n-=360;while(n<=-180)n+=360;rotateTo(n)};
  /* mirror: the offset flips on the same axis so the chosen part is mirrored in place. */
  const flipBy=(axis:'h'|'v')=>{if(!ready||busy)return;const o=orr.current,nx=axis==='h'?-o.x:o.x,ny=axis==='v'?-o.y:o.y,c=clampOff(nx,ny,zr.current,rot);orr.current=c;setOff(c);if(axis==='h')setFlipH(v=>!v);else setFlipV(v=>!v)};
  const recenter=()=>{if(!ready||busy)return;zr.current=1;orr.current={x:0,y:0};setZ(1);setOff({x:0,y:0})};
- const resetAll=()=>{if(!ready||busy)return;zr.current=1;orr.current={x:0,y:0};setZ(1);setOff({x:0,y:0});setRot(0);setFlipH(false);setFlipV(false)};
+ const resetAll=()=>{if(!ready||busy)return;zr.current=1;orr.current={x:0,y:0};rotr.current=0;setZ(1);setOff({x:0,y:0});setRot(0);setAngTxt('0');setFlipH(false);setFlipV(false)};
 
  /* displayed geometry + output pixel size (capped at MAXW) */
  const sAbs=fr.w&&oriented.w?(logo?Math.min(fr.w/oriented.w,fr.h/oriented.h):Math.max(fr.w/oriented.w,fr.h/oriented.h))*z:0;
@@ -118,7 +127,7 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
  return createPortal(<div className="cr-ov" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onCancel()}}>
   <div className="cr" role="dialog" aria-modal="true" aria-labelledby="cr-t">
    <header><p className="label">Recadrage{label?' · '+label:''}</p><h3 id="cr-t">{logo?'Cadrez le logo avant l’envoi':'Cadrez la photo avant l’envoi'}</h3></header>
-   <p className="note">{logo?<>Le logo entier tient dans le cadre au départ : glissez-le pour le positionner, zoomez avec la barre ou la molette pour le recadrer, pivotez-le ou inversez-le avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {ratio.replace('/',':')}, fond transparent conservé). Rien n’est envoyé avant votre confirmation.</>:<>Glissez la photo pour choisir la partie visible, zoomez avec la barre ou la molette de la souris, pivotez-la ou inversez-la avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {source?'libre, celui de la photo':ratio.replace('/',':')}). Rien n’est envoyé avant votre confirmation.</>}</p>
+   <p className="note">{logo?<>Le logo entier tient dans le cadre au départ : glissez-le pour le positionner, zoomez avec la barre ou la molette pour le recadrer, pivotez-le librement avec le curseur de rotation (par exemple 13°), par pas de 90°, ou inversez-le avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {ratio.replace('/',':')}, fond transparent conservé). Rien n’est envoyé avant votre confirmation.</>:<>Glissez la photo pour choisir la partie visible, zoomez avec la barre ou la molette de la souris, pivotez-la librement avec le curseur de rotation (par exemple 13°), par pas de 90°, ou inversez-la avec les outils ci-dessous. Le cadre montre exactement ce qui sera envoyé au site (format {source?'libre, celui de la photo':ratio.replace('/',':')}). Rien n’est envoyé avant votre confirmation.</>}</p>
    <div className="cr-stage" ref={stageRef}>
     <div className={'cr-frame'+(logo?' is-logo':'')} ref={frameRef} style={{width:fr.w||undefined,height:fr.h||undefined,aspectRatio:ar}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
      {src&&<img ref={imgRef} src={src} alt={logo?'Logo à recadrer':'Photo à recadrer'} draggable={false} onLoad={e=>{setNat({w:e.currentTarget.naturalWidth,h:e.currentTarget.naturalHeight});setReady(true)}}
@@ -132,6 +141,12 @@ export default function Cropper({file,ratio,label,variant='photo',minW,minH,requ
     <button type="button" className="btn line" aria-label="Zoom avant" disabled={!ready||z>=4} onClick={()=>zoomBy(z+.25)}>+</button>
     <button type="button" className="btn line" disabled={!ready||busy||(z===1&&off.x===0&&off.y===0)} onClick={recenter}>Recentrer</button>
     {ready&&<span className="note cr-out">{ow} × {oh} px</span>}</div>
+   <div className="cr-rot"><label htmlFor="cr-r" className="label">Rotation · {degLabel(rot)}</label>
+    <input id="cr-r" type="range" min={-180} max={180} step={1} value={Math.round(rot)} disabled={!ready||busy} aria-valuetext={degLabel(rot)} onChange={e=>rotateTo(Number(e.target.value))}/>
+    <span className="cr-angle"><input type="number" min={-180} max={180} step={1} value={angTxt} disabled={!ready||busy} aria-label="Angle exact en degrés" inputMode="numeric"
+     onChange={e=>{const raw=e.target.value;if(!/^-?\d{0,3}$/.test(raw))return;setAngTxt(raw);const v=Number(raw);if(raw!==''&&raw!=='-'&&Number.isFinite(v)&&v>=-180&&v<=180)rotateTo(v)}}
+     onBlur={()=>setAngTxt(String(Math.round(rotr.current)))}/><span aria-hidden="true">°</span></span>
+   </div>
    <div className="cr-tools" role="group" aria-label="Rotation et miroir">
     <span className="label">Rotation et miroir</span>
     <button type="button" className="btn line" disabled={!ready||busy} onClick={()=>rotateBy(-90)} title="Pivoter de 90° vers la gauche">↺ Pivoter à gauche</button>

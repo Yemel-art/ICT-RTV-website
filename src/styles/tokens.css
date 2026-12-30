@@ -737,7 +737,12 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
 .cr-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:1rem;text-align:center;pointer-events:none}
 .cr-zoom{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .55rem}
 .cr-zoom>label{flex:none;margin:0;min-width:7.6rem}
-.cr-zoom input[type=range]{flex:1 1 130px;min-width:110px;margin:0;padding:0;border:0;background:none;accent-color:var(--lilac)}
+.cr-zoom input[type=range],.cr-rot input[type=range]{flex:1 1 130px;min-width:110px;margin:0;padding:0;border:0;background:none;accent-color:var(--lilac)}
+.cr-rot{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .55rem}
+.cr-rot>label{flex:none;margin:0;min-width:7.6rem}
+.cr-angle{display:inline-flex;align-items:center;gap:.15rem;flex:none;font-family:var(--f-mono);font-size:.78rem;color:var(--smoke)}
+.cr-angle input{width:4.4em;margin:0;padding:.3em .4em;text-align:right;font:inherit;color:var(--chalk);background:var(--night);border:1px solid var(--line);border-radius:6px}
+.cr-angle input:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
 .cr-zoom .btn{margin:0;padding:.4em .7em;min-width:2.3rem;line-height:1.2}
 .cr-out{margin-left:auto;font-size:.76rem;letter-spacing:.04em;white-space:nowrap}
 .cr-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .45rem;padding-top:.55rem;border-top:1px solid var(--line)}
@@ -746,7 +751,7 @@ a.menu-g-h:hover .label,a.menu-g-h:hover .menu-g-d{color:var(--chalk)}
 .cr .cr-tools .btn[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
 .cr-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem;padding-top:.65rem;border-top:1px solid var(--line)}
 .cr .btn:not(.line){background:var(--violet)}.cr .btn.line{background:none}
-@media(max-width:560px){.cr-ov{padding:.5rem}.cr{padding:1rem .9rem}.cr-zoom>label,.cr-tools>label{min-width:0;flex-basis:100%}.cr-out{margin-left:0}.cr-tools .btn,.cr-acts .btn{flex:1 1 auto;text-align:center}}
+@media(max-width:560px){.cr-ov{padding:.5rem}.cr{padding:1rem .9rem}.cr-zoom>label,.cr-rot>label,.cr-tools>label{min-width:0;flex-basis:100%}.cr-out{margin-left:0}.cr-tools .btn,.cr-acts .btn{flex:1 1 auto;text-align:center}}
 
 /* ---- Upload progress bar (Dec 2026): real byte progress, then server cleanup/WebP conversion ---- */
 .upbar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem;margin:.35rem 0;font-size:.78rem;line-height:1.3}
