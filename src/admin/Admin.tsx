@@ -1,4 +1,5 @@
 import '../styles/team.css';
+import '../styles/admin.css';
 import {useCallback,useEffect,useState} from 'react';import {CFG} from './Items';import Settings from './Settings';import Prices from './Prices';import Creatives from './Creatives';import Slots from './Slots';import Partners from './Partners';import Account from './Account';import Policy from './Policy';import Dashboard from './Dashboard';import Redaction from './Redaction';import Media from './Media';import Tasks from './Tasks';import Team from './Team';import Presence from './Presence';import Reports from './Reports';import Pages from './Pages';import Requests from './Requests';import SearchPalette,{type Pick} from './SearchPalette';import {Pw,KeyBox} from './Pw';
 type Status='pending'|'reviewed'|'completed';
 type Q={id:number;full_name:string;phone:string;email:string;event_type:string;event_date:string;location:string;services:string[];service?:string;budget?:string;contact_method?:string;message:string;status:Status;created_at:string};

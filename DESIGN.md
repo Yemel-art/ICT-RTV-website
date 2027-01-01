@@ -23,6 +23,7 @@ Règle 60-30-10 tenue partout.
 - **Libellés mono** : `.label` 0.72 rem, capitales, interlettrage `0.18em`, Lilas `#C29BFF`. Un libellé ne contient jamais plus de 6 mots.
 - **Chiffres** : `font-variant-numeric: tabular-nums` dans les tableaux, calendriers, compteurs et dates.
 - **Casse** : titres FR en phrase (seule la première lettre + noms propres), EN en phrase aussi (pas de Title Case).
+- **Échelle en vigueur (v1.8, `src/styles/typography.css`)** : libellé 12 px, note 14 px, texte 16 px, chapeau 18 px, titre de section 24–30 px, titre de page 36–52 px, affiche 38–60 px ; interlignes 1.04 (affiche), 1.15–1.25 (titres), 1.6 (texte) ; aucun texte sous 12 px. Les règles d'administration reprennent la même échelle dans `src/styles/admin.css` (équivalent robuste d'une grille de 8 pt).
 
 ## 4. Spacing & Grid
 - Échelle 4 px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Gouttière de page `clamp(24px, 6vw, 96px)`, contenu max ~1360 px.
@@ -30,12 +31,14 @@ Règle 60-30-10 tenue partout.
 - Grille éditoriale 12 colonnes sur desktop, 4 sur mobile ; les libellés alignés sur la grille, les filets vont d'un bord à l'autre du conteneur.
 - **L'onde** porte la séparation : 11 px de haut, filet 1 px, graduations tous les 12 px, repère violet de 56 px. Une onde par grande section, jamais deux collées.
 - Cartes : padding 20–24 px, rayon 4 px ; boutons : rayon 3 px, padding vertical 0.8em / horizontal 1.4em.
+- **Échelle d'espacement (v1.8)** : 4, 8, 12, 16, 20, 24, 32, 48, 64 px ; gouttière `clamp(20px, 4vw, 64px)` ; respiration de section `clamp(64px, 7.5vw, 104px)` ; padding de carte 20 px (16 px sur mobile) ; l'espace entre deux groupes vaut au moins le double de l'espace interne.
 
 ## 5. Layout & Composition
 - **Accueil** : première vue = split Créatifs / Média sous le slogan, inchangé dans sa logique ; bandeau partenaires en marquee ; bloc « Qui sommes-nous » à gauche + deux cartes (réseaux, infos) à droite ; pied de page à trois colonnes (contact, toutes les pages, logo + retour en haut).
 - **Pages intérieures** : pain d'épice → libellé mono suivi de l'onde → `h1` → chapeau → contenu. En-tête de page aéré, jamais centré au-delà de deux lignes.
 - **Actualités** : filtres en chips rectangulaires (actif = aplat violet), une à la une large + colonne secondaire, grille régulière, métadonnées mono.
 - **Admin** : barre latérale Nuit + contenu sur carte `#0F0F12` ; les vues Tâches (Kanban, Liste, Chronologie, Calendrier) partagent les mêmes filtres. Le calendrier mensuel occupe la largeur, 7 colonnes égales, panneau du jour à droite sur desktop, dessous sur mobile.
+- **Tableau de bord admin (v1.8, « action-first »)** : une page où l'on décide, pas un rapport. En-tête avec date/heure, période 7 / 30 jours et action principale ; carte d'activité de l'équipe (grand chiffre, évolution, série de points ou de barres, repères du jour) ; puis deux blocs côte à côte — « Contenus » (lignes avec bande de 12 points et pastille d'état) et « À traiter » (file de décisions : tâches en retard, contenus à valider, devis, messages, avec l'action dans la ligne) ; enfin 4 cartes secondaires en 2×2 (Mes tâches, Actualités, Médiathèque, Emplacements) et l'activité récente en bande pleine largeur.
 - **Mobile** : une seule colonne, titres `clamp` fluides, cibles tactiles ≥ 40 px, jamais de débordement horizontal.
 
 ## 6. Components

@@ -691,7 +691,22 @@ app.get('/api/admin/overview',async(req)=>{
  const myTaskRows=db.prepare("SELECT id,title,status,priority,due_date FROM tasks WHERE assignee_id=? AND status<>'done' ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,due_date ASC,id DESC LIMIT 6").all(u.id) as any[];
  const myTasks={open:Number((db.prepare("SELECT COUNT(*) n FROM tasks WHERE assignee_id=? AND status<>'done'").get(u.id) as any)?.n||0),list:myTaskRows.map(r=>({id:r.id,title:r.title,status:r.status,priority:r.priority,dueDate:r.due_date||null,overdue:!!r.due_date&&r.due_date<todayD}))};
  const projectsActive=Number((db.prepare("SELECT COUNT(*) n FROM projects WHERE status='active'").get() as any)?.n||0);
- return {role:u.role,quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
+ /* Tableau de bord v1.8 (janvier 2027) : série d'activité sur 60 jours (points et membres actifs par jour, heure de
+    Douala) pour le graphique de l'en-tête, et file des tâches à échéance proche ou dépassée (équipe pour la direction,
+    ses propres tâches pour un compte stagiaire). */
+ const shiftDay=(s:string,n:number)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const fromD=shiftDay(todayD,-59);
+ const seriesRows=(admin?db.prepare('SELECT day,COALESCE(SUM(weight),0) pts,COUNT(DISTINCT user_id) users FROM contributions WHERE day>=? AND day<=? GROUP BY day').all(fromD,todayD):db.prepare('SELECT day,COALESCE(SUM(weight),0) pts,COUNT(DISTINCT user_id) users FROM contributions WHERE user_id=? AND day>=? AND day<=? GROUP BY day').all(u.id,fromD,todayD)) as any[];
+ const seriesMap=new Map(seriesRows.map(r=>[String(r.day),{points:Number(r.pts||0),users:Number(r.users||0)}]));
+ const activitySeries=Array.from({length:60},(_,i)=>{const day=shiftDay(todayD,-59+i),x=seriesMap.get(day);return {day,points:x?.points||0,users:x?.users||0}});
+ const tqCols="t.id,t.title,t.status,t.priority,t.due_date,a.email,a.display_name";
+ const tqFrom=" FROM tasks t LEFT JOIN admin_users a ON a.id=t.assignee_id WHERE t.status<>'done' AND t.due_date IS NOT NULL AND t.due_date<=?";
+ const tqRows=(admin?db.prepare('SELECT '+tqCols+tqFrom+' ORDER BY t.due_date ASC, t.id DESC LIMIT 6').all(todayD):db.prepare('SELECT '+tqCols+tqFrom.replace('WHERE','WHERE t.assignee_id=? AND')+' ORDER BY t.due_date ASC, t.id DESC LIMIT 6').all(u.id,todayD)) as any[];
+ const tqWhere=admin?"FROM tasks WHERE status<>'done'":"FROM tasks WHERE status<>'done' AND assignee_id=?";
+ const tqAgg=(admin?db.prepare(`SELECT COUNT(*) open,COALESCE(SUM(CASE WHEN due_date IS NOT NULL AND due_date<? THEN 1 ELSE 0 END),0) overdue,COALESCE(SUM(CASE WHEN due_date=? THEN 1 ELSE 0 END),0) today ${tqWhere}`).get(todayD,todayD):db.prepare(`SELECT COUNT(*) open,COALESCE(SUM(CASE WHEN due_date IS NOT NULL AND due_date<? THEN 1 ELSE 0 END),0) overdue,COALESCE(SUM(CASE WHEN due_date=? THEN 1 ELSE 0 END),0) today ${tqWhere}`).get(todayD,todayD,u.id)) as any;
+ const taskOverview={open:Number(tqAgg?.open||0),overdue:Number(tqAgg?.overdue||0),today:Number(tqAgg?.today||0),
+  list:tqRows.map(r=>({id:r.id,title:r.title,status:r.status,priority:r.priority,dueDate:r.due_date||null,assignee:r.email?displayName({email:r.email,display_name:r.display_name}):null,overdue:!!r.due_date&&r.due_date<todayD}))};
+ return {role:u.role,activitySeries,taskOverview,quotes:{total:qs.length,pending:qs.filter(q=>q.status==='pending').length,recent:qs.slice(0,5).map(q=>({id:q.id,full_name:q.full_name,service:q.service||'',event_type:q.event_type,event_date:q.event_date,status:q.status,created_at:q.created_at}))},
   messages:{total:ms.length,unhandled:ms.filter(m=>!m.handled_at).length,recent:ms.slice(0,4).map(m=>({id:m.id,name:m.name,subject:m.subject,created_at:m.created_at,handled:!!m.handled_at}))},
   items,slots:{used:used.length,filled:used.filter(x=>filled.has(x.id)).length},slotsByPage,
   partners:{total:partners.length,withLogo:partners.filter(p=>p.mediaId&&assets[p.mediaId]).length},

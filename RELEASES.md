@@ -13,6 +13,26 @@ Un outil de format directement dans le recadreur de l’administration :
 - **Réglage exact des pixels** : l’image envoyée est toujours produite à 1600 × 900 px (16:9) ou 1080 × 1920 px (9:16), sans jamais étirer une toute petite image (message « Image trop petite » si la résolution naturelle est insuffisante : 1200 × 675 px minimum en 16:9, 720 × 1280 px minimum en 9:16).
 - **Couvertures d’articles** : elles gardent le 16:9 imposé par le site, désormais produites à 1600 × 900 px.
 
+## v1.8 — Tableau de bord « action-first » + échelle typographique et espacements harmonisés (1er janvier 2027)
+
+**Site public et administration — lisibilité et rythme**
+
+- **Une seule échelle typographique** (`src/styles/typography.css` + `src/styles/admin.css`), inspirée des skills Better Typography / Better Layout du cerveau : libellé 12 px, note 14 px, texte 16 px, chapeau 18 px, titre de section 24–30 px, titre de page 36–52 px, affiche 38–60 px ; interlignes 1.04 / 1.15–1.25 / 1.6 ; plus aucun texte sous 12 px (avant : 9,6 à 11,5 px dans l'admin et certaines métadonnées du site).
+- **Titres rééquilibrés** : les grands titres de pages passent de 96 px à 36–52 px (desktop) et de 45 px à 32–35 px (mobile) ; les titres d'article respirent (interligne 1.1 au lieu de 0,9 sur les titres longs) ; les chapeaux et paragraphes sont limités à 56–66 caractères par ligne.
+- **Espacements sur une grille de 4 px** : gouttière `clamp(20px, 4vw, 64px)` au lieu de 96 px au maximum, respiration de section `clamp(64px, 7.5vw, 104px)`, padding de carte 20 px (16 px mobile), marges internes homogènes dans les Actualités, l'accueil (à propos, pied de page), les événements, podcasts, équipe, émissions, services et fiches.
+- **Administration** : barre latérale et barre du haut resserrées, titres de page 28–34 px (au lieu de 45 px), notes 14 px (plus de paragraphe à 17 px au milieu de méta à 12 px), boutons et champs uniformisés (rayon 3 px, 14 px), champs à 16 px sur mobile (pas de zoom iOS), angles 3–4 px alignés sur la direction « Signal ».
+- Vérifié sur les 61 URLs du sitemap en 1440×900 et 390×844 (0 débordement, 0 erreur) et sur les écrans d'administration.
+
+**Administration — nouveau tableau de bord**
+
+- **Une page de décision, pas un rapport** (référence montrée par Jonathan : dashboard « Fieldnote ») :
+  - **Activité de l'équipe** : un grand chiffre (points sur 7 ou 30 jours), évolution par rapport à la période précédente, série de points ou de barres sur 60 jours (données `/api/admin/overview`, série `activitySeries`), repères du jour (points, membres actifs, série, éléments à traiter).
+  - **Contenus** : chaque type (Actualités, Événements, Podcasts, Émissions, Programmes, Équipe, Chiffres) avec sa bande de 12 points, son ratio en ligne/total et une pastille d'état ; clic pour ouvrir la rédaction.
+  - **À traiter** : la file des décisions dans l'ordre d'urgence — tâches en retard, contenus à valider, devis en attente, messages non traités — chacune avec son action (« Voir », « Relire », « Traiter », « Répondre ») et son ancienneté.
+  - **Cartes secondaires 2×2** : Mes tâches, Actualités en ligne, Médiathèque, Emplacements sans photo (direction) ; bande « Activité récente » en pied.
+  - Bandeau « À compléter » quand des coordonnées ou des logos partenaires manquent.
+- Le serveur ajoute `activitySeries` (60 jours de points et de membres actifs, heure de Douala) et `taskOverview` (tâches ouvertes, en retard, du jour, échéances proches de l'équipe pour la direction, les siennes pour un compte stagiaire). Les droits et le filtrage par rôle restent inchangés.
+
 ## v1.7 — Direction « Signal » du site + Calendrier et Chronologie des tâches (1er janvier 2027)
 
 Le site public change d'habillage avec la direction **« Signal »** (contrat de design Open Design + règles Better Motion) :
