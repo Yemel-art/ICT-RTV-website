@@ -6,7 +6,7 @@
    Smooth inertia comes from Lenis (src/scroll.ts). prefers-reduced-motion: no slideshow, no leaning. */
 import {useEffect,useState} from 'react';import {bootHere,type BootPartner} from './boot';
 import type {Lang,PageKey} from './i18n/routes';import {path,PAGES} from './i18n/routes';import {NAV,SLOGAN} from './i18n/messages';import L from './components/L';
-import type {Slot} from './slots';import {useSlots} from './slots';import Split,{touchy,type HeroVids} from './Split';import {ContactInfo,SOCIALS} from './Info';import {scrollToY} from './scroll';
+import type {Slot} from './slots';import {useSlots} from './slots';import Split,{touchy,type HeroVids} from './Split';import {ContactInfo,SOCIALS} from './Info';import {scrollToY} from './scroll';import Onde from './components/Onde';
 
 /* Copy. French = DRAFT translations, to review. */
 const C={en:{
@@ -62,6 +62,7 @@ return(<section className="ch ha" aria-labelledby="h-about">
  {[0,1].map(g=><div key={g} className="mq-g" aria-hidden={g?true:undefined}>{partners.map((p,i)=>
   <span key={i} className="hp-item">{p.path?<img src={p.thumb||p.path} alt={g?'':p.name} loading="lazy"/>:<span className="hp-w">{p.name}</span>}</span>)}</div>)}
  </div></div></div>}
+<Onde wide/>
 <div className="ha-grid">
  <div className="ha-copy"><p className="label">{c.aboutK}</p>
   <h3>{lang==='fr'?<>Le <span className="block">web média</span> d’ICT University</>:<>The <span className="block">web media</span> of ICT University</>}</h3>
@@ -76,7 +77,7 @@ return(<section className="ch ha" aria-labelledby="h-about">
 
 /* 03 Footer: contact, every page, logo and back to the top. No "keep scrolling" loop any more. */
 function End({lang}:{lang:Lang}){const c=C[lang],flags=bootHere()?.flags?.policy,pages=PAGES.filter(k=>k!=='home'&&(k!=='policy'||!!flags?.[lang])) as PageKey[];
-return(<footer className="ch ch-end" aria-labelledby="h-end"><p className="label">{c.endK}</p><h2 id="h-end">{c.endH[0]} <span className="block">{c.endH[1]}</span></h2>
+return(<footer className="ch ch-end" aria-labelledby="h-end"><Onde/><p className="label">{c.endK}</p><h2 id="h-end">{c.endH[0]} <span className="block">{c.endH[1]}</span></h2>
 <div className="end-grid"><div><ContactInfo lang={lang}/><L to={path('contact',lang)} className="block btn">{NAV[lang].contact}</L></div>
 <nav aria-label={c.pages}><p className="label">{c.pages}</p><ul className="end-pages">{pages.map(k=><li key={k}><L to={path(k,lang)}>{NAV[lang][k]}</L></li>)}</ul></nav></div>
 <div className="end-f"><img src="/brand/logo-block.png" alt="ICT.RTV" width="64" height="64"/><p className="label">© {bootHere()?.year??new Date().getFullYear()} ICT.RTV · ICT University</p>

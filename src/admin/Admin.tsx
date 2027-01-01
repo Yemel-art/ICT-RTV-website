@@ -42,7 +42,7 @@ return(<main className="page"><h1>Mot de passe oublié</h1>
 /* Nouvelle coquille (lot 1): 6 entrées (Tableau de bord, Rédaction, Médiathèque, Pages du site, Demandes, Réglages),
    recherche globale (Ctrl/Cmd+K), barre inférieure sur mobile, et carte de compte en bas de la barre latérale.
    Le stagiaire ne voit que Tableau de bord, Rédaction, Médiathèque et Mon compte ; les droits sont aussi vérifiés côté serveur. */
-const TITLES:Record<string,string>={dashboard:'Tableau de bord',tasks:'Tâches & projets',team:'Équipe',presence:'Présence',reports:'Rapports',redaction:'Rédaction',media:'Médiathèque',pages:'Pages du site',slots:'Photos et vidéos du site',requests:'Demandes',settings:'Réglages',account:'Mon compte'};
+const TITLES:Record<string,string>={dashboard:'Tableau de bord',tasks:'Tâches & projets',calendar:'Calendrier',team:'Équipe',presence:'Présence',reports:'Rapports',redaction:'Rédaction',media:'Médiathèque',pages:'Pages du site',slots:'Photos et vidéos du site',requests:'Demandes',settings:'Réglages',account:'Mon compte'};
 const SETTINGS_TABS:[string,string][]=[['s','Coordonnées et réseaux'],['pe','Politique éditoriale'],['cr','Créatifs (textes)'],['p','Tarifs'],['pt','Partenaires']];
 const initials=(n:string)=>n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
 function Panel({onOut}:{onIn?:void;onOut:()=>void}){
@@ -53,7 +53,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
  useEffect(()=>{api('/api/admin/me').then(setMe).catch(x=>{if((x as Error).message==='401')onOut()})},[onOut]);
  const role=me?.role||'intern',isAdminRole=role==='admin';
  useEffect(()=>{if(!me)return;fetch('/api/admin/overview',{headers:{'X-Requested-With':'ict-admin'}}).then(r=>r.ok?r.json():null).then(o=>{if(o)setBadge({pending:(o.pending||[]).length,requests:isAdminRole?(o.quotes?.pending||0)+(o.messages?.unhandled||0):0,slotsMissing:isAdminRole?Math.max(0,(o.slots?.used||0)-(o.slots?.filled||0)):0})}).catch(()=>{})},[tab,me,isAdminRole]);
- useEffect(()=>{if(!me)return;const allowed=isAdminRole?['dashboard','tasks','team','presence','reports','redaction','media','pages','slots','requests','settings','account']:['dashboard','tasks','team','presence','reports','redaction','media','account'];if(!allowed.includes(tab))setTab('dashboard')},[me,tab,isAdminRole]);
+ useEffect(()=>{if(!me)return;const allowed=isAdminRole?['dashboard','tasks','calendar','team','presence','reports','redaction','media','pages','slots','requests','settings','account']:['dashboard','tasks','calendar','team','presence','reports','redaction','media','account'];if(!allowed.includes(tab))setTab('dashboard')},[me,tab,isAdminRole]);
  useEffect(()=>{const k=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSearchOpen(o=>!o)}};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
  const logout=async()=>{try{await api('/api/admin/logout','POST')}catch{}onOut()};
  const go=(t:string,opts?:{slotId?:string})=>{
@@ -67,6 +67,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
   if(t==='requests'){if(isAdminRole){setRequestsSub('quotes');setTab('requests')}return}
   if(t==='redaction'){setTab('redaction');return}
   if(t==='tasks'){setTab('tasks');return}
+  if(t==='calendar'){setTab('calendar');return}
   if(t==='team'){setTab('team');return}
   if(t==='presence'){setTab('presence');return}
   if(t==='reports'){setTab('reports');return}
@@ -83,7 +84,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
   else if(p.kind==='quote'){setRequestsSub('quotes');setReqTarget({sub:'quotes',stamp:Date.now()});setTab('requests')}
   else if(p.kind==='message'){setRequestsSub('messages');setReqTarget({sub:'messages',stamp:Date.now()});setTab('requests')}
  };
- const navMain:([string,string,string?])[]=[['dashboard','Tableau de bord'],['tasks','Tâches & projets'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['presence','Présence'],['reports','Rapports'],['media','Médiathèque'],['team','Équipe'],...(isAdminRole?[['pages','Pages du site'],['requests','Demandes',badge.requests?String(badge.requests):undefined],['settings','Réglages']] as [string,string,string?][]:[])];
+ const navMain:([string,string,string?])[]=[['dashboard','Tableau de bord'],['tasks','Tâches & projets'],['calendar','Calendrier'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['presence','Présence'],['reports','Rapports'],['media','Médiathèque'],['team','Équipe'],...(isAdminRole?[['pages','Pages du site'],['requests','Demandes',badge.requests?String(badge.requests):undefined],['settings','Réglages']] as [string,string,string?][]:[])];
   const navBottom:([string,string,string?])[]=[['dashboard','Tableau'],['tasks','Tâches'],['redaction','Rédaction',badge.pending?String(badge.pending):undefined],['media','Médias']];
  const active=(k:string)=>tab===k||(k==='pages'&&tab==='slots');
  return(<div className="adm-shell adm">
@@ -111,6 +112,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
     {err&&<p className="err" role="alert">{err}</p>}
     {tab==='dashboard'&&<Dashboard me={me} onTab={go}/>}
     {tab==='tasks'&&<Tasks me={me}/>}
+    {tab==='calendar'&&<Tasks me={me} initialView="calendar"/>}
     {tab==='team'&&<Team me={me}/>}
     {tab==='presence'&&<Presence me={me}/>}
     {tab==='reports'&&<Reports me={me}/>}
@@ -133,6 +135,7 @@ function Panel({onOut}:{onIn?:void;onOut:()=>void}){
    <button type="button" onClick={()=>setMore(true)}><span>Plus</span></button>
   </nav>
   {more&&<div className="search-ov" onMouseDown={e=>{if(e.target===e.currentTarget)setMore(false)}}><div className="adm-more" role="dialog" aria-modal="true" aria-label="Plus de rubriques"><header><strong>Plus</strong><button type="button" className="btn line" onClick={()=>setMore(false)}>Fermer</button></header>
+   <button type="button" className="btn line" onClick={()=>go('calendar')}>Calendrier</button>
    <button type="button" className="btn line" onClick={()=>go('presence')}>Présence</button>
    <button type="button" className="btn line" onClick={()=>go('reports')}>Rapports</button>
    <button type="button" className="btn line" onClick={()=>go('team')}>Équipe</button>

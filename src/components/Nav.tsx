@@ -45,10 +45,10 @@ useEffect(()=>{const p=panel.current;if(!open||!p)return;loadSlots().then(setSlo
 const q=gsap.utils.selector(p);tl.current?.kill();
 if(reduced()){gsap.set(p,{clearProps:'all'});return}
 tl.current=gsap.timeline()
- .fromTo(p,{clipPath:'inset(100% 0% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.9,ease:'expo.inOut'})
- .fromTo(q('.menu-t > span'),{yPercent:110},{yPercent:0,duration:1.1,ease:'expo.out',stagger:.045},'-=.35')
- .fromTo(q('.menu-n, .menu-top > *, .menu-foot > *'),{opacity:0,y:12},{opacity:1,y:0,duration:.8,ease:'expo.out',stagger:.02},'<.1')
- .fromTo(q('.menu-prev'),{clipPath:'inset(0% 0% 100% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:1,ease:'expo.out'},'<.15')},[open]);
+ .fromTo(p,{clipPath:'inset(100% 0% 0% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.32,ease:'expo.out'})
+ .fromTo(q('.menu-t > span'),{yPercent:110},{yPercent:0,duration:.42,ease:'expo.out',stagger:.025},'-=.18')
+ .fromTo(q('.menu-n, .menu-top > *, .menu-foot > *'),{opacity:0,y:10},{opacity:1,y:0,duration:.28,ease:'expo.out',stagger:.015},'<.05')
+ .fromTo(q('.menu-prev'),{clipPath:'inset(0% 0% 100% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.34,ease:'expo.out'},'<.08')},[open]);
 
 /* once the pill is back, give focus back to it */
 useEffect(()=>{if(!shown&&refocus.current){refocus.current=false;btn.current?.focus({preventScroll:true})}},[shown]);
@@ -67,9 +67,9 @@ function close(focusBtn=true){const p=panel.current;if(!p||leaving.current)retur
 const done=()=>{setOpen(false);setShown(false);leaving.current=false;refocus.current=focusBtn};
 tl.current?.kill();if(reduced())return done();const q=gsap.utils.selector(p);
 tl.current=gsap.timeline({onComplete:done})
- .to(q('.menu-t > span'),{yPercent:-110,duration:.5,ease:'expo.in',stagger:.015})
- .to(q('.menu-n, .menu-top > *, .menu-foot > *, .menu-prev'),{opacity:0,duration:.35,ease:'expo.in'},'<')
- .to(p,{clipPath:'inset(100% 0% 0% 0%)',duration:.63,ease:'expo.inOut'},'-=.25')}
+ .to(q('.menu-t > span'),{yPercent:-110,duration:.2,ease:'power2.out',stagger:.012})
+ .to(q('.menu-n, .menu-top > *, .menu-foot > *, .menu-prev'),{opacity:0,duration:.14,ease:'power2.out'},'<')
+ .to(p,{clipPath:'inset(100% 0% 0% 0%)',duration:.26,ease:'power3.inOut'},'-=.12')}
 
 const pick=(to:string)=>(e:React.MouseEvent)=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();
 if(to===location.pathname){close();go(nav,to);return}/* same page: fold away and glide to the top */

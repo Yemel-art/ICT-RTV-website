@@ -1,17 +1,19 @@
 /* Tâches & projets (v1.5) : Kanban + liste des tâches, suivi des productions et projets.
    Toutes les données viennent des routes /api/admin/tasks et /api/admin/projects (droits vérifiés côté serveur). */
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {call,errMsg,frDate,frDateTime,CATEGORIES,PRIORITIES,PROJECT_STATUSES,TASK_STATUSES,TASK_ORDER,type Member,type Project,type Task,type TaskDetail,type TaskStatus,type Priority,type Category} from './teamShared';
+import {call,errMsg,frDate,frDateTime,dayStr,CATEGORIES,PRIORITIES,PROJECT_STATUSES,TASK_STATUSES,TASK_ORDER,type Member,type Project,type Task,type TaskDetail,type TaskStatus,type Priority,type Category} from './teamShared';
+import TaskCalendar from './TaskCalendar';
 
 type Me={id:number;email:string;displayName:string;role:'admin'|'intern'};
+type TaskView='kanban'|'list'|'chrono'|'calendar';
 
-export default function Tasks({me,initialProject}:{me:Me|null;initialProject?:number|null}){
+export default function Tasks({me,initialProject,initialView}:{me:Me|null;initialProject?:number|null;initialView?:TaskView}){
  const isAdmin=me?.role==='admin';
- const [tab,setTab]=useState<'tasks'|'projects'>('tasks'),[view,setView]=useState<'kanban'|'list'>('kanban');
+ const [tab,setTab]=useState<'tasks'|'projects'>('tasks'),[view,setView]=useState<TaskView>(initialView??'kanban');
  const [projects,setProjects]=useState<Project[]>([]),[members,setMembers]=useState<Member[]>([]),[tasks,setTasks]=useState<Task[]>([]);
  const [loading,setLoading]=useState(true),[err,setErr]=useState(''),[archived,setArchived]=useState(false);
  const [fProject,setFProject]=useState(initialProject?String(initialProject):''),[fAssignee,setFAssignee]=useState(''),[fPriority,setFPriority]=useState(''),[fCategory,setFCategory]=useState(''),[fDue,setFDue]=useState(''),[q,setQ]=useState('');
- const [openId,setOpenId]=useState<number|null>(null),[newTask,setNewTask]=useState(false),[projModal,setProjModal]=useState<{id?:number}|null>(null),[toast,setToast]=useState('');
+ const [openId,setOpenId]=useState<number|null>(null),[newTask,setNewTask]=useState(false),[newDue,setNewDue]=useState(''),[projModal,setProjModal]=useState<{id?:number}|null>(null),[toast,setToast]=useState('');
  const [dragId,setDragId]=useState<number|null>(null),[overCol,setOverCol]=useState<string|null>(null);
  const timers=useRef<number[]>([]);
  useEffect(()=>()=>{timers.current.forEach(t=>clearTimeout(t))},[]);
@@ -64,12 +66,21 @@ export default function Tasks({me,initialProject}:{me:Me|null;initialProject?:nu
 
  const openTask=async(id:number)=>{setNewTask(false);setOpenId(id)};
 
+ /* Calendrier : glisser une tâche sur un autre jour change son échéance (PATCH partiel {dueDate}). */
+ const reschedule=async(t:Task,date:string)=>{
+  if(t.dueDate===date)return;
+  const prev=tasks,today=dayStr();
+  setTasks(list=>list.map(x=>x.id===t.id?{...x,dueDate:date,overdue:date<today&&x.status!=='done'}:x));
+  try{await call<TaskDetail>('/api/admin/tasks/'+t.id,'PATCH',{dueDate:date});flash(date?`Échéance déplacée au ${frDate(date)}.`:'Échéance retirée.')}
+  catch(x){setTasks(prev);setErr(errMsg(x))}
+ };
+
  const onSaved=()=>{loadTasks();loadProjects();flash('Enregistré.')};
 
  return(<div className="team-page">
  <header className="page-head"><div><p className="label">Espace de travail</p><h1>Tâches & projets</h1><p className="note">Missions de l’équipe, productions (rédaction, vidéo, design, communication) et avancement des projets.</p></div>
   <div className="acts">
-   <button type="button" className="btn" onClick={()=>setNewTask(true)} disabled={!activeProjects.length&&false}>+ Nouvelle tâche</button>
+   <button type="button" className="btn" onClick={()=>{setNewDue('');setNewTask(true)}} disabled={!activeProjects.length&&false}>+ Nouvelle tâche</button>
    {isAdmin&&<button type="button" className="btn line" onClick={()=>setProjModal({})}>+ Nouveau projet</button>}
   </div></header>
  {toast&&<p className="okmsg" role="status">{toast}</p>}
@@ -87,7 +98,7 @@ export default function Tasks({me,initialProject}:{me:Me|null;initialProject?:nu
    <div className="f"><label htmlFor="tk-pri">Priorité</label><select id="tk-pri" value={fPriority} onChange={e=>setFPriority(e.target.value)}><option value="">Toutes</option>{(Object.keys(PRIORITIES) as Priority[]).map(p=><option key={p} value={p}>{PRIORITIES[p]}</option>)}</select></div>
    <div className="f"><label htmlFor="tk-cat">Catégorie</label><select id="tk-cat" value={fCategory} onChange={e=>setFCategory(e.target.value)}><option value="">Toutes</option>{(Object.keys(CATEGORIES) as Category[]).map(c=><option key={c} value={c}>{CATEGORIES[c]}</option>)}</select></div>
    <div className="f"><label htmlFor="tk-fdue">Échéance</label><select id="tk-fdue" value={fDue} onChange={e=>setFDue(e.target.value)}><option value="">Toutes</option><option value="overdue">En retard</option><option value="today">Aujourd’hui</option></select></div>
-   <div className="f"><label htmlFor="tk-view">Affichage</label><select id="tk-view" value={view} onChange={e=>setView(e.target.value as 'kanban'|'list')}><option value="kanban">Kanban</option><option value="list">Liste</option></select></div>
+   <div className="f"><label htmlFor="tk-view">Affichage</label><select id="tk-view" value={view} onChange={e=>setView(e.target.value as TaskView)}><option value="kanban">Kanban</option><option value="list">Liste</option><option value="chrono">Chronologie</option><option value="calendar">Calendrier</option></select></div>
    <button type="button" className="btn line red-reset" onClick={resetFilters}>Réinitialiser</button>
   </section>
   {loading?<p role="status">Chargement…</p>:<>
@@ -104,24 +115,71 @@ export default function Tasks({me,initialProject}:{me:Me|null;initialProject?:nu
       </div>
      </section>;
     })}
-   </div>:
+   </div>:view==='list'?
    <div className="tk-listwrap"><table className="tk-table"><thead><tr><th scope="col">Tâche</th><th scope="col">Projet</th><th scope="col">Assigné</th><th scope="col">Priorité</th><th scope="col">Statut</th><th scope="col">Échéance</th></tr></thead>
     <tbody>{visible.map(t=><tr key={t.id} className={t.overdue?'is-late':''}>
      <td><button type="button" className="linkbtn" onClick={()=>openTask(t.id)}>{t.title}</button></td>
-     <td>{t.projectName||'—'}</td>
-     <td>{t.assignee?.displayName||'—'}</td>
+     <td>{t.projectName||'-'}</td>
+     <td>{t.assignee?.displayName||'-'}</td>
      <td><PriorityTag p={t.priority}/></td>
      <td><select aria-label={'Statut de '+t.title} value={t.status} onChange={e=>move(t,e.target.value as TaskStatus)}>{TASK_ORDER.map(s=><option key={s} value={s}>{TASK_STATUSES[s]}</option>)}</select></td>
-     <td>{t.dueDate?<span className={t.overdue?'late':''}>{frDate(t.dueDate)}</span>:'—'}</td>
-    </tr>)}</tbody></table></div>}
+     <td>{t.dueDate?<span className={t.overdue?'late':''}>{frDate(t.dueDate)}</span>:'-'}</td>
+    </tr>)}</tbody></table></div>:view==='chrono'?
+   <TaskChrono tasks={visible} onOpen={openTask} onMove={(t,s)=>move(t,s)}/>:
+   <TaskCalendar tasks={visible} today={dayStr()} onOpen={openTask} onNew={date=>{setNewDue(date);setNewTask(true)}} onReschedule={reschedule}/>}
   </>}
  </>}
 
  {tab==='projects'&&<ProjectsPanel projects={projects} archived={archived} setArchived={setArchived} members={members} isAdmin={!!isAdmin} onEdit={id=>setProjModal({id})} onOpenTasks={(id)=>{setFProject(String(id));setTab('tasks')}} onChanged={()=>{loadProjects();loadTasks()}} flash={flash}/>}
 
- {(openId!==null||newTask)&&<TaskDrawer key={openId??'new'} id={newTask?null:openId} defaultProject={fProject} me={me} projects={activeProjects} members={members} onClose={()=>{setOpenId(null);setNewTask(false)}} onSaved={()=>{onSaved()}} onCreated={(id)=>{setNewTask(false);setOpenId(id);onSaved()}} onDeleted={()=>{setOpenId(null);setNewTask(false);loadTasks();loadProjects();flash('Tâche supprimée.')}}/>}
+ {(openId!==null||newTask)&&<TaskDrawer key={(openId??'new')+'-'+newDue} id={newTask?null:openId} defaultProject={fProject} defaultDue={newDue} me={me} projects={activeProjects} members={members} onClose={()=>{setOpenId(null);setNewTask(false)}} onSaved={()=>{onSaved()}} onCreated={(id)=>{setNewTask(false);setOpenId(id);onSaved()}} onDeleted={()=>{setOpenId(null);setNewTask(false);loadTasks();loadProjects();flash('Tâche supprimée.')}}/>}
  {projModal&&<ProjectModal id={projModal.id} members={members} onClose={()=>setProjModal(null)} onSaved={()=>{setProjModal(null);loadProjects();loadTasks();flash('Projet enregistré.')}}/>}
  </div>);
+}
+
+/* Vue chronologique (v1.7) : les tâches rangées par échéance, de la plus urgente à la plus lointaine.
+   En retard → Aujourd'hui → Demain → dates à venir → Sans échéance. Jour local Africa/Douala (dayStr). */
+function TaskChrono({tasks,onOpen,onMove}:{tasks:Task[];onOpen:(id:number)=>void;onMove:(t:Task,s:TaskStatus)=>void}){
+ const today=dayStr(),tomorrow=(()=>{const [y,m,d]=today.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10)})();
+ const pOrder:Record<Priority,number>={urgent:0,high:1,normal:2,low:3};
+ const byStatus=(a:Task,b:Task)=>TASK_ORDER.indexOf(a.status)-TASK_ORDER.indexOf(b.status)||pOrder[a.priority]-pOrder[b.priority]||a.position-b.position||a.id-b.id;
+ const groups:{key:string;label:string;sub:string;tone:string;items:Task[]}[]=[];
+ const late=tasks.filter(t=>t.overdue).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||'')||byStatus(a,b));
+ if(late.length)groups.push({key:'late',label:'En retard',sub:`${late.length} tâche${late.length>1?'s':''}`,tone:'is-late',items:late});
+ const dated=new Map<string,Task[]>();
+ for(const t of tasks){if(t.overdue||!t.dueDate)continue;const a=dated.get(t.dueDate);if(a)a.push(t);else dated.set(t.dueDate,[t])}
+ for(const d of [...dated.keys()].sort()){
+  const items=dated.get(d)!.sort(byStatus),[y,m,dd]=d.split('-').map(Number),date=new Date(Date.UTC(y,m-1,dd));
+  const wd=date.toLocaleDateString('fr-FR',{weekday:'short',timeZone:'UTC'}),mon=date.toLocaleDateString('fr-FR',{month:'short',timeZone:'UTC'});
+  const rel=d===today?"Aujourd'hui":d===tomorrow?'Demain':'';
+  groups.push({key:d,label:rel||`${dd} ${mon}`,sub:`${wd} · ${d.split('-').reverse().join('/')}`,tone:d===today?'is-today':'',items});
+ }
+ const undated=tasks.filter(t=>!t.dueDate).sort(byStatus);
+ if(undated.length)groups.push({key:'none',label:'Sans échéance',sub:`${undated.length} tâche${undated.length>1?'s':''}`,tone:'is-none',items:undated});
+ if(!groups.length)return <p className="note tk-none">Aucune tâche à afficher.</p>;
+ return(<ol className="tk-chrono" aria-label="Tâches par échéance">
+  {groups.map(g=><li key={g.key} className={'tk-chrono-g '+g.tone}>
+   <div className="tk-chrono-date"><span className="tk-chrono-lbl">{g.label}</span><span className="tk-chrono-sub">{g.sub}</span></div>
+   <ol className="tk-chrono-items">
+    {g.items.map(t=><li key={t.id} className={'tk-chrono-row is-'+t.status+(t.overdue?' is-late':'')}>
+     <i className="tk-chrono-dot" aria-hidden="true"/>
+     <button type="button" className="tk-chrono-main" onClick={()=>onOpen(t.id)}>
+      <span className="tk-chrono-title">{t.title}</span>
+      <span className="tk-card-meta">
+       {t.projectName&&<span className="tk-proj">{t.projectName}</span>}
+       <span className="tk-cat">{CATEGORIES[t.category]}</span>
+       <PriorityTag p={t.priority}/>
+       {t.dueDate&&<span className={t.overdue?'late':'tk-due'}>{frDate(t.dueDate)}</span>}
+       <span className="tk-ass">{t.assignee?.displayName||'Non assigné'}</span>
+      </span>
+     </button>
+     <label className="tk-move"><span className="sr-only">Statut de {t.title}</span>
+      <select aria-label={'Statut de '+t.title} value={t.status} onChange={e=>onMove(t,e.target.value as TaskStatus)}>{TASK_ORDER.map(s=><option key={s} value={s}>{TASK_STATUSES[s]}</option>)}</select>
+     </label>
+    </li>)}
+   </ol>
+  </li>)}
+ </ol>);
 }
 
 function PriorityTag({p}:{p:Priority}){return <span className={'tk-pri is-'+p}>{PRIORITIES[p]}</span>}
@@ -229,9 +287,9 @@ function ProjectModal({id,members,onClose,onSaved}:{id?:number;members:Member[];
 }
 
 /* ---- Fiche tâche (drawer) : création, édition, statut, checklist, commentaires ---- */
-function TaskDrawer({id,defaultProject,me,projects,members,onClose,onSaved,onCreated,onDeleted}:{id:number|null;defaultProject?:string;me:Me|null;projects:Project[];members:Member[];onClose:()=>void;onSaved:()=>void;onCreated:(id:number)=>void;onDeleted:()=>void}){
+function TaskDrawer({id,defaultProject,defaultDue,me,projects,members,onClose,onSaved,onCreated,onDeleted}:{id:number|null;defaultProject?:string;defaultDue?:string;me:Me|null;projects:Project[];members:Member[];onClose:()=>void;onSaved:()=>void;onCreated:(id:number)=>void;onDeleted:()=>void}){
  const [t,setT]=useState<TaskDetail|null>(null),[loading,setLoading]=useState(!!id),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[confirmDel,setConfirmDel]=useState(false);
- const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[projectId,setProjectId]=useState(defaultProject&&projects.some(p=>String(p.id)===defaultProject)?defaultProject:''),[category,setCategory]=useState<Category>('redaction'),[status,setStatus]=useState<TaskStatus>('todo'),[priority,setPriority]=useState<Priority>('normal'),[assigneeId,setAssigneeId]=useState(''),[dueDate,setDueDate]=useState(''),[labels,setLabels]=useState(''),[driveUrl,setDriveUrl]=useState('');
+ const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[projectId,setProjectId]=useState(defaultProject&&projects.some(p=>String(p.id)===defaultProject)?defaultProject:''),[category,setCategory]=useState<Category>('redaction'),[status,setStatus]=useState<TaskStatus>('todo'),[priority,setPriority]=useState<Priority>('normal'),[assigneeId,setAssigneeId]=useState(''),[dueDate,setDueDate]=useState(defaultDue||''),[labels,setLabels]=useState(''),[driveUrl,setDriveUrl]=useState('');
  const [newItem,setNewItem]=useState(''),[newComment,setNewComment]=useState(''),[items,setItems]=useState<{id:number;title:string;done:boolean}[]>([]),[comments,setComments]=useState<{id:number;userId:number|null;author:string;body:string;createdAt:string}[]>([]);
  const fill=(x:TaskDetail)=>{setT(x);setTitle(x.title);setDescription(x.description);setProjectId(x.projectId?String(x.projectId):'');setCategory(x.category);setStatus(x.status);setPriority(x.priority);setAssigneeId(x.assigneeId?String(x.assigneeId):'');setDueDate(x.dueDate||'');setLabels(x.labels.join(', '));setDriveUrl(x.driveUrl||'');setItems(x.checklist.map(c=>({id:c.id,title:c.title,done:c.done})));setComments(x.comments)};
  useEffect(()=>{

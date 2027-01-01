@@ -1,0 +1,154 @@
+/* ==========================================================================
+   ICT.RTV — DA v3 « Signal » (1er janvier 2027, voir DESIGN.md)
+   Surcouche chargée APRÈS tokens.css, v2.css et news.css : elle ne change
+   pas la structure ni les fonctions du site. Ce qui change : angles nets
+   (2–4 px), filets d'une épingle à la place des ombres et des lueurs, repères
+   mono indexés, élément signature « onde » (filet gradué + repère violet),
+   mouvement bref et réversible (Better Motion).
+
+   Règles : couleurs de la charte — Nuit #000, Craie #F5F3EE, Violet #7833D8
+   en aplat seulement, Lilas #C29BFF pour les libellés mono. Jamais de
+   dégradé, de néon ni de violet en texte sur Nuit. Survols sous
+   (hover: hover) ; prefers-reduced-motion neutralise les mouvements.
+   ========================================================================== */
+
+:root{
+  /* Géométrie : angles quasi vifs */
+  --r-photo:2px;--r-card:4px;--r-pill:3px;
+  /* Surfaces : Nuit + nuances, séparées par des filets */
+  --v2-card:#0F0F12;--v2-card-2:#16161A;--v2-pop:#18181D;--v2-pop-2:#202027;--v2-line-pop:#35353F;
+  /* Pas d'ombre sur les cartes : le filet suffit */
+  --sh-card:none;--sh-soft:0 10px 26px rgba(0,0,0,.45);--sh-pop:0 20px 56px rgba(0,0,0,.62);
+  /* Mouvement (Better Motion) */
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-long:cubic-bezier(.16,1,.3,1);
+  --dur-press:120ms;--dur-fast:150ms;--dur-menu:250ms;--dur-panel:350ms;
+  /* Filets */
+  --hair:rgba(245,243,238,.14);--hair-2:rgba(245,243,238,.28);
+  --chalk-soft:rgba(245,243,238,.78);
+}
+
+html{scrollbar-color:#2c2c32 #000}
+::selection{background:var(--violet);color:var(--chalk)}
+body{line-height:1.6}
+
+/* ---------- Focus visible (même anneau partout) ---------- */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--lilac);outline-offset:3px}
+
+/* ---------- Libellés mono + élément signature : l'onde ----------
+   L'onde = filet 1 px, graduations tous les 12 px, repère violet de 56 px.
+   Elle ouvre les grandes sections comme le cadran d'un tuner radio. */
+.label{font-size:.7rem;letter-spacing:.18em}
+.onde{position:relative;display:block;height:11px;margin:0 0 1.6rem;border-top:1px solid var(--hair);overflow:hidden}
+.onde::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(90deg,var(--hair-2) 0 1px,transparent 1px 12px)}
+.onde::after{content:"";position:absolute;left:0;top:-1px;width:56px;height:2px;background:var(--violet)}
+.onde.is-wide::after{width:128px}
+/* Les libellés de tête de page / section portent la même onde à leur droite */
+.page>p.label,.np-head p.label,.ha-copy>p.label,.ch-end>p.label,.ch-head p.label{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.page>p.label::after,.np-head p.label::after,.ha-copy>p.label::after,.ch-end>p.label::after,.ch-head p.label::after{content:"";flex:1;min-width:48px;height:7px;border-top:1px solid var(--hair);background:repeating-linear-gradient(90deg,var(--hair-2) 0 1px,transparent 1px 12px) top/100% 5px no-repeat}
+.ch-end>p.label{flex-wrap:nowrap}
+
+/* ---------- Typographie : titres serrés, chapeaux respirants ---------- */
+h1,h2{letter-spacing:-.028em}
+.page>h1{font-size:clamp(3rem,8vw,6.6rem);line-height:.9;letter-spacing:-.035em;margin:.1rem 0 1.2rem}
+.page .lead{font-size:clamp(1.08rem,1.5vw,1.28rem);line-height:1.65;max-width:58ch}
+.np-head h1{line-height:.9;letter-spacing:-.035em}
+.ha-copy h3{letter-spacing:-.03em}
+.ch-end h2{letter-spacing:-.03em}
+
+/* ---------- Boutons : aplat violet unique, appui 0,97 en 120 ms, sans lueur ---------- */
+.btn{border-radius:var(--r-pill);padding:.82em 1.4em;font-weight:700;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.block.btn{background:var(--violet);border:1px solid var(--violet);box-shadow:none;transform:none}
+.btn.line{border:1px solid var(--hair-2);background:transparent;color:var(--chalk)}
+@media(hover:hover){
+  .block.btn:hover{background:var(--violet-bright);border-color:var(--violet-bright);color:var(--chalk);transform:none;box-shadow:none}
+  .btn.line:hover{border-color:var(--chalk);color:var(--chalk);background:rgba(245,243,238,.05)}
+}
+.btn.line:active,.block.btn:active,.hud-cta:active,.hud-pill a:active,.hud-pill button:active,.np-pill:active{transform:scale(.97)}
+.linkbtn,.sp-open,.end-top,.pr-more,.np-more .btn{touch-action:manipulation}
+
+/* ---------- Navigation (HUD) : chips rectangulaires, filets, pas d'ombre ---------- */
+.hud-cta{border-radius:var(--r-pill);box-shadow:none;border:1px solid var(--violet);transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
+.hud-pill{border-radius:var(--r-pill);box-shadow:none;border:1px solid rgba(0,0,0,.18)}
+.hud-contact,.hud-lang,.hud-menu{transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.hud-menu .label{font-weight:500}
+@media(hover:hover){
+  .hud-cta:hover{background:var(--violet-bright);border-color:var(--violet-bright)}
+  .hud-pill a:hover,.hud-pill button:hover{background:rgba(0,0,0,.08)}
+}
+.hud-pill a:active,.hud-pill button:active{transform:scale(.97)}
+
+/* ---------- Surfaces : cartes à filet, sans ombre ni soulèvement ---------- */
+.np-card,.np-pop,.np-shows,.np-empty,.news article,.pods article,.team article,.ha-card,.pod-feat,.ev,.show,.prog,.cat,.show-next,
+.pr-svc,.pr-pack,.pr-event-opts li,.pr-pricing,.pr-cm-month,.pr-custom,.about .vals .val,.about .not,.ha-mq,.side-other{
+  border:1px solid var(--hair);border-radius:var(--r-card);background:var(--v2-card);box-shadow:none
+}
+.np-card,.news article,.pods article,.team article,.pr-svc,.pr-pack{transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)}
+@media(hover:hover){
+  .np-card:hover,.news article:hover,.pods article:hover,.team article:hover,.pr-svc:hover,.pr-pack:hover{transform:none;box-shadow:none;background:var(--v2-card-2);border-color:var(--hair-2)}
+  .np-card:hover .np-card-ph img,.np-lead-a:hover .np-lead-ph img{transform:scale(1.03)}
+}
+.np-card-ph img,.np-lead-ph img{transition:transform .5s var(--ease-out)}
+/* Images de contenu : filet intérieur clair 10 % (jamais sur les logos) */
+.kbw,.np-card-ph,.np-lead-ph,.article img,.show-hero img,.show-next-img img,.sc-img img,.nnw-img img,.nev-img,.tile img,.radio-img img,.pod-frame img,
+.cat-img img,.about-img img,.ev img,.show img,.prog img,.team .portrait img,.pr-svc-ph img,.pr-about-ph img,.pr-event-ph img,.pr-dhero-ph img,.pr-work-ph img,.side-other{
+  outline:1px solid oklch(1 0 0 / .10);outline-offset:-1px
+}
+.np-badge,.ap-cat,.np-side-card .np-card-ph,.np-side-card .np-card-ph .kbw{border-radius:var(--r-pill)}
+.np-badge,.ap-cat{box-shadow:none}
+
+/* ---------- Accueil ---------- */
+.ha-mq{border:1px solid var(--hair);background:rgba(15,15,18,.72)}
+.ha-card{padding:24px 24px 26px}
+.ha-card>.label{margin-bottom:12px}
+.ha-soc a{transition:color var(--dur-fast) var(--ease-out)}
+.ha-soc-a{transition:transform var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.ha-info div{padding:10px 0;border-top:1px solid var(--hair)}
+.ha-info div:last-child{border-bottom:1px solid var(--hair)}
+.ha-vals li{gap:8px}
+.ch-end{background:var(--night);border-top:1px solid var(--hair)}
+.end-f{border-top:1px solid var(--hair)}
+.end-pages a{transition:color var(--dur-fast) var(--ease-out),padding-left var(--dur-fast) var(--ease-out)}
+@media(hover:hover){.end-pages a:hover{color:var(--chalk);padding-left:6px}}
+.end-pages li{border-bottom:1px solid var(--hair);padding:6px 0}
+
+/* ---------- Actualités : filtres en chips mono, cartes nettes ---------- */
+.np-pill{border-radius:var(--r-pill);font:500 .74rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;min-height:38px;padding:0 1rem;transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),transform var(--dur-press) var(--ease-out)}
+.np-pill[aria-pressed=true]{background:var(--violet);border-color:var(--violet)}
+@media(hover:hover){.np-pill:hover:not([aria-pressed=true]){border-color:var(--chalk);color:var(--chalk);background:rgba(245,243,238,.05)}}
+.np-sec-head{border-bottom:1px solid var(--hair)}
+.np-show{border-top:2px solid var(--violet)}
+.np-pop{padding:22px 22px 18px}
+.ap-meta{border-color:var(--hair)}
+.ap-sbtn{border-radius:var(--r-pill);font:500 .72rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;transition:background-color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+@media(hover:hover){.ap-sbtn:hover{border-color:var(--chalk);color:var(--chalk);background:rgba(245,243,238,.05)}}
+
+/* ---------- Formulaires : libellé au-dessus, filet, focus lilas ---------- */
+.f input,.f select,.f textarea,.input{border:1px solid var(--hair);border-radius:var(--r-pill);background:#0A0A0C;transition:border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
+.f input:focus,.f select:focus,.f textarea:focus,.input:focus{outline:0;border-color:var(--lilac);box-shadow:0 0 0 3px rgba(194,155,255,.16)}
+.f label{letter-spacing:.14em}
+
+/* ---------- Créatifs : le filet violet remplace l'ombre ---------- */
+.pr-svc{border-radius:var(--r-card)}
+.pr-svc-ph img{transition:transform .5s var(--ease-out)}
+@media(hover:hover){.pr-svc:hover .pr-svc-ph img{transform:scale(1.03)}}
+.pr-pack-cta,.pr-filters button{border-radius:var(--r-pill)}
+.pr-tags li,.pr-svc-list li,.pr-levels li{border-radius:var(--r-pill)}
+.pr-custom{background:var(--v2-card)}
+.pr-pricing{border-radius:var(--r-card)}
+
+/* ---------- Média / Créatifs (pages latérales) ---------- */
+.side-other{border-radius:var(--r-card)}
+.side-other .sp-img{outline:0}
+.prog,.cat,.show,.ev{border-radius:var(--r-card)}
+
+/* ---------- Créatifs (mobile) : colonnes qui se rétractent (débordement de 2 à 9 px corrigé) ---------- */
+@media(max-width:899px){
+  .pr-cm-grid,.pr-dhero-g{grid-template-columns:minmax(0,1fr)}
+  .pr-cm-grid>*,.pr-dhero-g>*{min-width:0}
+}
+
+/* ---------- Réduction du mouvement ---------- */
+@media(prefers-reduced-motion:reduce){
+  .btn,.btn:active,.block.btn:hover,.np-pill,.np-card,.news article,.pods article,.team article,.pr-svc,.pr-pack,.np-card-ph img,.np-lead-ph img,.pr-svc-ph img{transition:none!important;transform:none!important}
+}

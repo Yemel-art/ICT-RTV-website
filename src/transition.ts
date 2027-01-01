@@ -10,8 +10,8 @@ import gsap from 'gsap';import {flushSync} from 'react-dom';
 import {resolve} from './i18n/routes';import {scrollToY} from './scroll';import {NAV} from './i18n/messages';import {construct} from './lines';import {svcById,pick} from './data/production';
 type Nav=(to:string)=>void;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-/* Durations: entry .7s, exit 70% of entry (brand rule). GUESS: expo.inOut on the curtain so it starts softly. */
-const IN=.7,OUT=IN*.7;
+/* Durations (Better Motion, Jan 2027): entry .6s, exit 80% of entry. expo.inOut on the curtain so it starts softly. */
+const IN=.6,OUT=IN*.8;
 let busy=false,target='',own=false;
 /** true while a route change was started by go(); App uses it to skip its own back/forward animation */
 export const ownNav=()=>{const o=own;own=false;return o};
@@ -25,9 +25,9 @@ const f=()=>{const e=document.querySelector(sel);if(e||performance.now()-t0>ms)r
 
 /** New page title rises out of a mask at its baseline; the next few blocks follow softly. */
 export function riseTitle(){const h=document.querySelector<HTMLElement>('#main h1');construct(h);/* its guides, measured before it moves */if(reduced()||!h||h.classList.contains('sr'))return;
-gsap.fromTo(h,{yPercent:100,clipPath:'inset(0% 0% 100% 0%)'},{yPercent:0,clipPath:'inset(0% 0% 0% 0%)',duration:1,ease:'expo.out',clearProps:'transform,clipPath'});
+gsap.fromTo(h,{yPercent:100,clipPath:'inset(0% 0% 100% 0%)'},{yPercent:0,clipPath:'inset(0% 0% 0% 0%)',duration:.65,ease:'expo.out',clearProps:'transform,clipPath'});
 const after=[...(h.closest('#main')?.querySelectorAll<HTMLElement>(':scope > :not(h1)')??[])].filter(e=>e.getBoundingClientRect().top<innerHeight).slice(0,4);
-if(after.length)gsap.fromTo(after,{y:28,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out',delay:.15,stagger:.06,clearProps:'transform,opacity'})}
+if(after.length)gsap.fromTo(after,{y:20,opacity:0},{y:0,opacity:1,duration:.55,ease:'expo.out',delay:.1,stagger:.045,clearProps:'transform,opacity'})}
 
 function land(nav:Nav,to:string){own=true;flushSync(()=>nav(to));scrollToY(0)}
 

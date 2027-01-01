@@ -1,3 +1,5 @@
+> **1er janvier 2027 — direction en vigueur : « Signal » (v3)** — voir `DESIGN.md` à la racine du projet et `docs/design-contract.md`. Ce document garde la charte v1.2 et l'historique des ajouts (dont la DA v2 « Air » de décembre 2026, surchargée par `src/styles/signal.css`).
+
 # Design system (from Brand Guidelines v1.2)
 **Colours** (`src/styles/tokens.css`): Night #0C0C0E (backgrounds ~60%), Chalk #F5F3EE (text ~30%), ICT Violet #7833D8 (flat fills only: keyword block, buttons; never text), Bright Violet #A328FD (large headings only), Lilac #C29BFF (small labels), Slate #17171A, Line #2C2C32, Smoke #8C8A86. The dot gradient #7C02D6→#A328FD exists only on the logo dot and the small `.dot`. Show accents: Angle Mort #E10600, YAHBAD #FF3D8B.
 **Type**: Archivo (headings 800, body 500), Archivo Expanded Black (variable width axis 125%) for show names and event dates, and Chivo Mono (labels, capitals, tracking .12em), self-hosted via @fontsource.

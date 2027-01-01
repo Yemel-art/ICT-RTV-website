@@ -13,6 +13,22 @@ Un outil de format directement dans le recadreur de l’administration :
 - **Réglage exact des pixels** : l’image envoyée est toujours produite à 1600 × 900 px (16:9) ou 1080 × 1920 px (9:16), sans jamais étirer une toute petite image (message « Image trop petite » si la résolution naturelle est insuffisante : 1200 × 675 px minimum en 16:9, 720 × 1280 px minimum en 9:16).
 - **Couvertures d’articles** : elles gardent le 16:9 imposé par le site, désormais produites à 1600 × 900 px.
 
+## v1.7 — Direction « Signal » du site + Calendrier et Chronologie des tâches (1er janvier 2027)
+
+Le site public change d'habillage avec la direction **« Signal »** (contrat de design Open Design + règles Better Motion) :
+
+- **Plus net et plus éditorial** : angles quasi vifs, filets fins à la place des ombres et des lueurs violettes, titres resserrés, libellés mono indexés. Nouvel élément signature, **l'onde** : un filet gradué avec un repère violet qui ouvre les grandes sections (à propos, pied de page, en-têtes de pages) et rappelle le cadran d'un tuner radio. Le violet reste réservé aux boutons principaux, au bloc du mot-clé et à l'état actif.
+- **Actualités** : filtres en chips rectangulaires mono, cartes à filets, images cerclées d'un liseré discret.
+- **Mouvement (Better Motion)** : appui des boutons à 0,97 en 120 ms, survols en 150 ms (pointeur fin seulement), menu plus rapide (environ 250 ms à l'ouverture, 200 ms à la fermeture), rideau de page 600 ms / sortie plus courte, révélations 550 ms. `prefers-reduced-motion` neutralise toujours les mouvements.
+- **Corrigé au passage** : plus de débordement horizontal sur mobile dans les pages Créatifs (production et fiches service).
+
+Dans l'administration :
+
+- **Calendrier** (nouvelle entrée de la barre latérale, et « Plus » sur mobile) : vue mensuelle des tâches à leur date d'échéance. Panneau du jour à côté du calendrier, clic sur une tâche = fiche tâche, bouton « + » sur un jour = nouvelle tâche avec cette date déjà remplie, et **glisser-déposer une tâche sur un autre jour change son échéance**. Le jour courant est marqué d'une pastille violette, les retards d'un filet rouge.
+- **Vue chronologique** : le sélecteur Affichage propose désormais **Kanban / Liste / Chronologie / Calendrier**. La chronologie range les tâches par date : En retard, Aujourd'hui, Demain, dates suivantes, puis Sans échéance ; statut modifiable en un clic, fiche tâche au clic.
+- Les filtres existants (recherche, projet, assigné, priorité, catégorie) s'appliquent au calendrier et à la chronologie.
+- Documents de design ajoutés : `DESIGN.md`, `docs/design-contract.md`, `docs/implementation-handoff.md`.
+
 ## v1.6.2 — Site plus léger : images adaptées à l’écran et fichiers anciens ré-optimisés (30 décembre 2026)
 
 Optimisation de vitesse, sans changement visible pour les visiteurs :

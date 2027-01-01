@@ -6,6 +6,6 @@ export function useReveal(dep?:unknown){useEffect(()=>{if(matchMedia('(prefers-r
 let dead=false,ctx:{revert:()=>void}|null=null;
 import('gsap/ScrollTrigger').then(({ScrollTrigger})=>{if(dead)return;
  gsap.registerPlugin(ScrollTrigger);bindScrollTriggers(ScrollTrigger.update);
- const d=innerWidth<700?24:64;
- ctx=gsap.context(()=>{gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach(el=>gsap.from(el,{y:d,opacity:0,duration:.8,ease:'expo.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}))})});
+ const d=innerWidth<700?16:44;
+ ctx=gsap.context(()=>{gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach(el=>gsap.from(el,{y:d,opacity:0,duration:.55,ease:'expo.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}))})});
 return()=>{dead=true;ctx?.revert()}},[dep])}
